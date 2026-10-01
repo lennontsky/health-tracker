@@ -10,6 +10,12 @@ const moodParamsSchema = z.object({
   id: z.string().uuid(),
 });
 
+const moodLogUpdateSchema = moodLogSchema
+  .partial()
+  .refine((values) => Object.keys(values).length > 0, {
+    message: 'At least one mood log field must be provided',
+  });
+
 export const moodRoutes: FastifyPluginAsync = async (app) => {
   app.get(
     '/api/mood',
@@ -63,6 +69,60 @@ export const moodRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
+  app.patch<{ Params: { id: string } }>(
+    '/api/mood/:id',
+    {
+      schema: {
+        tags: ['mood'],
+        summary: 'Atualizar registro de humor',
+        params: toJsonSchema(moodParamsSchema),
+        body: toJsonSchema(moodLogUpdateSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = moodParamsSchema.safeParse(request.params);
+      if (!parsedParams.success) {
+        return reply.code(400).send({
+          error: 'Invalid mood log id',
+          details: parsedParams.error.flatten(),
+        });
+      }
+
+      const parsedBody = moodLogUpdateSchema.safeParse(request.body);
+      if (!parsedBody.success) {
+        return reply.code(400).send({
+          error: 'Invalid mood log update',
+          details: parsedBody.error.flatten(),
+        });
+      }
+
+      const [updated] = await db
+        .update(moodLogs)
+        .set({
+          score: parsedBody.data.score,
+          label: parsedBody.data.label,
+          tags: parsedBody.data.tags,
+          notes: parsedBody.data.notes,
+          loggedAt: parsedBody.data.loggedAt
+            ? new Date(parsedBody.data.loggedAt).toISOString()
+            : undefined,
+        })
+        .where(
+          and(
+            eq(moodLogs.id, parsedParams.data.id),
+            eq(moodLogs.userId, request.userId),
+          ),
+        )
+        .returning();
+
+      if (!updated) {
+        return reply.code(404).send({ error: 'Mood log not found' });
+      }
+
+      return reply.send(updated);
+    },
+  );
+
   app.delete<{ Params: { id: string } }>(
     '/api/mood/:id',
     {
@@ -100,4 +160,3 @@ export const moodRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 };
-

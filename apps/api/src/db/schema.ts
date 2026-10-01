@@ -186,6 +186,36 @@ export const appointments = sqliteTable(
   }),
 );
 
+export const appointmentAttachments = sqliteTable(
+  'appointment_attachments',
+  {
+    id: text('id').primaryKey(),
+    appointmentId: text('appointment_id')
+      .notNull()
+      .references(() => appointments.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    fileName: text('file_name').notNull(),
+    filePath: text('file_path').notNull(),
+    fileType: text('file_type').notNull(),
+    fileSize: integer('file_size').notNull(),
+    category: text('category', {
+      enum: ['prescription', 'certificate', 'exam_request', 'report', 'other'],
+    })
+      .notNull()
+      .default('prescription'),
+    expiresAt: text('expires_at'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    appointmentIdIdx: index('appointment_attachments_appointment_id_idx').on(
+      table.appointmentId,
+    ),
+    userIdIdx: index('appointment_attachments_user_id_idx').on(table.userId),
+  }),
+);
+
 export const meals = sqliteTable(
   'meals',
   {
@@ -211,3 +241,40 @@ export const meals = sqliteTable(
     ),
   }),
 );
+
+export const activities = sqliteTable(
+  'activities',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    category: text('category', {
+      enum: ['social', 'work', 'exercise', 'hobby', 'other'],
+    }).notNull(),
+    impact: text('impact', {
+      enum: ['positive', 'neutral', 'negative'],
+    }).notNull(),
+    loggedAt: text('logged_at').notNull(),
+    durationMinutes: integer('duration_minutes'),
+    notes: text('notes'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    categoryValid: check(
+      'activities_category_valid',
+      sql`${table.category} IN ('social', 'work', 'exercise', 'hobby', 'other')`,
+    ),
+    impactValid: check(
+      'activities_impact_valid',
+      sql`${table.impact} IN ('positive', 'neutral', 'negative')`,
+    ),
+    userLoggedAtIdx: index('activities_user_logged_at_idx').on(
+      table.userId,
+      table.loggedAt,
+    ),
+  }),
+);
+
+

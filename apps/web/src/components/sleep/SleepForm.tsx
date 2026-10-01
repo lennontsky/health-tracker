@@ -20,7 +20,12 @@ function defaultStartTime() {
   return new Date(eightHoursAgo.getTime() - offsetMs).toISOString().slice(0, 16);
 }
 
-export function SleepForm() {
+type SleepFormProps = {
+  onSuccess?: () => void;
+  unstyled?: boolean;
+};
+
+export function SleepForm({ onSuccess, unstyled = false }: SleepFormProps = {}) {
   const [startTime, setStartTime] = useState(defaultStartTime());
   const [endTime, setEndTime] = useState(nowForLocalInput());
   const [quality, setQuality] = useState(3);
@@ -45,75 +50,84 @@ export function SleepForm() {
         quality,
         notes: notes.trim() || undefined,
       },
-      { onSuccess: resetForm },
+      {
+        onSuccess: () => {
+          resetForm();
+          onSuccess?.();
+        },
+      },
     );
   }
 
-  return (
-    <Card>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field
-            id="sleep-start"
-            label="Início"
-            type="datetime-local"
-            value={startTime}
-            onChange={(event) => setStartTime(event.target.value)}
-            required
-          />
-          <Field
-            id="sleep-end"
-            label="Fim"
-            type="datetime-local"
-            value={endTime}
-            onChange={(event) => setEndTime(event.target.value)}
-            required
-          />
+  const content = (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field
+          id="sleep-start"
+          label="Início"
+          type="datetime-local"
+          value={startTime}
+          onChange={(event) => setStartTime(event.target.value)}
+          required
+        />
+        <Field
+          id="sleep-end"
+          label="Fim"
+          type="datetime-local"
+          value={endTime}
+          onChange={(event) => setEndTime(event.target.value)}
+          required
+        />
+      </div>
+
+      <div>
+        <label className="mb-2 block text-sm font-medium text-slate-700">
+          Qualidade: {quality} ({QUALITY_LABELS[quality]})
+        </label>
+        <input
+          type="range"
+          min={1}
+          max={5}
+          step={1}
+          value={quality}
+          onChange={(event) => setQuality(Number(event.target.value))}
+          className="w-full accent-indigo-600"
+        />
+        <div className="mt-1 flex justify-between text-xs text-slate-400">
+          <span>1 · Muito ruim</span>
+          <span>5 · Excelente</span>
         </div>
+      </div>
 
-        <div>
-          <label className="mb-2 block text-sm font-medium text-slate-700">
-            Qualidade: {quality} ({QUALITY_LABELS[quality]})
-          </label>
-          <input
-            type="range"
-            min={1}
-            max={5}
-            step={1}
-            value={quality}
-            onChange={(event) => setQuality(Number(event.target.value))}
-            className="w-full accent-indigo-600"
-          />
-          <div className="mt-1 flex justify-between text-xs text-slate-400">
-            <span>1 · Muito ruim</span>
-            <span>5 · Excelente</span>
-          </div>
-        </div>
+      <div>
+        <label htmlFor="sleep-notes" className="mb-2 block text-sm font-medium text-slate-700">
+          Observações (opcional)
+        </label>
+        <textarea
+          id="sleep-notes"
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          rows={3}
+          placeholder="ex: cochilo, acordei várias vezes..."
+          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
+        />
+      </div>
 
-        <div>
-          <label htmlFor="sleep-notes" className="mb-2 block text-sm font-medium text-slate-700">
-            Observações (opcional)
-          </label>
-          <textarea
-            id="sleep-notes"
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            rows={3}
-            placeholder="ex: cochilo, acordei várias vezes..."
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
-          />
-        </div>
+      {createSleepLog.isError && (
+        <p className="text-sm text-red-600">
+          Erro ao salvar: {createSleepLog.error.message}
+        </p>
+      )}
 
-        {createSleepLog.isError && (
-          <p className="text-sm text-red-600">
-            Erro ao salvar: {createSleepLog.error.message}
-          </p>
-        )}
-
-        <Button type="submit" disabled={createSleepLog.isPending}>
-          {createSleepLog.isPending ? 'Salvando...' : 'Registrar sono'}
-        </Button>
-      </form>
-    </Card>
+      <Button type="submit" disabled={createSleepLog.isPending}>
+        {createSleepLog.isPending ? 'Salvando...' : 'Registrar sono'}
+      </Button>
+    </form>
   );
+
+  if (unstyled) {
+    return content;
+  }
+
+  return <Card>{content}</Card>;
 }

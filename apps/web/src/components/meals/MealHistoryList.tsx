@@ -1,12 +1,16 @@
-import { Trash2, UtensilsCrossed } from 'lucide-react';
+import { useState } from 'react';
+import type { Meal } from '@health-tracker/shared';
+import { Pencil, Trash2, UtensilsCrossed } from 'lucide-react';
 import { useDeleteMeal, useMeals } from '../../hooks/useMeals';
 import { formatDateTime } from '../../lib/date';
 import { Card } from '../ui/Card';
 import { MEAL_CATEGORY_LABELS } from './meal-categories';
+import { MealEditModal } from './MealEditModal';
 
 export function MealHistoryList() {
   const { data: meals, isLoading, isError } = useMeals();
   const deleteMeal = useDeleteMeal();
+  const [editingMeal, setEditingMeal] = useState<Meal | null>(null);
 
   if (isLoading) {
     return <p className="text-sm text-slate-500">Carregando histórico...</p>;
@@ -21,42 +25,60 @@ export function MealHistoryList() {
   }
 
   return (
-    <ul className="space-y-3">
-      {meals.map((meal) => (
-        <li key={meal.id}>
-          <Card className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              {meal.photoPath ? (
-                <img
-                  src={meal.photoPath}
-                  alt={meal.description}
-                  className="h-14 w-14 shrink-0 rounded-lg object-cover"
-                />
-              ) : (
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
-                  <UtensilsCrossed className="h-6 w-6" />
-                </span>
-              )}
-              <div>
-                <p className="text-sm font-semibold text-slate-800">
-                  {MEAL_CATEGORY_LABELS[meal.category]}
-                </p>
-                <p className="text-xs text-slate-400">{formatDateTime(meal.eatenAt)}</p>
-                <p className="mt-1 text-sm text-slate-600">{meal.description}</p>
+    <>
+      <ul className="space-y-3">
+        {meals.map((meal) => (
+          <li key={meal.id}>
+            <Card className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                {meal.photoPath ? (
+                  <img
+                    src={meal.photoPath}
+                    alt={meal.description}
+                    className="h-14 w-14 shrink-0 rounded-lg object-cover"
+                  />
+                ) : (
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+                    <UtensilsCrossed className="h-6 w-6" />
+                  </span>
+                )}
+                <div>
+                  <p className="text-sm font-semibold text-slate-800">
+                    {MEAL_CATEGORY_LABELS[meal.category]}
+                  </p>
+                  <p className="text-xs text-slate-400">{formatDateTime(meal.eatenAt)}</p>
+                  <p className="mt-1 text-sm text-slate-600">{meal.description}</p>
+                </div>
               </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => deleteMeal.mutate(meal.id)}
-              className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
-              aria-label="Remover refeição"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </Card>
-        </li>
-      ))}
-    </ul>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setEditingMeal(meal)}
+                  className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                  aria-label="Editar refeição"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteMeal.mutate(meal.id)}
+                  className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  aria-label="Remover refeição"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ul>
+
+      <MealEditModal
+        open={Boolean(editingMeal)}
+        onClose={() => setEditingMeal(null)}
+        meal={editingMeal}
+      />
+    </>
   );
 }

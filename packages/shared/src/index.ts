@@ -76,12 +76,74 @@ export const mealSchema = z.object({
 
 export type MealInput = z.infer<typeof mealSchema>;
 
+// Schema de Atividades
+export const activityCategorySchema = z.enum([
+  'social',
+  'work',
+  'exercise',
+  'hobby',
+  'other',
+]);
+
+export const activityImpactSchema = z.enum([
+  'positive',
+  'neutral',
+  'negative',
+]);
+
+export const activityLogSchema = z.object({
+  title: z.string().min(1),
+  category: activityCategorySchema,
+  impact: activityImpactSchema,
+  loggedAt: z.string().datetime().optional(),
+  durationMinutes: z.number().int().min(1).optional().nullable(),
+  notes: z.string().optional().nullable(),
+});
+
+export type ActivityCategory = z.infer<typeof activityCategorySchema>;
+export type ActivityImpact = z.infer<typeof activityImpactSchema>;
+export type ActivityInput = z.infer<typeof activityLogSchema>;
+
 // Schema de Consultas Médicas
 export const appointmentStatusSchema = z.enum([
   'scheduled',
   'completed',
   'cancelled',
 ]);
+
+export const attachmentCategorySchema = z.enum([
+  'prescription',
+  'certificate',
+  'exam_request',
+  'report',
+  'other',
+]);
+
+export type AttachmentCategory = z.infer<typeof attachmentCategorySchema>;
+
+export const ATTACHMENT_CATEGORY_LABELS: Record<AttachmentCategory, string> = {
+  prescription: 'Receita médica',
+  certificate: 'Atestado',
+  exam_request: 'Pedido de exame',
+  report: 'Laudo / Diagnóstico',
+  other: 'Outro',
+};
+
+export const COMMON_SPECIALTIES = [
+  'Psiquiatria',
+  'Psicologia',
+  'Clínico Geral',
+  'Cardiologia',
+  'Dermatologia',
+  'Endocrinologia',
+  'Ginecologia',
+  'Neurologia',
+  'Nutrição',
+  'Oftalmologia',
+  'Ortopedia',
+  'Otorrinolaringologia',
+  'Urologia',
+] as const;
 
 export const appointmentSchema = z.object({
   specialty: z.string().min(1),
@@ -176,6 +238,18 @@ export type Meal = {
   eatenAt: string;
 };
 
+export type Activity = {
+  id: string;
+  userId: string;
+  title: string;
+  category: ActivityCategory;
+  impact: ActivityImpact;
+  loggedAt: string;
+  durationMinutes: number | null;
+  notes: string | null;
+  createdAt: string;
+};
+
 export type DashboardResponse = {
   range: { startDate: string; endDate: string };
   mood: MoodLog[];
@@ -183,7 +257,46 @@ export type DashboardResponse = {
   symptoms: SymptomLogWithSymptom[];
   sleep: SleepLog[];
   meals: Meal[];
+  activities: Activity[];
   upcomingAppointments: Appointment[];
+};
+
+export type PendingMedication = {
+  id: string;
+  name: string;
+  dosage: string;
+  scheduledTime: string;
+};
+
+export type DailyTimelineItem = {
+  id: string;
+  type: 'mood' | 'medication' | 'symptom' | 'sleep' | 'meal' | 'activity';
+  timestamp: string;
+  title: string;
+  description?: string | null;
+  badge?: string | null;
+  badgeColor?: string;
+};
+
+export type DailySummaryResponse = {
+  date: string;
+  totalLogs: number;
+  pendingMedications: PendingMedication[];
+  upcomingAppointment: Appointment | null;
+  timeline: DailyTimelineItem[];
+};
+
+export type AppointmentAttachment = {
+  id: string;
+  appointmentId: string;
+  userId: string;
+  fileName: string;
+  filePath: string;
+  fileType: string;
+  fileSize: number;
+  category: AttachmentCategory;
+  expiresAt: string | null;
+  createdAt: string;
 };
 
 export type Appointment = {
@@ -196,6 +309,7 @@ export type Appointment = {
   preNotes: string | null;
   postNotes: string | null;
   returnDate: string | null;
+  attachments?: AppointmentAttachment[];
   createdAt: string;
 };
 
@@ -218,6 +332,11 @@ export const MOOD_SCALE = [
 ] as const;
 
 export function getMoodScaleEntry(score: number) {
-  return MOOD_SCALE.find((entry) => entry.score === score);
+  for (const entry of MOOD_SCALE) {
+    if (entry.score === score) {
+      return entry;
+    }
+  }
+  return undefined;
 }
 

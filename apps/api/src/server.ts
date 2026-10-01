@@ -14,14 +14,20 @@ import { sleepRoutes } from './routes/sleep.js';
 import { mealRoutes } from './routes/meals.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { appointmentRoutes } from './routes/appointments.js';
+import { activityRoutes } from './routes/activities.js';
+import { dailySummaryRoutes } from './routes/daily-summary.js';
 
 const uploadsRoot = fileURLToPath(new URL('../data/uploads', import.meta.url));
 const mealUploads = fileURLToPath(
   new URL('../data/uploads/meals', import.meta.url),
 );
+const appointmentUploads = fileURLToPath(
+  new URL('../data/uploads/appointments', import.meta.url),
+);
 
 export async function buildServer() {
   mkdirSync(mealUploads, { recursive: true });
+  mkdirSync(appointmentUploads, { recursive: true });
 
   const app = Fastify({ logger: true });
 
@@ -61,8 +67,9 @@ export async function buildServer() {
         { name: 'symptoms', description: 'Catálogo e ocorrências de sintomas' },
         { name: 'sleep', description: 'Episódios de sono' },
         { name: 'meals', description: 'Refeições e fotos' },
+        { name: 'activities', description: 'Atividades e eventos do dia' },
         { name: 'appointments', description: 'Consultas médicas' },
-        { name: 'dashboard', description: 'Dados agregados para o gráfico' },
+        { name: 'dashboard', description: 'Dados agregados para o gráfico e visão diária' },
       ],
     },
   });
@@ -82,8 +89,8 @@ export async function buildServer() {
   });
   await app.register(multipart, {
     limits: {
-      fileSize: 10 * 1024 * 1024,
-      files: 1,
+      fileSize: 25 * 1024 * 1024,
+      files: 10,
     },
   });
   await app.register(fastifyStatic, {
@@ -97,8 +104,10 @@ export async function buildServer() {
   await app.register(symptomRoutes);
   await app.register(sleepRoutes);
   await app.register(mealRoutes);
+  await app.register(activityRoutes);
   await app.register(appointmentRoutes);
   await app.register(dashboardRoutes);
+  await app.register(dailySummaryRoutes);
   app.get('/health', async () => ({ status: 'ok' }));
 
   return app;

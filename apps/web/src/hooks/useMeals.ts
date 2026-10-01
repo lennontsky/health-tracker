@@ -18,6 +18,28 @@ export function useCreateMeal() {
       mealsApi.create(input, photo),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.meals });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useUpdateMeal() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      input,
+      photo,
+    }: {
+      id: string;
+      input: Partial<MealInput>;
+      photo?: File | null;
+    }) => mealsApi.update(id, input, photo),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.meals });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
@@ -30,6 +52,7 @@ export function useDeleteMeal() {
     mutationFn: (id: string) => mealsApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.meals });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });

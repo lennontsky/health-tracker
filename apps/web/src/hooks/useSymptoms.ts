@@ -46,6 +46,26 @@ export function useCreateSymptomLog() {
     mutationFn: (input: SymptomLogInput) => symptomsApi.createLog(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.symptomLogs });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useUpdateSymptomLog() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: Partial<SymptomLogInput>;
+    }) => symptomsApi.updateLog(id, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.symptomLogs });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
@@ -58,6 +78,7 @@ export function useDeleteSymptomLog() {
     mutationFn: (id: string) => symptomsApi.removeLog(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.symptomLogs });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });

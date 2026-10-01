@@ -1,4 +1,4 @@
-﻿# Documentação do Projeto: Health Tracker Local
+# Documentação do Projeto: Health Tracker Local
 
 ## 1. Visão Geral e Premissas
 O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhamento integrado de métricas de saúde pessoal (humor, medicamentos, sintomas, sono e refeições)[cite: 1].
@@ -63,10 +63,15 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
 
 * **RF07 - Módulo de Consultas Médicas**:
     * Agendamento de consultas futuras (`scheduled`) ou registro de consultas já realizadas (`completed`), com possibilidade de cancelamento (`cancelled`).
+    * **Especialidade como Tag / Sugestão**: Seletor inteligente de especialidade com sugestões pré-definidas (Psiquiatria, Cardiologia, etc.), inclusão automática de especialidades já utilizadas e criação de novas tags livres. Exibição com badge/tag na listagem.
+    * **Armazenamento de Receitas e Múltiplos Anexos (PDFs e Imagens até 25MB)**:
+        * Suporte a múltiplos arquivos anexados por consulta (receitas, atestados, pedidos de exames, laudos).
+        * Categorização dos documentos (`prescription`, `certificate`, `exam_request`, `report`, `other`).
+        * **Controle de Validade de Documentos**: Opção de definir validade (com atalho de checkbox para +30 dias da consulta) e alerta visual de validade/vencimento.
+        * Ações de visualização em nova aba, download e exclusão de anexos com limpeza em disco.
     * Seções recolhíveis de anotações de **pré-consulta** (o que levar, dúvidas, sintomas a relatar) e **pós-consulta** (resumo, orientações recebidas).
     * Se um `returnDate` (data de retorno) for informado ao salvar/editar uma consulta, o sistema cria automaticamente uma nova consulta com status `scheduled` para essa data, herdando a especialidade e o profissional — eliminando a necessidade de recadastro manual do retorno.
     * Histórico separado em abas "Agendadas" e "Realizadas".
-    * v1 não possui upload de anexos nem vínculo direto com o módulo de sintomas.
 
 ---
 
@@ -142,6 +147,18 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
  ├── post_notes (TEXT / Opcional)
  ├── return_date (TIMESTAMP / Opcional)
  └── created_at (TIMESTAMP)
+
+ AppointmentAttachments
+ ├── id (UUID / PK)
+ ├── appointment_id (FK -> Appointments.id)
+ ├── user_id (FK -> Users.id)
+ ├── file_name (TEXT)
+ ├── file_path (TEXT)
+ ├── file_type (TEXT)
+ ├── file_size (INTEGER)
+ ├── category (TEXT) ['prescription' | 'certificate' | 'exam_request' | 'report' | 'other']
+ ├── expires_at (TIMESTAMP / Opcional)
+ └── created_at (TIMESTAMP)
 ```
 
 ---
@@ -152,10 +169,10 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 
 | Módulo | Rotas |
 | --- | --- |
-| Humor | `GET/POST/DELETE /api/mood` |
+| Humor | `GET/POST/PATCH/DELETE /api/mood` |
 | Medicamentos | `GET/POST/PATCH/DELETE /api/medications`, `GET/POST/PATCH/DELETE /api/medications/log` |
 | Sintomas | `GET/POST /api/symptoms`, `GET/POST/PATCH/DELETE /api/symptoms/log` |
 | Sono | `GET/POST/PATCH/DELETE /api/sleep` |
 | Refeições | `GET/POST/DELETE /api/meals` (multipart para foto) |
-| **Consultas** | `GET /api/appointments` (filtro `?status=`), `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id` |
+| **Consultas** | `GET /api/appointments` (filtro `?status=`), `GET /api/appointments/specialties`, `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id`, `POST /api/appointments/:id/attachments` (multipart), `DELETE /api/appointments/:id/attachments/:attachmentId` |
 | Dashboard | `GET /api/dashboard` (inclui `upcomingAppointments`) |

@@ -3,6 +3,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import {
+  activities,
   appointments,
   medicationLogs,
   medications,
@@ -62,6 +63,7 @@ export const dashboardRoutes: FastifyPluginAsync = async (app) => {
         symptomEntries,
         sleepEntries,
         mealEntries,
+        activityEntries,
         upcomingAppointments,
       ] = await Promise.all([
         db
@@ -152,6 +154,17 @@ export const dashboardRoutes: FastifyPluginAsync = async (app) => {
 
         db
           .select()
+          .from(activities)
+          .where(
+            and(
+              eq(activities.userId, userId),
+              between(activities.loggedAt, startISO, endISO),
+            ),
+          )
+          .orderBy(asc(activities.loggedAt)),
+
+        db
+          .select()
           .from(appointments)
           .where(
             and(
@@ -171,6 +184,7 @@ export const dashboardRoutes: FastifyPluginAsync = async (app) => {
         symptoms: symptomEntries,
         sleep: sleepEntries,
         meals: mealEntries,
+        activities: activityEntries,
         upcomingAppointments,
       };
     },

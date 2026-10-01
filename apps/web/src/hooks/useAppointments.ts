@@ -10,6 +10,13 @@ export function useAppointments(status?: AppointmentStatus) {
   });
 }
 
+export function useAppointmentSpecialties() {
+  return useQuery({
+    queryKey: queryKeys.appointmentSpecialties,
+    queryFn: () => appointmentsApi.specialties(),
+  });
+}
+
 function invalidateAppointments(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: ['appointments'] });
   queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -39,6 +46,36 @@ export function useDeleteAppointment() {
 
   return useMutation({
     mutationFn: (id: string) => appointmentsApi.remove(id),
+    onSuccess: () => invalidateAppointments(queryClient),
+  });
+}
+
+export function useUploadAppointmentAttachment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      appointmentId,
+      formData,
+    }: {
+      appointmentId: string;
+      formData: FormData;
+    }) => appointmentsApi.uploadAttachment(appointmentId, formData),
+    onSuccess: () => invalidateAppointments(queryClient),
+  });
+}
+
+export function useDeleteAppointmentAttachment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      appointmentId,
+      attachmentId,
+    }: {
+      appointmentId: string;
+      attachmentId: string;
+    }) => appointmentsApi.deleteAttachment(appointmentId, attachmentId),
     onSuccess: () => invalidateAppointments(queryClient),
   });
 }

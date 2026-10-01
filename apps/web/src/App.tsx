@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
+import { HomePage } from './pages/HomePage';
 import { DashboardPage } from './pages/DashboardPage';
 import { MoodPage } from './pages/MoodPage';
 import { MedicationsPage } from './pages/MedicationsPage';
@@ -13,7 +14,9 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<AppShell />}>
-          <Route index element={<DashboardPage />} />
+          <Route index element={<HomePage />} />
+          <Route path="analytics" element={<DashboardPage />} />
+          <Route path="dashboard" element={<DashboardPage />} />
           <Route path="humor" element={<MoodPage />} />
           <Route path="medicamentos" element={<MedicationsPage />} />
           <Route path="sintomas" element={<SymptomsPage />} />
