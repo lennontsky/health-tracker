@@ -24,13 +24,15 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const { body, headers, ...rest } = options;
 
   const isFormData = body instanceof FormData;
+  const hasBody = body !== undefined;
 
   const response = await fetch(path, {
     ...rest,
-    headers: isFormData
-      ? headers
-      : { 'Content-Type': 'application/json', ...headers },
-    body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+    headers: {
+      ...(hasBody && !isFormData ? { 'Content-Type': 'application/json' } : {}),
+      ...headers,
+    },
+    body: isFormData ? body : hasBody ? JSON.stringify(body) : undefined,
   });
 
   if (response.status === 204) {

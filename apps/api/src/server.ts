@@ -27,6 +27,26 @@ export async function buildServer() {
 
   registerTenantMiddleware(app);
 
+  // Tolera requisições com Content-Type: application/json e corpo vazio (ex: DELETE)
+  app.addContentTypeParser(
+    'application/json',
+    { parseAs: 'string' },
+    (_req, body, done) => {
+      const rawBody = (body as string | undefined)?.trim();
+      if (!rawBody || rawBody.length === 0) {
+        done(null, undefined);
+        return;
+      }
+      try {
+        done(null, JSON.parse(rawBody));
+      } catch (err) {
+        const error = err as Error & { statusCode?: number };
+        error.statusCode = 400;
+        done(error, undefined);
+      }
+    },
+  );
+
   await app.register(swagger, {
     openapi: {
       info: {
