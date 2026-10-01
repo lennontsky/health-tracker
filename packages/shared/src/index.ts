@@ -76,6 +76,26 @@ export const mealSchema = z.object({
 
 export type MealInput = z.infer<typeof mealSchema>;
 
+// Schema de Consultas Médicas
+export const appointmentStatusSchema = z.enum([
+  'scheduled',
+  'completed',
+  'cancelled',
+]);
+
+export const appointmentSchema = z.object({
+  specialty: z.string().min(1),
+  professionalName: z.string().min(1),
+  appointmentAt: z.string().datetime(),
+  status: appointmentStatusSchema.default('scheduled'),
+  preNotes: z.string().optional(),
+  postNotes: z.string().optional(),
+  returnDate: z.string().datetime().optional(),
+});
+
+export type AppointmentInput = z.infer<typeof appointmentSchema>;
+export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
+
 // ---------------------------------------------------------------------------
 // Entidades (formato retornado pela API) — usadas pelo front-end para tipar
 // respostas de fetch, sem duplicar as definições do schema Drizzle.
@@ -163,6 +183,20 @@ export type DashboardResponse = {
   symptoms: SymptomLogWithSymptom[];
   sleep: SleepLog[];
   meals: Meal[];
+  upcomingAppointments: Appointment[];
+};
+
+export type Appointment = {
+  id: string;
+  userId: string;
+  specialty: string;
+  professionalName: string;
+  appointmentAt: string;
+  status: AppointmentStatus;
+  preNotes: string | null;
+  postNotes: string | null;
+  returnDate: string | null;
+  createdAt: string;
 };
 
 // ---------------------------------------------------------------------------

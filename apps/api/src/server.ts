@@ -13,6 +13,7 @@ import { symptomRoutes } from './routes/symptoms.js';
 import { sleepRoutes } from './routes/sleep.js';
 import { mealRoutes } from './routes/meals.js';
 import { dashboardRoutes } from './routes/dashboard.js';
+import { appointmentRoutes } from './routes/appointments.js';
 
 const uploadsRoot = fileURLToPath(new URL('../data/uploads', import.meta.url));
 const mealUploads = fileURLToPath(
@@ -40,6 +41,7 @@ export async function buildServer() {
         { name: 'symptoms', description: 'Catálogo e ocorrências de sintomas' },
         { name: 'sleep', description: 'Episódios de sono' },
         { name: 'meals', description: 'Refeições e fotos' },
+        { name: 'appointments', description: 'Consultas médicas' },
         { name: 'dashboard', description: 'Dados agregados para o gráfico' },
       ],
     },
@@ -75,6 +77,7 @@ export async function buildServer() {
   await app.register(symptomRoutes);
   await app.register(sleepRoutes);
   await app.register(mealRoutes);
+  await app.register(appointmentRoutes);
   await app.register(dashboardRoutes);
   app.get('/health', async () => ({ status: 'ok' }));
 

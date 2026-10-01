@@ -6,6 +6,7 @@ import { MedicationsPage } from './pages/MedicationsPage';
 import { SymptomsPage } from './pages/SymptomsPage';
 import { SleepPage } from './pages/SleepPage';
 import { MealsPage } from './pages/MealsPage';
+import { AppointmentsPage } from './pages/AppointmentsPage';
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
           <Route path="sintomas" element={<SymptomsPage />} />
           <Route path="sono" element={<SleepPage />} />
           <Route path="refeicoes" element={<MealsPage />} />
+          <Route path="consultas" element={<AppointmentsPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

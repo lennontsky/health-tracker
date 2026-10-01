@@ -59,6 +59,14 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
 * **RF06 - Dashboard Unificado**:
     * Gráfico contínuo no tempo (Recharts) acompanhando a variação de humor[cite: 1].
     * Correlação visual no mesmo painel com marcadores de medicamentos tomados, surtos de sintomas e períodos de sono[cite: 1].
+    * Card de destaque com a(s) próxima(s) consulta(s) médica(s) agendada(s).
+
+* **RF07 - Módulo de Consultas Médicas**:
+    * Agendamento de consultas futuras (`scheduled`) ou registro de consultas já realizadas (`completed`), com possibilidade de cancelamento (`cancelled`).
+    * Seções recolhíveis de anotações de **pré-consulta** (o que levar, dúvidas, sintomas a relatar) e **pós-consulta** (resumo, orientações recebidas).
+    * Se um `returnDate` (data de retorno) for informado ao salvar/editar uma consulta, o sistema cria automaticamente uma nova consulta com status `scheduled` para essa data, herdando a especialidade e o profissional — eliminando a necessidade de recadastro manual do retorno.
+    * Histórico separado em abas "Agendadas" e "Realizadas".
+    * v1 não possui upload de anexos nem vínculo direto com o módulo de sintomas.
 
 ---
 
@@ -122,3 +130,32 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
  ├── description (TEXT)
  ├── photo_path (TEXT)
  └── eaten_at (TIMESTAMP)
+
+ Appointments
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ ├── specialty (TEXT)
+ ├── professional_name (TEXT)
+ ├── appointment_at (TIMESTAMP)
+ ├── status (TEXT) ['scheduled' | 'completed' | 'cancelled']
+ ├── pre_notes (TEXT / Opcional)
+ ├── post_notes (TEXT / Opcional)
+ ├── return_date (TIMESTAMP / Opcional)
+ └── created_at (TIMESTAMP)
+```
+
+---
+
+## 5. API — Rotas Principais
+
+Documentação interativa completa (Swagger UI) disponível em `http://localhost:3333/docs` com a API rodando.
+
+| Módulo | Rotas |
+| --- | --- |
+| Humor | `GET/POST/DELETE /api/mood` |
+| Medicamentos | `GET/POST/PATCH/DELETE /api/medications`, `GET/POST/PATCH/DELETE /api/medications/log` |
+| Sintomas | `GET/POST /api/symptoms`, `GET/POST/PATCH/DELETE /api/symptoms/log` |
+| Sono | `GET/POST/PATCH/DELETE /api/sleep` |
+| Refeições | `GET/POST/DELETE /api/meals` (multipart para foto) |
+| **Consultas** | `GET /api/appointments` (filtro `?status=`), `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id` |
+| Dashboard | `GET /api/dashboard` (inclui `upcomingAppointments`) |

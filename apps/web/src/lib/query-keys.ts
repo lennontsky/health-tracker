@@ -6,6 +6,7 @@ export const queryKeys = {
   symptomLogs: ['symptoms', 'log'] as const,
   sleep: ['sleep'] as const,
   meals: ['meals'] as const,
+  appointments: (status?: string) => ['appointments', status ?? 'all'] as const,
   dashboard: (range: { startDate?: string; endDate?: string }) =>
     ['dashboard', range] as const,
 };

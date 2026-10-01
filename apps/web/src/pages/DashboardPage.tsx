@@ -4,6 +4,7 @@ import { DateRangePicker } from '../components/dashboard/DateRangePicker';
 import { StatCard } from '../components/dashboard/StatCard';
 import { MoodTrendChart } from '../components/dashboard/MoodTrendChart';
 import { SleepDurationChart } from '../components/dashboard/SleepDurationChart';
+import { UpcomingAppointmentsCard } from '../components/dashboard/UpcomingAppointmentsCard';
 import { Card } from '../components/ui/Card';
 import { useDashboard } from '../hooks/useDashboard';
 
@@ -45,6 +46,8 @@ export function DashboardPage() {
             <StatCard label="Ocorrências de sintomas" value={data.symptoms.length} accent="#dc2626" />
             <StatCard label="Episódios de sono" value={data.sleep.length} accent="#0ea5e9" />
           </div>
+
+          <UpcomingAppointmentsCard appointments={data.upcomingAppointments} />
 
           <Card>
             <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500">

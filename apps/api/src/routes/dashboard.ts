@@ -1,8 +1,9 @@
-import { and, asc, between, eq } from 'drizzle-orm';
+import { and, asc, between, eq, gte } from 'drizzle-orm';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import {
+  appointments,
   medicationLogs,
   medications,
   meals,
@@ -61,6 +62,7 @@ export const dashboardRoutes: FastifyPluginAsync = async (app) => {
         symptomEntries,
         sleepEntries,
         mealEntries,
+        upcomingAppointments,
       ] = await Promise.all([
         db
           .select()
@@ -147,6 +149,19 @@ export const dashboardRoutes: FastifyPluginAsync = async (app) => {
             ),
           )
           .orderBy(asc(meals.eatenAt)),
+
+        db
+          .select()
+          .from(appointments)
+          .where(
+            and(
+              eq(appointments.userId, userId),
+              eq(appointments.status, 'scheduled'),
+              gte(appointments.appointmentAt, new Date().toISOString()),
+            ),
+          )
+          .orderBy(asc(appointments.appointmentAt))
+          .limit(5),
       ]);
 
       return {
@@ -156,6 +171,7 @@ export const dashboardRoutes: FastifyPluginAsync = async (app) => {
         symptoms: symptomEntries,
         sleep: sleepEntries,
         meals: mealEntries,
+        upcomingAppointments,
       };
     },
   );

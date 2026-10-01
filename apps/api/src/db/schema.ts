@@ -154,6 +154,38 @@ export const sleepLogs = sqliteTable(
   }),
 );
 
+export const appointments = sqliteTable(
+  'appointments',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    specialty: text('specialty').notNull(),
+    professionalName: text('professional_name').notNull(),
+    appointmentAt: text('appointment_at').notNull(),
+    status: text('status', {
+      enum: ['scheduled', 'completed', 'cancelled'],
+    })
+      .notNull()
+      .default('scheduled'),
+    preNotes: text('pre_notes'),
+    postNotes: text('post_notes'),
+    returnDate: text('return_date'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    statusValid: check(
+      'appointments_status_valid',
+      sql`${table.status} IN ('scheduled', 'completed', 'cancelled')`,
+    ),
+    userAppointmentAtIdx: index('appointments_user_appointment_at_idx').on(
+      table.userId,
+      table.appointmentAt,
+    ),
+  }),
+);
+
 export const meals = sqliteTable(
   'meals',
   {
