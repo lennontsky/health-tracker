@@ -1,0 +1,133 @@
+import { useRef, useState } from 'react';
+import { ImagePlus, X } from 'lucide-react';
+import type { MealCategory } from '@health-tracker/shared';
+import { useCreateMeal } from '../../hooks/useMeals';
+import { Card } from '../ui/Card';
+import { Select } from '../ui/Select';
+import { Button } from '../ui/Button';
+import { MEAL_CATEGORIES, MEAL_CATEGORY_LABELS } from './meal-categories';
+
+export function MealForm() {
+  const [category, setCategory] = useState<MealCategory>('lunch');
+  const [description, setDescription] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const createMeal = useCreateMeal();
+
+  function resetForm() {
+    setCategory('lunch');
+    setDescription('');
+    setPhoto(null);
+    setPhotoPreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+
+  function handlePhotoChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setPhoto(file);
+    setPhotoPreview(file ? URL.createObjectURL(file) : null);
+  }
+
+  function clearPhoto() {
+    setPhoto(null);
+    setPhotoPreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!description.trim()) return;
+
+    createMeal.mutate(
+      { input: { category, description: description.trim() }, photo },
+      { onSuccess: resetForm },
+    );
+  }
+
+  return (
+    <Card>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Select
+          id="meal-category"
+          label="Categoria"
+          value={category}
+          onChange={(event) => setCategory(event.target.value as MealCategory)}
+        >
+          {MEAL_CATEGORIES.map((value) => (
+            <option key={value} value={value}>
+              {MEAL_CATEGORY_LABELS[value]}
+            </option>
+          ))}
+        </Select>
+
+        <div>
+          <label htmlFor="meal-description" className="mb-2 block text-sm font-medium text-slate-700">
+            Descrição
+          </label>
+          <textarea
+            id="meal-description"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            rows={3}
+            placeholder="O que você comeu?"
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
+            required
+          />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-medium text-slate-700">
+            Foto (opcional)
+          </label>
+
+          {photoPreview ? (
+            <div className="relative inline-block">
+              <img
+                src={photoPreview}
+                alt="Pré-visualização da refeição"
+                className="h-32 w-32 rounded-lg object-cover"
+              />
+              <button
+                type="button"
+                onClick={clearPhoto}
+                className="absolute -right-2 -top-2 rounded-full bg-white p-1 text-slate-500 shadow hover:text-red-600"
+                aria-label="Remover foto"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex h-32 w-32 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 text-slate-400 hover:border-indigo-400 hover:text-indigo-500"
+            >
+              <ImagePlus className="h-6 w-6" />
+              <span className="text-xs">Adicionar foto</span>
+            </button>
+          )}
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            onChange={handlePhotoChange}
+            className="hidden"
+          />
+        </div>
+
+        {createMeal.isError && (
+          <p className="text-sm text-red-600">
+            Erro ao salvar: {createMeal.error.message}
+          </p>
+        )}
+
+        <Button type="submit" disabled={!description.trim() || createMeal.isPending}>
+          {createMeal.isPending ? 'Salvando...' : 'Registrar refeição'}
+        </Button>
+      </form>
+    </Card>
+  );
+}

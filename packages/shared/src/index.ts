@@ -1,0 +1,189 @@
+import { z } from 'zod';
+
+// Schema de Humor (-5 a +5)
+export const moodLogSchema = z.object({
+  score: z.number().min(-5).max(5),
+  label: z.string().optional(),
+  tags: z.array(z.string()).default([]),
+  notes: z.string().optional(),
+  loggedAt: z.string().datetime().optional()
+});
+
+export type MoodLogInput = z.infer<typeof moodLogSchema>;
+
+// Schema de Medicação
+export const medicationSchema = z.object({
+  name: z.string().min(1),
+  dosage: z.string().min(1),
+  scheduledTime: z.string()
+});
+
+export type MedicationInput = z.infer<typeof medicationSchema>;
+
+export const medicationLogSchema = z.object({
+  medicationId: z.string().uuid(),
+  takenAt: z.string().datetime().optional(),
+  notes: z.string().optional(),
+});
+
+export type MedicationLogInput = z.infer<typeof medicationLogSchema>;
+
+export const symptomSchema = z.object({
+  name: z.string().min(1),
+});
+
+export type SymptomInput = z.infer<typeof symptomSchema>;
+
+// Schema de Sintomas
+export const symptomLogSchema = z.object({
+  symptomName: z.string().min(1),
+  intensity: z.number().min(1).max(5),
+  notes: z.string().optional(),
+  loggedAt: z.string().datetime().optional(),
+  medicationLogId: z.string().uuid().optional(),
+});
+
+export type SymptomLogInput = z.infer<typeof symptomLogSchema>;
+
+// Schema de Sono
+export const sleepLogSchema = z
+  .object({
+    startTime: z.string().datetime(),
+    endTime: z.string().datetime(),
+    quality: z.number().int().min(1).max(5),
+    notes: z.string().optional(),
+  })
+  .refine((data) => new Date(data.endTime) > new Date(data.startTime), {
+    message: 'endTime must be after startTime',
+    path: ['endTime'],
+  });
+
+export type SleepLogInput = z.infer<typeof sleepLogSchema>;
+
+// Schema de Refeições
+export const mealCategorySchema = z.enum([
+  'breakfast',
+  'lunch',
+  'dinner',
+  'snack',
+]);
+
+export const mealSchema = z.object({
+  category: mealCategorySchema,
+  description: z.string().min(1),
+  eatenAt: z.string().datetime().optional(),
+});
+
+export type MealInput = z.infer<typeof mealSchema>;
+
+// ---------------------------------------------------------------------------
+// Entidades (formato retornado pela API) — usadas pelo front-end para tipar
+// respostas de fetch, sem duplicar as definições do schema Drizzle.
+// ---------------------------------------------------------------------------
+
+export type MoodLog = {
+  id: string;
+  userId: string;
+  score: number;
+  label: string | null;
+  tags: string[];
+  notes: string | null;
+  loggedAt: string;
+};
+
+export type Medication = {
+  id: string;
+  userId: string;
+  name: string;
+  dosage: string;
+  scheduledTime: string;
+  createdAt: string;
+};
+
+export type MedicationLog = {
+  id: string;
+  userId: string;
+  medicationId: string;
+  takenAt: string;
+  notes: string | null;
+};
+
+export type MedicationLogWithMedication = {
+  id: string;
+  userId: string;
+  medicationId: string;
+  medicationName: string;
+  dosage: string;
+  takenAt: string;
+  notes: string | null;
+};
+
+export type Symptom = {
+  id: string;
+  userId: string;
+  name: string;
+  createdAt: string;
+};
+
+export type SymptomLogWithSymptom = {
+  id: string;
+  userId: string;
+  symptomId: string;
+  symptomName: string;
+  intensity: number;
+  loggedAt: string;
+  medicationLogId: string | null;
+  notes: string | null;
+};
+
+export type SleepLog = {
+  id: string;
+  userId: string;
+  startTime: string;
+  endTime: string;
+  quality: number;
+  notes: string | null;
+};
+
+export type MealCategory = z.infer<typeof mealCategorySchema>;
+
+export type Meal = {
+  id: string;
+  userId: string;
+  category: MealCategory;
+  description: string;
+  photoPath: string | null;
+  eatenAt: string;
+};
+
+export type DashboardResponse = {
+  range: { startDate: string; endDate: string };
+  mood: MoodLog[];
+  medications: MedicationLogWithMedication[];
+  symptoms: SymptomLogWithSymptom[];
+  sleep: SleepLog[];
+  meals: Meal[];
+};
+
+// ---------------------------------------------------------------------------
+// Escala clínica de humor (-5 a +5) — RF01
+// ---------------------------------------------------------------------------
+
+export const MOOD_SCALE = [
+  { score: 5, label: 'Mania', description: 'Crise de irritabilidade ou agitação', color: '#9333ea' },
+  { score: 4, label: 'Eufórica', description: 'Irritabilidade importante', color: '#6366f1' },
+  { score: 3, label: 'Hipomania', description: 'Hipomania', color: '#0ea5e9' },
+  { score: 2, label: 'Energizada', description: 'Energizada', color: '#16a34a' },
+  { score: 1, label: 'Levemente Bem', description: 'Levemente Bem', color: '#22c55e' },
+  { score: 0, label: 'Neutro', description: 'Neutro / Estável (Eutímico)', color: '#64748b' },
+  { score: -1, label: 'Hipotimia Leve', description: 'Hipotimia Leve', color: '#f59e0b' },
+  { score: -2, label: 'Apatia', description: 'Apatia e Anedonia', color: '#ea580c' },
+  { score: -3, label: 'Depressão Moderada', description: 'Depressão Moderada', color: '#dc2626' },
+  { score: -4, label: 'Paralisada', description: 'Paralisada / Depressão Grave', color: '#b91c1c' },
+  { score: -5, label: 'Crise Depressiva', description: 'Crise Depressiva / Mista', color: '#7f1d1d' },
+] as const;
+
+export function getMoodScaleEntry(score: number) {
+  return MOOD_SCALE.find((entry) => entry.score === score);
+}
+

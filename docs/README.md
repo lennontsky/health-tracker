@@ -1,0 +1,124 @@
+﻿# Documentação do Projeto: Health Tracker Local
+
+## 1. Visão Geral e Premissas
+O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhamento integrado de métricas de saúde pessoal (humor, medicamentos, sintomas, sono e refeições)[cite: 1].
+
+* **Privacidade Absoluta**: Funciona 100% em rede local (LAN), sem dependências de serviços em nuvem ou chamadas para APIs de terceiros[cite: 1].
+* **Custo Zero**: Utiliza exclusivamente ferramentas, bibliotecas e bancos de dados open-source e gratuitos[cite: 1].
+* **Execução Containerizada**: Configurado para rodar via `docker-compose` com volumes persistentes para dados e mídias[cite: 1].
+* **Interface Responsiva (PWA)**: Aplicação web mobile-first acessível em smartphones e desktops via IP local[cite: 1].
+* **Arquitetura Multi-inquilino**: Todas as tabelas possuem `user_id` relacional[cite: 1]. Na Fase 1, um middleware injeta o usuário padrão (`00000000-0000-0000-0000-000000000001`)[cite: 1].
+* **Padronização Temporal**: Timestamps salvos no banco de dados em UTC ISO-8601 (`YYYY-MM-DDTHH:mm:ss.sssZ`) e formatados para o fuso local no front-end[cite: 1].
+
+---
+
+## 2. Tech Stack
+
+* **Gerenciamento de Monorepo**: `pnpm` workspaces[cite: 1].
+* **Back-end (`apps/api`)**: Node.js, TypeScript, Fastify, Drizzle ORM e SQLite (`better-sqlite3`)[cite: 1].
+* **Front-end (`apps/web`)**: React, Vite, Tailwind CSS, TanStack Query (React Query), Recharts e Lucide React[cite: 1].
+* **Pacote Compartilhado (`packages/shared`)**: Validações com Zod e tipos TypeScript exportados[cite: 1].
+* **Infraestrutura**: Docker e Docker Compose[cite: 1].
+
+---
+
+## 3. Requisitos Funcionais (RF)
+
+* **RF01 - Módulo de Humor (Escala -5 a +5)**:
+    * Registro do humor utilizando a escala clínica de **-5 a +5**[cite: 1]:
+        * **+5**: Mania / Crise de irritabilidade ou agitação[cite: 1]
+        * **+4**: Eufórica / Irritabilidade importante[cite: 1]
+        * **+3**: Hipomania[cite: 1]
+        * **+2**: Energizada[cite: 1]
+        * **+1**: Levemente Bem[cite: 1]
+        * **0**: Neutro / Estável (Eutímico)[cite: 1]
+        * **-1**: Hipotimia Leve[cite: 1]
+        * **-2**: Apatia e Anedonia[cite: 1]
+        * **-3**: Depressão Moderada[cite: 1]
+        * **-4**: Paralisada / Depressão Grave[cite: 1]
+        * **-5**: Crise Depressiva / Mista[cite: 1]
+    * Suporte a múltiplos registros diários, tags de sentimentos/gatilhos e diário em texto livre[cite: 1].
+
+* **RF02 - Módulo de Medicamentos**:
+    * Cadastro de medicamentos (nome, dosagem, horário recomendado)[cite: 1].
+    * Registro da confirmação de tomada com timestamp real (`taken_at`) e observações[cite: 1].
+    * Permissão para edição do histórico de tomadas[cite: 1].
+
+* **RF03 - Módulo Independente de Sintomas**:
+    * Catálogo de sintomas recorrentes (ex: Enxaqueca, Enjoo, Tontura)[cite: 1].
+    * Registro de ocorrências com intensidade (1 a 5), data/hora, observações e vínculo opcional a uma medicação[cite: 1].
+
+* **RF04 - Módulo de Sono**:
+    * Registro de episódios de sono/cochilos com horário de início (`start_time`) e fim (`end_time`)[cite: 1].
+    * Pontuação de qualidade (1 a 5) e cálculo de duração[cite: 1].
+
+* **RF05 - Módulo de Refeições**:
+    * Classificação por categoria (Café da Manhã, Almoço, Jantar, Lanche)[cite: 1].
+    * Descrição textual dos alimentos e upload local de fotos (`/data/uploads`)[cite: 1].
+
+* **RF06 - Dashboard Unificado**:
+    * Gráfico contínuo no tempo (Recharts) acompanhando a variação de humor[cite: 1].
+    * Correlação visual no mesmo painel com marcadores de medicamentos tomados, surtos de sintomas e períodos de sono[cite: 1].
+
+---
+
+## 4. Esquema de Banco de Dados (SQLite / Relacional)
+
+```text
+ Users
+ ├── id (UUID / PK)
+ ├── name (TEXT)
+ └── created_at (TIMESTAMP)
+
+ Symptoms (Catálogo)
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ └── name (TEXT)
+
+ SymptomLogs (Ocorrências)
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ ├── symptom_id (FK -> Symptoms.id)
+ ├── intensity (INTEGER) [1..5]
+ ├── logged_at (TIMESTAMP)
+ ├── medication_log_id (FK -> MedicationLogs.id / Opcional)
+ └── notes (TEXT)
+
+ Medications
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ ├── name (TEXT)
+ ├── dosage (TEXT)
+ └── scheduled_time (TEXT)
+
+ MedicationLogs
+ ├── id (UUID / PK)
+ ├── medication_id (FK -> Medications.id)
+ ├── user_id (FK -> Users.id)
+ ├── taken_at (TIMESTAMP)
+ └── notes (TEXT)
+
+ MoodLogs
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ ├── score (INTEGER) [-5..+5]
+ ├── label (TEXT)
+ ├── tags (TEXT / JSON)
+ ├── notes (TEXT)
+ └── logged_at (TIMESTAMP)
+
+ SleepLogs
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ ├── start_time (TIMESTAMP)
+ ├── end_time (TIMESTAMP)
+ ├── quality (INTEGER) [1..5]
+ └── notes (TEXT)
+
+ Meals
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ ├── category (TEXT)
+ ├── description (TEXT)
+ ├── photo_path (TEXT)
+ └── eaten_at (TIMESTAMP)

@@ -1,0 +1,27 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AppShell } from './components/layout/AppShell';
+import { DashboardPage } from './pages/DashboardPage';
+import { MoodPage } from './pages/MoodPage';
+import { MedicationsPage } from './pages/MedicationsPage';
+import { SymptomsPage } from './pages/SymptomsPage';
+import { SleepPage } from './pages/SleepPage';
+import { MealsPage } from './pages/MealsPage';
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="humor" element={<MoodPage />} />
+          <Route path="medicamentos" element={<MedicationsPage />} />
+          <Route path="sintomas" element={<SymptomsPage />} />
+          <Route path="sono" element={<SleepPage />} />
+          <Route path="refeicoes" element={<MealsPage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;

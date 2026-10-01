@@ -1,0 +1,88 @@
+import { useState } from 'react';
+import { getMoodScaleEntry } from '@health-tracker/shared';
+import { useCreateMoodLog } from '../../hooks/useMood';
+import { MoodScaleSelector } from './MoodScaleSelector';
+import { TagInput } from '../ui/TagInput';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+
+export function MoodForm() {
+  const [score, setScore] = useState<number | null>(null);
+  const [tags, setTags] = useState<string[]>([]);
+  const [notes, setNotes] = useState('');
+
+  const createMoodLog = useCreateMoodLog();
+
+  function resetForm() {
+    setScore(null);
+    setTags([]);
+    setNotes('');
+  }
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (score === null) return;
+
+    const scaleEntry = getMoodScaleEntry(score);
+
+    createMoodLog.mutate(
+      {
+        score,
+        label: scaleEntry?.label,
+        tags,
+        notes: notes.trim() || undefined,
+      },
+      {
+        onSuccess: resetForm,
+      },
+    );
+  }
+
+  return (
+    <Card>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="mb-2 block text-sm font-medium text-slate-700">
+            Como você está se sentindo?
+          </label>
+          <MoodScaleSelector value={score} onChange={setScore} />
+        </div>
+
+        <div>
+          <label className="mb-2 block text-sm font-medium text-slate-700">
+            Tags (sentimentos/gatilhos)
+          </label>
+          <TagInput
+            value={tags}
+            onChange={setTags}
+            placeholder="ex: trabalho, insônia, família..."
+          />
+        </div>
+
+        <div>
+          <label htmlFor="notes" className="mb-2 block text-sm font-medium text-slate-700">
+            Diário (opcional)
+          </label>
+          <textarea
+            id="notes"
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            rows={3}
+            placeholder="Escreva livremente sobre como você está..."
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
+          />
+        </div>
+
+        {createMoodLog.isError && (
+          <p className="text-sm text-red-600">
+            Erro ao salvar: {createMoodLog.error.message}
+          </p>
+        )}
+
+        <Button type="submit" disabled={score === null || createMoodLog.isPending}>
+          {createMoodLog.isPending ? 'Salvando...' : 'Registrar Humor'}
+        </Button>
+      </form>
+    </Card>
+  );
+}
