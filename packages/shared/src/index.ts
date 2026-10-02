@@ -15,7 +15,8 @@ export type MoodLogInput = z.infer<typeof moodLogSchema>;
 export const medicationSchema = z.object({
   name: z.string().min(1),
   dosage: z.string().min(1),
-  scheduledTime: z.string()
+  scheduledTime: z.string(),
+  dosesPerDay: z.number().int().min(1).default(1)
 });
 
 export type MedicationInput = z.infer<typeof medicationSchema>;
@@ -179,6 +180,7 @@ export type Medication = {
   name: string;
   dosage: string;
   scheduledTime: string;
+  dosesPerDay: number;
   createdAt: string;
 };
 
@@ -266,6 +268,8 @@ export type PendingMedication = {
   name: string;
   dosage: string;
   scheduledTime: string;
+  dosesPerDay: number;
+  dosesTaken: number;
 };
 
 export type DailyTimelineItem = {

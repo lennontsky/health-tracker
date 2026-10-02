@@ -14,16 +14,18 @@ Explore os arquivos relacionados no código-fonte usando as ferramentas de leitu
 ## 2. Criar Plano de Implementação (Aguardar Aprovação)
 **CRÍTICO:** Antes de escrever qualquer código, apresente um plano de implementação detalhado para o usuário. 
 Explique quais arquivos serão alterados, qual a abordagem técnica e aguarde a **aprovação explícita** do usuário antes de prosseguir.
+Após a aprovação, adicione o plano de implementação aprovado como um comentário na issue do GitHub usando a CLI (`gh issue comment`).
 
 ## 3. Implementar a Solução
 Crie, edite ou exclua os arquivos necessários para corrigir o bug ou adicionar a feature.
+**Importante:** Atualize a documentação existente ou enriqueça com nova documentação se necessário.
 Lembre-se das boas práticas de componentização (ex: se o usuário precisa editar algo, você pode precisar criar um componente de modal como o \`SleepEditModal\`).
 
 ## 4. Verificar
 Se necessário, rode o build ou teste com \`pnpm build\` para garantir que não quebrou os tipos e dependências do projeto.
 
 ## 5. Criar Pull Request (Regras Estritas)
-Execute os comandos git abaixo para criar o PR. O projeto exige a associação obrigatória de issue no PR (Closes #<numero>).
+Execute os comandos git abaixo para criar o PR. O projeto exige a associação obrigatória de issue no PR (Closes #<numero>). Após criar o PR, atualize o status da issue no GitHub se aplicável.
 
 \`\`\`bash
 # 1. Crie uma nova branch
