@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { SubstanceFormModal } from '../components/substances/SubstanceFormModal';
 import { SubstancesChart } from '../components/dashboard/SubstancesChart';
+import { DateRangePicker } from '../components/dashboard/DateRangePicker';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Cigarette, Trash2, Pencil } from 'lucide-react';
@@ -13,9 +14,16 @@ export function SubstancesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingLog, setEditingLog] = useState<SubstanceLog | undefined>(undefined);
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
+  const [days, setDays] = useState(30);
   
   const { data: logs, isLoading } = useSubstanceLogs();
   const deleteLog = useDeleteSubstanceLog();
+
+  const chartLogs = useMemo(() => {
+    if (!logs) return [];
+    const limitDate = new Date(new Date().getTime() - days * 24 * 60 * 60 * 1000);
+    return logs.filter(log => new Date(log.loggedAt) >= limitDate);
+  }, [logs, days]);
 
   const uniqueSubstances = useMemo(() => {
     if (!logs) return [];
@@ -57,22 +65,25 @@ export function SubstancesPage() {
 
       {logs && logs.length > 0 && (
         <Card className="mb-6">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
               Tendência de Consumo
             </h2>
-            <select
-              value={selectedFilter}
-              onChange={(e) => setSelectedFilter(e.target.value)}
-              className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-indigo-400"
-            >
-              <option value="all">Todas as Substâncias</option>
-              {uniqueSubstances.map(name => (
-                <option key={name} value={name}>{name}</option>
-              ))}
-            </select>
+            <div className="flex flex-wrap items-center gap-3">
+              <DateRangePicker selectedDays={days} onChange={setDays} />
+              <select
+                value={selectedFilter}
+                onChange={(e) => setSelectedFilter(e.target.value)}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-indigo-400"
+              >
+                <option value="all">Todas as Substâncias</option>
+                {uniqueSubstances.map(name => (
+                  <option key={name} value={name}>{name}</option>
+                ))}
+              </select>
+            </div>
           </div>
-          <SubstancesChart substances={logs} selectedSubstance={selectedFilter} />
+          <SubstancesChart substances={chartLogs} selectedSubstance={selectedFilter} />
         </Card>
       )}
 
