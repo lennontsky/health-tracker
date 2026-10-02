@@ -11,7 +11,7 @@ type SubstanceFormModalProps = {
   initialData?: SubstanceLog;
 };
 
-const COMMON_SUBSTANCES = ['Café', 'Álcool', 'Chá Verde', 'Energético', 'Refrigerante', 'Cigarro'];
+const COMMON_SUBSTANCES = ['Café', 'Álcool', 'Chá Verde', 'Energético', 'Cannabis', 'Cigarro'];
 const COMMON_EFFECTS = ['Alerta', 'Taquicardia', 'Foco', 'Relaxamento', 'Sono', 'Dor de Cabeça'];
 
 export function SubstanceFormModal({ open, onClose, initialData }: SubstanceFormModalProps) {

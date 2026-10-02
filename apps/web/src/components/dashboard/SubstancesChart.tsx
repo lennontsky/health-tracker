@@ -52,7 +52,11 @@ export function SubstancesChart({ substances, selectedSubstance }: SubstancesCha
     const uniqueKeys = Array.from(substanceNames).sort();
     const chartColors: Record<string, string> = {};
     uniqueKeys.forEach((key, i) => {
-      chartColors[key] = COLOR_PALETTE[i % COLOR_PALETTE.length];
+      if (key.toLowerCase() === 'cannabis') {
+        chartColors[key] = '#22c55e'; // Green
+      } else {
+        chartColors[key] = COLOR_PALETTE[i % COLOR_PALETTE.length];
+      }
     });
 
     const chartData = Object.entries(grouped)
@@ -84,8 +88,6 @@ export function SubstancesChart({ substances, selectedSubstance }: SubstancesCha
           <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
           <XAxis
             dataKey="timestamp"
-            type="number"
-            domain={['dataMin', 'dataMax']}
             tickFormatter={formatAxisDate}
             tick={{ fontSize: 12, fill: '#94a3b8' }}
           />
