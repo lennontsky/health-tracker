@@ -94,6 +94,7 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    allowedHosts: true,
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:3333',
@@ -110,6 +111,7 @@ export default defineConfig({
   preview: {
     port: 4173,
     host: true,
+    allowedHosts: true,
     proxy: {
       '/api': {
         target: 'http://127.0.0.1:3333',
