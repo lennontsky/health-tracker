@@ -107,7 +107,7 @@ export type ActivityInput = z.infer<typeof activityLogSchema>;
 // Schema de Substâncias
 export const substanceLogSchema = z.object({
   name: z.string().min(1),
-  amount: z.number().positive(),
+  amount: z.number().min(0.01),
   unit: z.string().min(1),
   consumptionMethod: z.string().optional().nullable(),
   effects: z.array(z.string()).default([]),
