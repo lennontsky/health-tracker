@@ -14,6 +14,11 @@ export function formatDate(isoString: string): string {
   return format(parseISO(isoString), 'dd/MM/yyyy', { locale: ptBR });
 }
 
+export function formatDateFull(date: Date = new Date()): string {
+  const formatted = format(date, "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR });
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
+
 export function formatTime(isoString: string): string {
   return format(parseISO(isoString), 'HH:mm', { locale: ptBR });
 }

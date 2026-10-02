@@ -17,6 +17,7 @@ export function useCreateSleepLog() {
     mutationFn: (input: SleepLogInput) => sleepApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.sleep });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
@@ -29,6 +30,7 @@ export function useDeleteSleepLog() {
     mutationFn: (id: string) => sleepApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.sleep });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });

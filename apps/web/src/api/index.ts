@@ -3,5 +3,7 @@ export * from './medications';
 export * from './symptoms';
 export * from './sleep';
 export * from './meals';
+export * from './activities';
 export * from './appointments';
 export * from './dashboard';
+export * from './daily-summary';

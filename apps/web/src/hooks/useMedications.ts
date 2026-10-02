@@ -58,6 +58,26 @@ export function useCreateMedicationLog() {
     mutationFn: (input: MedicationLogInput) => medicationsApi.createLog(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.medicationLogs });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useUpdateMedicationLog() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: Partial<MedicationLogInput>;
+    }) => medicationsApi.updateLog(id, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.medicationLogs });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
@@ -70,6 +90,7 @@ export function useDeleteMedicationLog() {
     mutationFn: (id: string) => medicationsApi.removeLog(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.medicationLogs });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });

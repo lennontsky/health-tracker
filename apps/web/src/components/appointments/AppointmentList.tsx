@@ -1,8 +1,22 @@
 import { useState } from 'react';
-import type { Appointment } from '@health-tracker/shared';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { useAppointments, useDeleteAppointment } from '../../hooks/useAppointments';
-import { formatDateTime } from '../../lib/date';
+import type { Appointment, AppointmentAttachment } from '@health-tracker/shared';
+import { ATTACHMENT_CATEGORY_LABELS } from '@health-tracker/shared';
+import {
+  Download,
+  ExternalLink,
+  FileText,
+  ImageIcon,
+  Paperclip,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import {
+  useAppointments,
+  useDeleteAppointment,
+  useDeleteAppointmentAttachment,
+} from '../../hooks/useAppointments';
+import { formatDate, formatDateTime } from '../../lib/date';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { AppointmentFormModal } from './AppointmentFormModal';
@@ -13,6 +27,108 @@ const TAB_LABELS: Record<Tab, string> = {
   scheduled: 'Agendadas',
   completed: 'Realizadas',
 };
+
+function getExpirationInfo(expiresAtStr: string | null) {
+  if (!expiresAtStr) return null;
+
+  const expiry = new Date(expiresAtStr);
+  const now = new Date();
+  const diffTime = expiry.getTime() - now.getTime();
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 0) {
+    return {
+      label: `Expirado em ${formatDate(expiresAtStr)}`,
+      className: 'bg-red-50 text-red-700 border-red-200',
+    };
+  }
+
+  if (diffDays <= 7) {
+    return {
+      label: `Vence em ${diffDays === 0 ? 'hoje' : `${diffDays}d`} (${formatDate(expiresAtStr)})`,
+      className: 'bg-amber-50 text-amber-700 border-amber-200',
+    };
+  }
+
+  return {
+    label: `Válido até ${formatDate(expiresAtStr)}`,
+    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  };
+}
+
+function AttachmentItem({
+  attachment,
+  appointmentId,
+}: {
+  attachment: AppointmentAttachment;
+  appointmentId: string;
+}) {
+  const deleteAttachment = useDeleteAppointmentAttachment();
+  const isImage = attachment.fileType.startsWith('image/');
+  const expiryInfo = getExpirationInfo(attachment.expiresAt);
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-2.5 text-xs">
+      <div className="flex items-center gap-2 min-w-0">
+        {isImage ? (
+          <ImageIcon className="h-4 w-4 shrink-0 text-indigo-500" />
+        ) : (
+          <FileText className="h-4 w-4 shrink-0 text-indigo-500" />
+        )}
+        <div className="min-w-0">
+          <p className="font-medium text-slate-800 truncate max-w-[200px] sm:max-w-xs">
+            {attachment.fileName}
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+              {ATTACHMENT_CATEGORY_LABELS[attachment.category]}
+            </span>
+            {expiryInfo && (
+              <span
+                className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${expiryInfo.className}`}
+              >
+                {expiryInfo.label}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1">
+        <a
+          href={attachment.filePath}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+          title="Visualizar documento"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+        <a
+          href={attachment.filePath}
+          download={attachment.fileName}
+          className="rounded p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+          title="Baixar documento"
+        >
+          <Download className="h-3.5 w-3.5" />
+        </a>
+        <button
+          type="button"
+          onClick={() =>
+            deleteAttachment.mutate({
+              appointmentId,
+              attachmentId: attachment.id,
+            })
+          }
+          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+          title="Excluir anexo"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function AppointmentList() {
   const [tab, setTab] = useState<Tab>('scheduled');
@@ -77,49 +193,80 @@ export function AppointmentList() {
       <ul className="space-y-3">
         {appointments?.map((appointment) => (
           <li key={appointment.id}>
-            <Card className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-800">
-                  {appointment.specialty} · {appointment.professionalName}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {formatDateTime(appointment.appointmentAt)}
-                </p>
-                {appointment.preNotes && (
-                  <p className="mt-1 text-sm text-slate-600">
-                    <span className="font-medium">Pré:</span> {appointment.preNotes}
+            <Card className="flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  {/* Tag de Especialidade */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 border border-indigo-100">
+                      {appointment.specialty}
+                    </span>
+                    <span className="text-sm font-medium text-slate-800">
+                      {appointment.professionalName}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-slate-400">
+                    {formatDateTime(appointment.appointmentAt)}
                   </p>
-                )}
-                {appointment.postNotes && (
-                  <p className="mt-1 text-sm text-slate-600">
-                    <span className="font-medium">Pós:</span> {appointment.postNotes}
-                  </p>
-                )}
-                {appointment.returnDate && (
-                  <p className="mt-1 text-xs text-indigo-600">
-                    Retorno agendado: {formatDateTime(appointment.returnDate)}
-                  </p>
-                )}
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(appointment)}
+                    className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                    aria-label="Editar consulta"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteAppointment.mutate(appointment.id)}
+                    className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    aria-label="Remover consulta"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => openEdit(appointment)}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
-                  aria-label="Editar consulta"
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => deleteAppointment.mutate(appointment.id)}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                  aria-label="Remover consulta"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
+              {appointment.preNotes && (
+                <p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2 border border-slate-100">
+                  <span className="font-semibold text-slate-700">Pré-consulta:</span>{' '}
+                  {appointment.preNotes}
+                </p>
+              )}
+              {appointment.postNotes && (
+                <p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2 border border-slate-100">
+                  <span className="font-semibold text-slate-700">Pós-consulta:</span>{' '}
+                  {appointment.postNotes}
+                </p>
+              )}
+              {appointment.returnDate && (
+                <p className="text-xs font-medium text-indigo-600">
+                  Retorno agendado: {formatDateTime(appointment.returnDate)}
+                </p>
+              )}
+
+              {/* Lista de Documentos Anexados */}
+              {appointment.attachments && appointment.attachments.length > 0 && (
+                <div className="mt-1 space-y-1.5 border-t border-slate-100 pt-2.5">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                    <Paperclip className="h-3.5 w-3.5 text-indigo-500" />
+                    <span>Documentos e Receitas ({appointment.attachments.length})</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {appointment.attachments.map((attachment) => (
+                      <AttachmentItem
+                        key={attachment.id}
+                        attachment={attachment}
+                        appointmentId={appointment.id}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
             </Card>
           </li>
         ))}

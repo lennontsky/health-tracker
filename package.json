@@ -5,7 +5,9 @@
     "dev:api": "pnpm --filter @health-tracker/api dev",
     "dev:web": "pnpm --filter @health-tracker/web dev",
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
-    "build": "pnpm --recursive build"
+    "build": "pnpm --recursive build",
+    "preview": "pnpm --parallel --filter \"@health-tracker/api\" dev --filter \"@health-tracker/web\" preview",
+    "start": "pnpm build && pnpm preview"
   },
   "devDependencies": {
     "typescript": "^5.6.0"

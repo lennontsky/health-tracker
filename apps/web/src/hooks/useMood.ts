@@ -17,6 +17,21 @@ export function useCreateMoodLog() {
     mutationFn: (input: MoodLogInput) => moodApi.create(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.mood });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useUpdateMoodLog() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: Partial<MoodLogInput> }) =>
+      moodApi.update(id, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.mood });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
@@ -29,6 +44,7 @@ export function useDeleteMoodLog() {
     mutationFn: (id: string) => moodApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.mood });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });

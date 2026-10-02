@@ -1,6 +1,47 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { networkInterfaces } from 'node:os';
+
+function pwaBannerPlugin(): Plugin {
+  return {
+    name: 'pwa-banner-plugin',
+    configureServer(server) {
+      server.httpServer?.once('listening', () => {
+        setTimeout(() => {
+          const nets = networkInterfaces();
+          const ips: { name: string; ip: string }[] = [];
+
+          for (const name of Object.keys(nets)) {
+            for (const net of nets[name] ?? []) {
+              if (net.family === 'IPv4' && !net.internal) {
+                ips.push({ name, ip: net.address });
+              }
+            }
+          }
+
+          // Prioriza IPs comuns de Wi-Fi / LAN doméstica (192.168.x.x ou 10.x.x.x)
+          const wifiIp =
+            ips.find(
+              (i) =>
+                (i.ip.startsWith('192.168.') && !i.ip.startsWith('192.168.144.')) ||
+                i.ip.startsWith('10.0.') ||
+                i.ip.startsWith('172.16.'),
+            )?.ip ?? ips[0]?.ip ?? '192.168.x.x';
+
+          console.log('\n  ╭─────────────────────────────────────────────────────────────╮');
+          console.log('  │  📱 \x1b[1m\x1b[36mHEALTH TRACKER - ENDEREÇOS DE ACESSO AO PWA\x1b[0m             │');
+          console.log('  ├─────────────────────────────────────────────────────────────┤');
+          console.log(`  │  📱 \x1b[1mNo Celular (Mesmo Wi-Fi):\x1b[0m   \x1b[33mhttp://${wifiIp}:5173/\x1b[0m`);
+          console.log('  │  💻 \x1b[1mNo Computador (Desktop):\x1b[0m    \x1b[32mhttp://localhost:5173/\x1b[0m');
+          console.log('  │                                                             │');
+          console.log('  │  📖 \x1b[90mDocumentação Swagger API:\x1b[0m   \x1b[90mhttp://localhost:3333/docs\x1b[0m');
+          console.log('  ╰─────────────────────────────────────────────────────────────╯\n');
+        }, 200);
+      });
+    },
+  };
+}
 
 // Vite config: dev server proxies /api e /uploads para o back-end Fastify
 // local, e o plugin PWA gera manifest + service worker para instalação
@@ -8,6 +49,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   plugins: [
     react(),
+    pwaBannerPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
@@ -41,7 +83,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
       },
       devOptions: {
-        enabled: false,
+        enabled: true,
+        type: 'module',
       },
     }),
   ],

@@ -2,14 +2,22 @@ import { useRef, useState } from 'react';
 import { ImagePlus, X } from 'lucide-react';
 import type { MealCategory } from '@health-tracker/shared';
 import { useCreateMeal } from '../../hooks/useMeals';
+import { localInputToISO, nowForLocalInput } from '../../lib/date';
 import { Card } from '../ui/Card';
 import { Select } from '../ui/Select';
+import { Field } from '../ui/Field';
 import { Button } from '../ui/Button';
 import { MEAL_CATEGORIES, MEAL_CATEGORY_LABELS } from './meal-categories';
 
-export function MealForm() {
+type MealFormProps = {
+  onSuccess?: () => void;
+  unstyled?: boolean;
+};
+
+export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
   const [category, setCategory] = useState<MealCategory>('lunch');
   const [description, setDescription] = useState('');
+  const [eatenAt, setEatenAt] = useState(nowForLocalInput());
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -19,6 +27,7 @@ export function MealForm() {
   function resetForm() {
     setCategory('lunch');
     setDescription('');
+    setEatenAt(nowForLocalInput());
     setPhoto(null);
     setPhotoPreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -41,93 +50,118 @@ export function MealForm() {
     if (!description.trim()) return;
 
     createMeal.mutate(
-      { input: { category, description: description.trim() }, photo },
-      { onSuccess: resetForm },
+      {
+        input: {
+          category,
+          description: description.trim(),
+          eatenAt: localInputToISO(eatenAt),
+        },
+        photo,
+      },
+      {
+        onSuccess: () => {
+          resetForm();
+          onSuccess?.();
+        },
+      },
     );
   }
 
-  return (
-    <Card>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <Select
-          id="meal-category"
-          label="Categoria"
-          value={category}
-          onChange={(event) => setCategory(event.target.value as MealCategory)}
-        >
-          {MEAL_CATEGORIES.map((value) => (
-            <option key={value} value={value}>
-              {MEAL_CATEGORY_LABELS[value]}
-            </option>
-          ))}
-        </Select>
+  const content = (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <Select
+        id="meal-category"
+        label="Categoria"
+        value={category}
+        onChange={(event) => setCategory(event.target.value as MealCategory)}
+      >
+        {MEAL_CATEGORIES.map((value) => (
+          <option key={value} value={value}>
+            {MEAL_CATEGORY_LABELS[value]}
+          </option>
+        ))}
+      </Select>
 
-        <div>
-          <label htmlFor="meal-description" className="mb-2 block text-sm font-medium text-slate-700">
-            Descrição
-          </label>
-          <textarea
-            id="meal-description"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            rows={3}
-            placeholder="O que você comeu?"
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
-            required
-          />
-        </div>
+      <Field
+        id="meal-eaten-at"
+        label="Data e hora da refeição"
+        type="datetime-local"
+        value={eatenAt}
+        onChange={(event) => setEatenAt(event.target.value)}
+        required
+      />
 
-        <div>
-          <label className="mb-2 block text-sm font-medium text-slate-700">
-            Foto (opcional)
-          </label>
+      <div>
+        <label htmlFor="meal-description" className="mb-2 block text-sm font-medium text-slate-700">
+          Descrição
+        </label>
+        <textarea
+          id="meal-description"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          rows={3}
+          placeholder="O que você comeu?"
+          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
+          required
+        />
+      </div>
 
-          {photoPreview ? (
-            <div className="relative inline-block">
-              <img
-                src={photoPreview}
-                alt="Pré-visualização da refeição"
-                className="h-32 w-32 rounded-lg object-cover"
-              />
-              <button
-                type="button"
-                onClick={clearPhoto}
-                className="absolute -right-2 -top-2 rounded-full bg-white p-1 text-slate-500 shadow hover:text-red-600"
-                aria-label="Remover foto"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          ) : (
+      <div>
+        <label className="mb-2 block text-sm font-medium text-slate-700">
+          Foto (opcional)
+        </label>
+
+        {photoPreview ? (
+          <div className="relative inline-block">
+            <img
+              src={photoPreview}
+              alt="Pré-visualização da refeição"
+              className="h-32 w-32 rounded-lg object-cover"
+            />
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex h-32 w-32 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 text-slate-400 hover:border-indigo-400 hover:text-indigo-500"
+              onClick={clearPhoto}
+              className="absolute -right-2 -top-2 rounded-full bg-white p-1 text-slate-500 shadow hover:text-red-600"
+              aria-label="Remover foto"
             >
-              <ImagePlus className="h-6 w-6" />
-              <span className="text-xs">Adicionar foto</span>
+              <X className="h-4 w-4" />
             </button>
-          )}
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            onChange={handlePhotoChange}
-            className="hidden"
-          />
-        </div>
-
-        {createMeal.isError && (
-          <p className="text-sm text-red-600">
-            Erro ao salvar: {createMeal.error.message}
-          </p>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="flex h-32 w-32 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 text-slate-400 hover:border-indigo-400 hover:text-indigo-500"
+          >
+            <ImagePlus className="h-6 w-6" />
+            <span className="text-xs">Adicionar foto</span>
+          </button>
         )}
 
-        <Button type="submit" disabled={!description.trim() || createMeal.isPending}>
-          {createMeal.isPending ? 'Salvando...' : 'Registrar refeição'}
-        </Button>
-      </form>
-    </Card>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          onChange={handlePhotoChange}
+          className="hidden"
+        />
+      </div>
+
+      {createMeal.isError && (
+        <p className="text-sm text-red-600">
+          Erro ao salvar: {createMeal.error.message}
+        </p>
+      )}
+
+      <Button type="submit" disabled={!description.trim() || createMeal.isPending}>
+        {createMeal.isPending ? 'Salvando...' : 'Registrar refeição'}
+      </Button>
+    </form>
   );
+
+  if (unstyled) {
+    return content;
+  }
+
+  return <Card>{content}</Card>;
 }

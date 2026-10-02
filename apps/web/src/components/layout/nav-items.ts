@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-  LayoutDashboard,
+  Home,
+  LineChart,
   Pill,
   Smile,
   Activity,
@@ -16,7 +17,8 @@ export type NavItem = {
 };
 
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/', label: 'Início', icon: Home },
+  { to: '/analytics', label: 'Análises', icon: LineChart },
   { to: '/humor', label: 'Humor', icon: Smile },
   { to: '/medicamentos', label: 'Remédios', icon: Pill },
   { to: '/sintomas', label: 'Sintomas', icon: Activity },
