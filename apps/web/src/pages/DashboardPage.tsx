@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { PageHeader } from '../components/layout/PageHeader';
-import { DateRangePicker } from '../components/dashboard/DateRangePicker';
-import { StatCard } from '../components/dashboard/StatCard';
-import { MoodTrendChart } from '../components/dashboard/MoodTrendChart';
-import { SleepDurationChart } from '../components/dashboard/SleepDurationChart';
-import { UpcomingAppointmentsCard } from '../components/dashboard/UpcomingAppointmentsCard';
+import { DateRangePicker } from '../features/dashboard/components/DateRangePicker';
+import { StatCard } from '../features/dashboard/components/StatCard';
+import { MoodTrendChart } from '../features/dashboard/components/MoodTrendChart';
+import { SleepDurationChart } from '../features/dashboard/components/SleepDurationChart';
+import { UpcomingAppointmentsCard } from '../features/dashboard/components/UpcomingAppointmentsCard';
 import { Card } from '../components/ui/Card';
-import { useDashboard } from '../hooks/useDashboard';
+import { useDashboard } from '../features/dashboard/hooks/useDashboard';
 
 export function DashboardPage() {
   const [days, setDays] = useState(30);

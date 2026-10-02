@@ -1,6 +1,6 @@
 import { PageHeader } from '../components/layout/PageHeader';
-import { MedicationList } from '../components/medications/MedicationList';
-import { MedicationLogHistory } from '../components/medications/MedicationLogHistory';
+import { MedicationList } from '../features/medications/components/MedicationList';
+import { MedicationLogHistory } from '../features/medications/components/MedicationLogHistory';
 
 export function MedicationsPage() {
   return (

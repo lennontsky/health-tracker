@@ -14,18 +14,18 @@ import {
   Cigarette,
 } from 'lucide-react';
 import type { DailyTimelineItem, PendingMedication } from '@health-tracker/shared';
-import { useDailySummary } from '../hooks/useDailySummary';
-import { useCreateMedicationLog } from '../hooks/useMedications';
+import { useDailySummary } from '../features/daily-summary/hooks/useDailySummary';
+import { useCreateMedicationLog } from '../features/medications/hooks/useMedications';
 import { formatDateFull, formatDateTime, formatRelative, formatTime } from '../lib/date';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
-import { MoodForm } from '../components/mood/MoodForm';
-import { SymptomLogForm } from '../components/symptoms/SymptomLogForm';
-import { MealForm } from '../components/meals/MealForm';
-import { SleepForm } from '../components/sleep/SleepForm';
-import { ActivityFormModal } from '../components/activities/ActivityFormModal';
-import { SubstanceFormModal } from '../components/substances/SubstanceFormModal';
+import { MoodForm } from '../features/mood/components/MoodForm';
+import { SymptomLogForm } from '../features/symptoms/components/SymptomLogForm';
+import { MealForm } from '../features/meals/components/MealForm';
+import { SleepForm } from '../features/sleep/components/SleepForm';
+import { ActivityFormModal } from '../features/activities/components/ActivityFormModal';
+import { SubstanceFormModal } from '../features/substances/components/SubstanceFormModal';
 
 type QuickModalType = 'mood' | 'symptom' | 'meal' | 'activity' | 'sleep' | 'substance' | null;
 

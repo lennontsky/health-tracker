@@ -1,0 +1,134 @@
+import cors from '@fastify/cors';
+import multipart from '@fastify/multipart';
+import fastifyStatic from '@fastify/static';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import Fastify from 'fastify';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { registerTenantMiddleware } from './middleware/tenant.js';
+import { moodRoutes } from './modules/mood/mood.routes.js';
+import { medicationRoutes } from './modules/medications/medications.routes.js';
+import { symptomRoutes } from './modules/symptoms/symptoms.routes.js';
+import { sleepRoutes } from './modules/sleep/sleep.routes.js';
+import { mealRoutes } from './modules/meals/meals.routes.js';
+import { dashboardRoutes } from './modules/dashboard/dashboard.routes.js';
+import { appointmentRoutes } from './modules/appointments/appointments.routes.js';
+import { activityRoutes } from './modules/activities/activities.routes.js';
+import { substanceRoutes } from './modules/substances/substances.routes.js';
+import { dailySummaryRoutes } from './modules/daily-summary/daily-summary.routes.js';
+
+const uploadsRoot = fileURLToPath(new URL('../data/uploads', import.meta.url));
+const mealUploads = fileURLToPath(
+  new URL('../data/uploads/meals', import.meta.url),
+);
+const appointmentUploads = fileURLToPath(
+  new URL('../data/uploads/appointments', import.meta.url),
+);
+
+export async function buildServer() {
+  mkdirSync(mealUploads, { recursive: true });
+  mkdirSync(appointmentUploads, { recursive: true });
+
+  const app = Fastify({ logger: true });
+
+  registerTenantMiddleware(app);
+
+  // Tolera requisições com Content-Type: application/json e corpo vazio (ex: DELETE)
+  app.addContentTypeParser(
+    'application/json',
+    { parseAs: 'string' },
+    (_req, body, done) => {
+      const rawBody = (body as string | undefined)?.trim();
+      if (!rawBody || rawBody.length === 0) {
+        done(null, undefined);
+        return;
+      }
+      try {
+        done(null, JSON.parse(rawBody));
+      } catch (err) {
+        const error = err as Error & { statusCode?: number };
+        error.statusCode = 400;
+        done(error, undefined);
+      }
+    },
+  );
+
+  await app.register(swagger, {
+    openapi: {
+      info: {
+        title: 'Health Tracker API',
+        description:
+          'API local para acompanhamento de humor, medicamentos, sintomas, sono e refeições.',
+        version: '1.0.0',
+      },
+      tags: [
+        { name: 'mood', description: 'Registros de humor' },
+        { name: 'medications', description: 'Medicamentos e tomadas' },
+        { name: 'symptoms', description: 'Catálogo e ocorrências de sintomas' },
+        { name: 'sleep', description: 'Episódios de sono' },
+        { name: 'meals', description: 'Refeições e fotos' },
+        { name: 'activities', description: 'Atividades e eventos do dia' },
+        { name: 'appointments', description: 'Consultas médicas' },
+        { name: 'dashboard', description: 'Dados agregados para o gráfico e visão diária' },
+      ],
+    },
+  });
+  await app.register(swaggerUi, {
+    routePrefix: '/docs',
+    uiConfig: {
+      docExpansion: 'list',
+      deepLinking: false,
+    },
+  });
+
+  await app.register(cors, {
+    origin: process.env.WEB_ORIGIN?.split(',').map((origin) => origin.trim()) ?? [
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+    ],
+  });
+  await app.register(multipart, {
+    limits: {
+      fileSize: 25 * 1024 * 1024,
+      files: 10,
+    },
+  });
+  await app.register(fastifyStatic, {
+    root: uploadsRoot,
+    prefix: '/uploads/',
+    decorateReply: false,
+  });
+
+  await app.register(moodRoutes);
+  await app.register(medicationRoutes);
+  await app.register(symptomRoutes);
+  await app.register(sleepRoutes);
+  await app.register(mealRoutes);
+  await app.register(activityRoutes);
+  await app.register(substanceRoutes);
+  await app.register(appointmentRoutes);
+  await app.register(dashboardRoutes);
+  await app.register(dailySummaryRoutes);
+  app.get('/health', async () => ({ status: 'ok' }));
+
+  const isProd = process.env.NODE_ENV === 'production';
+  if (isProd) {
+    const webDistPath = fileURLToPath(new URL('../../web/dist', import.meta.url));
+    await app.register(fastifyStatic, {
+      root: webDistPath,
+      prefix: '/',
+      decorateReply: false,
+    });
+
+    app.setNotFoundHandler((req, reply) => {
+      if (req.url.startsWith('/api') || req.url.startsWith('/uploads')) {
+        reply.code(404).send({ error: 'Not Found' });
+      } else {
+        reply.sendFile('index.html');
+      }
+    });
+  }
+
+  return app;
+}
