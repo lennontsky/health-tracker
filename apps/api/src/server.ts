@@ -110,5 +110,23 @@ export async function buildServer() {
   await app.register(dailySummaryRoutes);
   app.get('/health', async () => ({ status: 'ok' }));
 
+  const isProd = process.env.NODE_ENV === 'production';
+  if (isProd) {
+    const webDistPath = fileURLToPath(new URL('../../web/dist', import.meta.url));
+    await app.register(fastifyStatic, {
+      root: webDistPath,
+      prefix: '/',
+      decorateReply: false,
+    });
+
+    app.setNotFoundHandler((req, reply) => {
+      if (req.url.startsWith('/api') || req.url.startsWith('/uploads')) {
+        reply.code(404).send({ error: 'Not Found' });
+      } else {
+        reply.sendFile('index.html');
+      }
+    });
+  }
+
   return app;
 }

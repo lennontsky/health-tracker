@@ -1,0 +1,55 @@
+# Health Tracker
+
+Um PWA para acompanhamento local e privado de humor, medicamentos, sintomas, sono e refeições.
+
+## 🚀 Arquitetura & Stack
+
+Este projeto é um monorepo usando `pnpm workspaces` contendo:
+- **`apps/api`**: Back-end com [Fastify](https://fastify.dev/), [Better SQLite3](https://github.com/WiseLibs/better-sqlite3) e [Drizzle ORM](https://orm.drizzle.team/).
+- **`apps/web`**: Front-end com [React](https://react.dev/), [Vite](https://vitejs.dev/) + [VitePWA](https://vite-pwa-org.netlify.app/) e Recharts para visualizações.
+- **`packages/shared`**: Tipagens e esquemas [Zod](https://zod.dev/) compartilhados entre o front-end e o back-end para manter integridade ponta a ponta.
+
+## 📦 Como Rodar Localmente
+
+### Pré-requisitos
+- Node.js >= 22
+- pnpm instalado (`npm i -g pnpm`)
+
+### Instalação
+1. Clone o repositório.
+2. Instale as dependências:
+   ```bash
+   pnpm install
+   ```
+3. Crie ou popule o banco de dados inicial (SQLite):
+   ```bash
+   pnpm --filter @health-tracker/api db:generate
+   pnpm --filter @health-tracker/api db:migrate
+   pnpm --filter @health-tracker/api db:seed
+   ```
+
+### Iniciando o Modo de Desenvolvimento
+```bash
+pnpm dev
+```
+Isso iniciará:
+- A API na porta `3333` (com Swagger disponível em `http://localhost:3333/docs`)
+- O Vite na porta `5173`
+- Ao final, o terminal exibirá as URLs para acessar o PWA no celular usando a mesma rede Wi-Fi ou pelo endereço mDNS dinâmico.
+
+## 🐳 Como Rodar em Produção (Docker)
+
+Se desejar executar o projeto em um servidor local (ex: Raspberry Pi ou home server), use o Docker Compose.
+
+```bash
+docker-compose up -d --build
+```
+
+O aplicativo estará disponível em `http://<ip-do-servidor>:4242`.
+> **Nota:** Todos os dados persistirão num volume Docker mapeado (banco SQLite e uploads).
+
+## 🛡️ Regras de Contribuição (Git & PRs)
+
+- Use Conventional Commits (`feat(modulo): ...`, `fix(modulo): ...`).
+- Crie branches semânticas: `feat/<feature>`, `fix/<bug>`, etc.
+- **IMPORTANTE:** Nenhum Pull Request (PR) pode ser mergeado na branch `main` se não tiver uma issue associada. Inclua `Closes #<numero_da_issue>` no corpo do seu PR.
