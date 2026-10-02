@@ -176,3 +176,14 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 | Refeições | `GET/POST/DELETE /api/meals` (multipart para foto) |
 | **Consultas** | `GET /api/appointments` (filtro `?status=`), `GET /api/appointments/specialties`, `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id`, `POST /api/appointments/:id/attachments` (multipart), `DELETE /api/appointments/:id/attachments/:attachmentId` |
 | Dashboard | `GET /api/dashboard` (inclui `upcomingAppointments`) |
+
+---
+
+## 6. 🤖 Agent Skills
+
+Este projeto possui extensões (em `.agents/skills`) para governar os Agentes Autônomos (Google Antigravity, etc):
+
+- **`bug-to-backlog`**: Recebe prints/erros, faz perguntas iterativas e cria a Issue estruturada do Bug com causa raiz para entrar no backlog de desenvolvimento.
+- **`idea-to-backlog`**: Atua como PM de discovery, convertendo pedidos abstratos do usuário em features fechadinhas e estruturadas na coluna Backlog/Refine.
+- **`gerenciar-ciclo-de-vida-issue`**: Skill principal de fluxo de trabalho. Lida com automação do Git, execução de testes no Vite e envio/gerenciamento do Pull Request atrelado às colunas (Ready -> In Progress -> In Review).
+- **`address-feedback`**: Escopo focado. Apenas pega um PR ativo, lê os comentários do usuário via GitHub CLI e conserta o código, dando novo `push` na branch sem se perder no fluxo.
