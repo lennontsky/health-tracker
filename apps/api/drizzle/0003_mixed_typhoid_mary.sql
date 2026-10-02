@@ -1,0 +1,1 @@
+ALTER TABLE `medications` ADD `doses_per_day` integer DEFAULT 1 NOT NULL;
