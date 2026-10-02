@@ -56,3 +56,8 @@ Roteiro passo a passo para o revisor testar na máquina local:
 - [ ] Documentação do projeto (\`docs/README.md\` ou similar) atualizada.
 - [ ] Sem quebras de layout responsivo no PWA / mobile.
 ```
+
+## 4. Regras Estritas de Merge
+> [!WARNING]
+> **Nenhum PR pode ser mergeado na branch `main` se não tiver uma issue associada.**
+> Certifique-se de que o corpo do PR contém `Closes #<numero_da_issue>`.
