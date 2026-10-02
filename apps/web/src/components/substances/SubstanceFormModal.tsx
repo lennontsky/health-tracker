@@ -3,6 +3,7 @@ import { useCreateSubstanceLog, useUpdateSubstanceLog } from '../../hooks/useSub
 import { Modal } from '../ui/Modal';
 import { Field } from '../ui/Field';
 import { Button } from '../ui/Button';
+import { isoToLocalInput, localInputToISO, nowForLocalInput } from '../../lib/date';
 import type { SubstanceLog } from '@health-tracker/shared';
 
 type SubstanceFormModalProps = {
@@ -21,6 +22,7 @@ export function SubstanceFormModal({ open, onClose, initialData }: SubstanceForm
   const [consumptionMethod, setConsumptionMethod] = useState('');
   const [effects, setEffects] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
+  const [loggedAt, setLoggedAt] = useState(nowForLocalInput());
   
   const createSubstance = useCreateSubstanceLog();
   const updateSubstance = useUpdateSubstanceLog();
@@ -36,6 +38,7 @@ export function SubstanceFormModal({ open, onClose, initialData }: SubstanceForm
         setConsumptionMethod(initialData.consumptionMethod || '');
         setEffects(initialData.effects || []);
         setNotes(initialData.notes || '');
+        setLoggedAt(isoToLocalInput(initialData.loggedAt));
       } else {
         setName('');
         setAmount(1);
@@ -43,6 +46,7 @@ export function SubstanceFormModal({ open, onClose, initialData }: SubstanceForm
         setConsumptionMethod('');
         setEffects([]);
         setNotes('');
+        setLoggedAt(nowForLocalInput());
       }
     }
   }, [open, initialData]);
@@ -62,6 +66,7 @@ export function SubstanceFormModal({ open, onClose, initialData }: SubstanceForm
       consumptionMethod: consumptionMethod.trim() || undefined,
       effects,
       notes: notes.trim() || undefined,
+      loggedAt: localInputToISO(loggedAt),
     };
 
     if (isEditing) {
@@ -71,7 +76,7 @@ export function SubstanceFormModal({ open, onClose, initialData }: SubstanceForm
       );
     } else {
       createSubstance.mutate(
-        { ...payload, loggedAt: new Date().toISOString() },
+        payload,
         { onSuccess: resetAndClose }
       );
     }
@@ -130,6 +135,15 @@ export function SubstanceFormModal({ open, onClose, initialData }: SubstanceForm
             required
           />
         </div>
+
+        <Field
+          id="substance-date"
+          label="Data e Hora"
+          type="datetime-local"
+          value={loggedAt}
+          onChange={(e) => setLoggedAt(e.target.value)}
+          required
+        />
 
         <Field
           id="substance-method"
