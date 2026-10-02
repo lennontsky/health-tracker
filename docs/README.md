@@ -177,3 +177,13 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 | Refeições | `GET/POST/DELETE /api/meals` (multipart para foto) |
 | **Consultas** | `GET /api/appointments` (filtro `?status=`), `GET /api/appointments/specialties`, `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id`, `POST /api/appointments/:id/attachments` (multipart), `DELETE /api/appointments/:id/attachments/:attachmentId` |
 | Dashboard | `GET /api/dashboard` (inclui `upcomingAppointments`) |
+
+---
+
+## 6. Agentes e Skills (Automação)
+
+O repositório possui regras customizadas para guiar a assistência de IA durante o desenvolvimento. A principal delas é a skill **gerenciar-ciclo-de-vida-issue**:
+
+* **O que faz**: Automatiza o ciclo de vida das tarefas no GitHub Projects, desde a fase de *Dump* (organização de ideias) até *Waiting for Review* (revisão de PR).
+* **Como usar**: Para iniciar o fluxo, invoque o agente mencionando a issue ou a skill. Exemplo: `/gerenciar-ciclo-de-vida-issue #7` ou pedindo explicitamente "Siga a skill gerenciar-ciclo-de-vida-issue para a issue #7".
+* **Localização**: `.agents/skills/gerenciar-ciclo-de-vida-issue/SKILL.md`
