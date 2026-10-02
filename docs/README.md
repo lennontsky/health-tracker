@@ -102,7 +102,8 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
  ├── user_id (FK -> Users.id)
  ├── name (TEXT)
  ├── dosage (TEXT)
- └── scheduled_time (TEXT)
+ ├── scheduled_time (TEXT)
+ └── doses_per_day (INTEGER)
 
  MedicationLogs
  ├── id (UUID / PK)

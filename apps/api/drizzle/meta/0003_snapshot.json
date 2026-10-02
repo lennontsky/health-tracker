@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "ef760d96-b348-462f-b4bf-c570c3990931",
+  "id": "127b6ba9-1fa5-432e-a33f-b09c314e7922",
   "prevId": "6e5d9454-5597-4eb4-add0-916ef9275b21",
   "tables": {
     "activities": {
@@ -547,6 +547,14 @@
           "notNull": true,
           "autoincrement": false
         },
+        "doses_per_day": {
+          "name": "doses_per_day",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
         "created_at": {
           "name": "created_at",
           "type": "text",
@@ -754,110 +762,6 @@
           "value": "\"sleep_logs\".\"end_time\" > \"sleep_logs\".\"start_time\""
         }
       }
-    },
-    "substance_logs": {
-      "name": "substance_logs",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "amount": {
-          "name": "amount",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "unit": {
-          "name": "unit",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "consumption_method": {
-          "name": "consumption_method",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "effects": {
-          "name": "effects",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'[]'"
-        },
-        "logged_at": {
-          "name": "logged_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "substance_logs_user_logged_at_idx": {
-          "name": "substance_logs_user_logged_at_idx",
-          "columns": [
-            "user_id",
-            "logged_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "substance_logs_user_id_users_id_fk": {
-          "name": "substance_logs_user_id_users_id_fk",
-          "tableFrom": "substance_logs",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
     },
     "symptom_logs": {
       "name": "symptom_logs",

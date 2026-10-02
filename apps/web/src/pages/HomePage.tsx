@@ -155,7 +155,12 @@ export function HomePage() {
                               {med.name}
                             </p>
                             <p className="text-xs text-slate-500">
-                              {med.dosage} · Horário: {med.scheduledTime}
+                              {med.dosage} · Horário base: {med.scheduledTime}
+                              {med.dosesPerDay > 1 && (
+                                <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
+                                  {med.dosesTaken}/{med.dosesPerDay} doses
+                                </span>
+                              )}
                             </p>
                           </div>
                         </div>

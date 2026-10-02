@@ -219,17 +219,20 @@ export const dailySummaryRoutes: FastifyPluginAsync = async (app) => {
           .limit(1),
       ]);
 
-      const takenMedicationIds = new Set(
-        todayMedicationLogs.map((log) => log.medicationId),
-      );
+      const takenDosesById = todayMedicationLogs.reduce((acc, log) => {
+        acc[log.medicationId] = (acc[log.medicationId] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
 
       const pendingMedications: PendingMedication[] = userMedications
-        .filter((med) => !takenMedicationIds.has(med.id))
+        .filter((med) => (takenDosesById[med.id] || 0) < med.dosesPerDay)
         .map((med) => ({
           id: med.id,
           name: med.name,
           dosage: med.dosage,
           scheduledTime: med.scheduledTime,
+          dosesPerDay: med.dosesPerDay,
+          dosesTaken: takenDosesById[med.id] || 0,
         }));
 
       const timeline: DailyTimelineItem[] = [];

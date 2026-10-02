@@ -23,6 +23,7 @@ export const medications = sqliteTable(
     name: text('name').notNull(),
     dosage: text('dosage').notNull(),
     scheduledTime: text('scheduled_time').notNull(),
+    dosesPerDay: integer('doses_per_day').notNull().default(1),
     createdAt: text('created_at').notNull(),
   },
   (table) => ({

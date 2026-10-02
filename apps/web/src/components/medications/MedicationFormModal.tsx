@@ -13,6 +13,7 @@ export function MedicationFormModal({ open, onClose }: MedicationFormModalProps)
   const [name, setName] = useState('');
   const [dosage, setDosage] = useState('');
   const [scheduledTime, setScheduledTime] = useState('08:00');
+  const [dosesPerDay, setDosesPerDay] = useState(1);
 
   const createMedication = useCreateMedication();
 
@@ -20,6 +21,7 @@ export function MedicationFormModal({ open, onClose }: MedicationFormModalProps)
     setName('');
     setDosage('');
     setScheduledTime('08:00');
+    setDosesPerDay(1);
     onClose();
   }
 
@@ -28,7 +30,7 @@ export function MedicationFormModal({ open, onClose }: MedicationFormModalProps)
     if (!name.trim() || !dosage.trim()) return;
 
     createMedication.mutate(
-      { name: name.trim(), dosage: dosage.trim(), scheduledTime },
+      { name: name.trim(), dosage: dosage.trim(), scheduledTime, dosesPerDay },
       { onSuccess: resetAndClose },
     );
   }
@@ -58,6 +60,15 @@ export function MedicationFormModal({ open, onClose }: MedicationFormModalProps)
           type="time"
           value={scheduledTime}
           onChange={(event) => setScheduledTime(event.target.value)}
+          required
+        />
+        <Field
+          id="medication-doses"
+          label="Doses por dia"
+          type="number"
+          min="1"
+          value={dosesPerDay}
+          onChange={(event) => setDosesPerDay(Number(event.target.value))}
           required
         />
 
