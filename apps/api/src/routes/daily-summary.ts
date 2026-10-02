@@ -12,6 +12,7 @@ import {
   sleepLogs,
   symptomLogs,
   symptoms,
+  substanceLogs,
 } from '../db/schema.js';
 import { toJsonSchema } from '../lib/swagger-schema.js';
 import type {
@@ -87,6 +88,7 @@ export const dailySummaryRoutes: FastifyPluginAsync = async (app) => {
         todaySleepLogs,
         todayMeals,
         todayActivities,
+        todaySubstances,
         upcomingAppointments,
       ] = await Promise.all([
         db
@@ -190,6 +192,18 @@ export const dailySummaryRoutes: FastifyPluginAsync = async (app) => {
             ),
           )
           .orderBy(desc(activities.loggedAt)),
+
+        db
+          .select()
+          .from(substanceLogs)
+          .where(
+            and(
+              eq(substanceLogs.userId, userId),
+              between(substanceLogs.loggedAt, startISO, endISO),
+            ),
+          )
+          .orderBy(desc(substanceLogs.loggedAt)),
+
 
         db
           .select()
@@ -308,6 +322,18 @@ export const dailySummaryRoutes: FastifyPluginAsync = async (app) => {
           description: activity.notes ?? null,
           badge: impactLabels[activity.impact] ?? activity.impact,
           badgeColor: impactColors[activity.impact] ?? '#64748b',
+        });
+      }
+
+      for (const substance of todaySubstances) {
+        timeline.push({
+          id: substance.id,
+          type: 'substance',
+          timestamp: substance.loggedAt,
+          title: substance.name,
+          description: `${substance.amount} ${substance.unit}${substance.consumptionMethod ? ` · ${substance.consumptionMethod}` : ''}${substance.notes ? ` · ${substance.notes}` : ''}`,
+          badge: substance.effects?.length ? substance.effects.join(', ') : 'Consumido',
+          badgeColor: '#8b5cf6',
         });
       }
 

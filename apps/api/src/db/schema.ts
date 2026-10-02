@@ -279,3 +279,27 @@ export const activities = sqliteTable(
 );
 
 
+
+export const substanceLogs = sqliteTable(
+  'substance_logs',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    amount: integer('amount').notNull(),
+    unit: text('unit').notNull(),
+    consumptionMethod: text('consumption_method'),
+    effects: text('effects', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    loggedAt: text('logged_at').notNull(),
+    notes: text('notes'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    userLoggedAtIdx: index('substance_logs_user_logged_at_idx').on(
+      table.userId,
+      table.loggedAt,
+    ),
+  }),
+);

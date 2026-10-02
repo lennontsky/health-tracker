@@ -11,6 +11,7 @@ import {
   Smile,
   Sparkles,
   UtensilsCrossed,
+  Cigarette,
 } from 'lucide-react';
 import type { DailyTimelineItem, PendingMedication } from '@health-tracker/shared';
 import { useDailySummary } from '../hooks/useDailySummary';
@@ -24,8 +25,9 @@ import { SymptomLogForm } from '../components/symptoms/SymptomLogForm';
 import { MealForm } from '../components/meals/MealForm';
 import { SleepForm } from '../components/sleep/SleepForm';
 import { ActivityFormModal } from '../components/activities/ActivityFormModal';
+import { SubstanceFormModal } from '../components/substances/SubstanceFormModal';
 
-type QuickModalType = 'mood' | 'symptom' | 'meal' | 'activity' | 'sleep' | null;
+type QuickModalType = 'mood' | 'symptom' | 'meal' | 'activity' | 'sleep' | 'substance' | null;
 
 export function HomePage() {
   const [activeModal, setActiveModal] = useState<QuickModalType>(null);
@@ -58,6 +60,7 @@ export function HomePage() {
     sleep: { icon: Moon, color: 'text-sky-600', bg: 'bg-sky-50 border-sky-200' },
     meal: { icon: UtensilsCrossed, color: 'text-amber-600', bg: 'bg-amber-50 border-amber-200' },
     activity: { icon: Sparkles, color: 'text-purple-600', bg: 'bg-purple-50 border-purple-200' },
+    substance: { icon: Cigarette, color: 'text-violet-600', bg: 'bg-violet-50 border-violet-200' },
   };
 
   return (
@@ -344,6 +347,22 @@ export function HomePage() {
                     <p className="text-[11px] text-sky-600">Início e qualidade</p>
                   </div>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveModal('substance')}
+                  className="flex items-center gap-3 rounded-xl border border-violet-100 bg-violet-50/50 p-3 text-left transition hover:border-violet-300 hover:bg-violet-50"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-white">
+                    <Cigarette className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <span className="text-sm font-semibold text-violet-950">
+                      + Substância
+                    </span>
+                    <p className="text-[11px] text-violet-600">Café, álcool, etc</p>
+                  </div>
+                </button>
               </div>
             </Card>
 
@@ -444,6 +463,11 @@ export function HomePage() {
       >
         <SleepForm unstyled onSuccess={() => setActiveModal(null)} />
       </Modal>
+
+      <SubstanceFormModal
+        open={activeModal === 'substance'}
+        onClose={() => setActiveModal(null)}
+      />
     </div>
   );
 }

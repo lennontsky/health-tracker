@@ -53,3 +53,12 @@ O aplicativo estará disponível em `http://<ip-do-servidor>:4242`.
 - Use Conventional Commits (`feat(modulo): ...`, `fix(modulo): ...`).
 - Crie branches semânticas: `feat/<feature>`, `fix/<bug>`, etc.
 - **IMPORTANTE:** Nenhum Pull Request (PR) pode ser mergeado na branch `main` se não tiver uma issue associada. Inclua `Closes #<numero_da_issue>` no corpo do seu PR.
+
+## 🤖 Agent Skills
+
+Este repositório possui Skills customizadas (em `.agents/skills`) para padronizar o comportamento dos Agentes Autônomos de IA que atuam no repositório:
+
+- **`bug-to-backlog`**: Atua como QA/Triagem. Recebe relatos de erros, investiga o impacto no código interativamente e estrutura uma Issue oficial de *Bug* com passos de reprodução, expectativa, logs, causa raiz provável e sugestão de prioridade (`Refine` ou `Ready`).
+- **`idea-to-backlog`**: Atua como Product Manager. Realiza o "discovery" de ideias vagas com o usuário, refinando requisitos de banco de dados, UX e MVP antes de criar uma Issue oficial de nova *Feature*.
+- **`gerenciar-ciclo-de-vida-issue`**: Skill mestre. Guia o desenvolvimento de código dependendo da fase do GitHub Projects (Dump -> Refine -> Ready -> In Progress -> Waiting for Review).
+- **`address-feedback`**: Usa feedbacks apontados pelo usuário no PR em revisão e garante o conserto local da branch e o push atualizado.

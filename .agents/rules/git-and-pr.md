@@ -1,26 +1,34 @@
 ---
-trigger: model_decision
-description: Diretrizes e padrão obrigatório para criação e abertura de Pull Requests (PRs)
+description: Regras para criação de branches, commits e vinculação de PRs
+alwaysApply: true
 ---
 
-# Padrão para Abertura de Pull Requests (PRs)
+# Workflow de Git e PRs
 
-Sempre que for abrir um Pull Request no projeto Health Tracker, siga rigorosamente esta estrutura e boas práticas:
+## Padrão de Commits
+Siga estritamente o formato Conventional Commits:
+- `feat(api): adiciona rota de registro de atividades`
+- `fix(web): corrige fuso horario na listagem do feed`
+- `docs: atualiza guia de execucao local no README`
 
-## 1. Nomenclatura da Branch
+## Nomenclatura da Branch
 Utilize nomes semânticos para a branch:
 - `feat/<modulo-ou-feature>`: para novas funcionalidades (ex: `feat/consultas-anexos-especialidades`)
 - `fix/<modulo-ou-bug>`: para correções de bugs
 - `refactor/<modulo>`: para refatorações sem alteração de comportamento externo
 - `docs/<assunto>`: para alterações exclusivas de documentação
 
-## 2. Título do Pull Request
+## Título do Pull Request
 - Siga o padrão Conventional Commits:
   - `feat(consultas): suporte a múltiplos anexos e seleção de especialidade por tags`
   - `feat(refeicoes): inclusão de horário manual e edição de registros`
   - `fix(mood): corrigir validação de score no endpoint patch`
 
-## 3. Template Obrigatório no Corpo do PR
+## Regras para Pull Requests
+1. Todo PR deve obrigatoriamente referenciar a Issue que resolve no corpo (`Closes #X`).
+2. Nunca faça commits com mensagens genéricas como "fix", "update" ou "wip".
+
+## Template Obrigatório no Corpo do PR
 
 ```markdown
 ## 📌 Contexto & Motivação
@@ -52,12 +60,10 @@ Roteiro passo a passo para o revisor testar na máquina local:
 ---
 
 ## 🛡️ Checklist de Qualidade
-- [ ] \`pnpm build\` executado com 0 erros em todo o monorepo.
-- [ ] Documentação do projeto (\`docs/README.md\` ou similar) atualizada.
+- [ ] `pnpm build` executado com 0 erros em todo o monorepo.
+- [ ] Documentação do projeto (`docs/README.md` ou similar) atualizada.
 - [ ] Sem quebras de layout responsivo no PWA / mobile.
 ```
 
-## 4. Regras Estritas de Merge
-> [!WARNING]
-> **Nenhum PR pode ser mergeado na branch `main` se não tiver uma issue associada.**
-> Certifique-se de que o corpo do PR contém `Closes #<numero_da_issue>`.
+## Regras Estritas de Merge
+Nenhum PR pode ser mergeado na branch `main` se não tiver uma issue associada. Certifique-se de que o corpo do PR contém `Closes #<numero_da_issue>`.
