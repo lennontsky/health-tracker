@@ -104,6 +104,31 @@ export type ActivityCategory = z.infer<typeof activityCategorySchema>;
 export type ActivityImpact = z.infer<typeof activityImpactSchema>;
 export type ActivityInput = z.infer<typeof activityLogSchema>;
 
+// Schema de Substâncias
+export const substanceLogSchema = z.object({
+  name: z.string().min(1),
+  amount: z.number().positive(),
+  unit: z.string().min(1),
+  consumptionMethod: z.string().optional().nullable(),
+  effects: z.array(z.string()).default([]),
+  loggedAt: z.string().datetime().optional(),
+  notes: z.string().optional().nullable(),
+});
+
+export type SubstanceInput = z.infer<typeof substanceLogSchema>;
+export type SubstanceLog = {
+  id: string;
+  userId: string;
+  name: string;
+  amount: number;
+  unit: string;
+  consumptionMethod: string | null;
+  effects: string[];
+  loggedAt: string;
+  notes: string | null;
+  createdAt: string;
+};
+
 // Schema de Consultas Médicas
 export const appointmentStatusSchema = z.enum([
   'scheduled',
@@ -258,6 +283,7 @@ export type DashboardResponse = {
   sleep: SleepLog[];
   meals: Meal[];
   activities: Activity[];
+  substances: SubstanceLog[];
   upcomingAppointments: Appointment[];
 };
 
@@ -270,7 +296,7 @@ export type PendingMedication = {
 
 export type DailyTimelineItem = {
   id: string;
-  type: 'mood' | 'medication' | 'symptom' | 'sleep' | 'meal' | 'activity';
+  type: 'mood' | 'medication' | 'symptom' | 'sleep' | 'meal' | 'activity' | 'substance';
   timestamp: string;
   title: string;
   description?: string | null;

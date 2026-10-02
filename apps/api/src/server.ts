@@ -15,6 +15,7 @@ import { mealRoutes } from './routes/meals.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { appointmentRoutes } from './routes/appointments.js';
 import { activityRoutes } from './routes/activities.js';
+import { substanceRoutes } from './routes/substances.js';
 import { dailySummaryRoutes } from './routes/daily-summary.js';
 
 const uploadsRoot = fileURLToPath(new URL('../data/uploads', import.meta.url));
@@ -105,6 +106,7 @@ export async function buildServer() {
   await app.register(sleepRoutes);
   await app.register(mealRoutes);
   await app.register(activityRoutes);
+  await app.register(substanceRoutes);
   await app.register(appointmentRoutes);
   await app.register(dashboardRoutes);
   await app.register(dailySummaryRoutes);

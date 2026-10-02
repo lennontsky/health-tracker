@@ -12,6 +12,7 @@ import {
   sleepLogs,
   symptomLogs,
   symptoms,
+  substanceLogs,
 } from '../db/schema.js';
 import { toJsonSchema } from '../lib/swagger-schema.js';
 
@@ -64,6 +65,7 @@ export const dashboardRoutes: FastifyPluginAsync = async (app) => {
         sleepEntries,
         mealEntries,
         activityEntries,
+        substanceEntries,
         upcomingAppointments,
       ] = await Promise.all([
         db
@@ -165,6 +167,17 @@ export const dashboardRoutes: FastifyPluginAsync = async (app) => {
 
         db
           .select()
+          .from(substanceLogs)
+          .where(
+            and(
+              eq(substanceLogs.userId, userId),
+              between(substanceLogs.loggedAt, startISO, endISO),
+            ),
+          )
+          .orderBy(asc(substanceLogs.loggedAt)),
+
+        db
+          .select()
           .from(appointments)
           .where(
             and(
@@ -185,6 +198,7 @@ export const dashboardRoutes: FastifyPluginAsync = async (app) => {
         sleep: sleepEntries,
         meals: mealEntries,
         activities: activityEntries,
+        substances: substanceEntries,
         upcomingAppointments,
       };
     },
