@@ -4,6 +4,7 @@ import { DateRangePicker } from '../components/dashboard/DateRangePicker';
 import { StatCard } from '../components/dashboard/StatCard';
 import { MoodTrendChart } from '../components/dashboard/MoodTrendChart';
 import { SleepDurationChart } from '../components/dashboard/SleepDurationChart';
+import { SubstancesChart } from '../components/dashboard/SubstancesChart';
 import { UpcomingAppointmentsCard } from '../components/dashboard/UpcomingAppointmentsCard';
 import { Card } from '../components/ui/Card';
 import { useDashboard } from '../hooks/useDashboard';
@@ -67,6 +68,13 @@ export function DashboardPage() {
               Duração e qualidade do sono
             </h2>
             <SleepDurationChart sleep={data.sleep} />
+          </Card>
+
+          <Card>
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500">
+              Consumo de Substâncias
+            </h2>
+            <SubstancesChart substances={data.substances} />
           </Card>
         </div>
       )}

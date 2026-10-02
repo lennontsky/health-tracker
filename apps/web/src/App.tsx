@@ -7,6 +7,7 @@ import { MedicationsPage } from './pages/MedicationsPage';
 import { SymptomsPage } from './pages/SymptomsPage';
 import { SleepPage } from './pages/SleepPage';
 import { MealsPage } from './pages/MealsPage';
+import { SubstancesPage } from './pages/SubstancesPage';
 import { AppointmentsPage } from './pages/AppointmentsPage';
 
 function App() {
@@ -22,6 +23,7 @@ function App() {
           <Route path="sintomas" element={<SymptomsPage />} />
           <Route path="sono" element={<SleepPage />} />
           <Route path="refeicoes" element={<MealsPage />} />
+          <Route path="substancias" element={<SubstancesPage />} />
           <Route path="consultas" element={<AppointmentsPage />} />
         </Route>
       </Routes>
