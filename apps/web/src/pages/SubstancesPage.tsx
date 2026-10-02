@@ -1,16 +1,41 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { SubstanceFormModal } from '../components/substances/SubstanceFormModal';
+import { SubstancesChart } from '../components/dashboard/SubstancesChart';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
-import { Coffee, Trash2 } from 'lucide-react';
+import { Cigarette, Trash2, Pencil } from 'lucide-react';
 import { useSubstanceLogs, useDeleteSubstanceLog } from '../hooks/useSubstances';
 import { formatDateTime } from '../lib/date';
+import type { SubstanceLog } from '@health-tracker/shared';
 
 export function SubstancesPage() {
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingLog, setEditingLog] = useState<SubstanceLog | undefined>(undefined);
+  const [selectedFilter, setSelectedFilter] = useState<string>('all');
+  
   const { data: logs, isLoading } = useSubstanceLogs();
   const deleteLog = useDeleteSubstanceLog();
+
+  const uniqueSubstances = useMemo(() => {
+    if (!logs) return [];
+    return Array.from(new Set(logs.map(log => log.name))).sort();
+  }, [logs]);
+
+  function handleAdd() {
+    setEditingLog(undefined);
+    setModalOpen(true);
+  }
+
+  function handleEdit(log: SubstanceLog) {
+    setEditingLog(log);
+    setModalOpen(true);
+  }
+
+  function handleCloseModal() {
+    setModalOpen(false);
+    setEditingLog(undefined);
+  }
 
   return (
     <div>
@@ -19,12 +44,37 @@ export function SubstancesPage() {
           title="Substâncias"
           description="Acompanhe o consumo de café, álcool e outras substâncias"
         />
-        <Button onClick={() => setModalOpen(true)} className="w-full sm:w-auto">
-          <Coffee className="mr-2 h-4 w-4" /> Registrar Substância
+        <Button onClick={handleAdd} className="w-full sm:w-auto">
+          <Cigarette className="mr-2 h-4 w-4" /> Registrar Substância
         </Button>
       </div>
 
-      <SubstanceFormModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      <SubstanceFormModal 
+        open={modalOpen} 
+        onClose={handleCloseModal} 
+        initialData={editingLog} 
+      />
+
+      {logs && logs.length > 0 && (
+        <Card className="mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+              Tendência de Consumo
+            </h2>
+            <select
+              value={selectedFilter}
+              onChange={(e) => setSelectedFilter(e.target.value)}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-indigo-400"
+            >
+              <option value="all">Todas as Substâncias</option>
+              {uniqueSubstances.map(name => (
+                <option key={name} value={name}>{name}</option>
+              ))}
+            </select>
+          </div>
+          <SubstancesChart substances={logs} selectedSubstance={selectedFilter} />
+        </Card>
+      )}
 
       <div>
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
@@ -62,7 +112,13 @@ export function SubstancesPage() {
                     <p className="mt-2 text-sm text-slate-600 italic">"{log.notes}"</p>
                   )}
                 </div>
-                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                  <button
+                    onClick={() => handleEdit(log)}
+                    className="p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg transition"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
                   <button
                     onClick={() => {
                       if (confirm('Excluir este registro?')) {

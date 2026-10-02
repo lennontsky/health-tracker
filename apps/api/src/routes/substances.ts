@@ -71,6 +71,54 @@ export const substanceRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
+  app.patch(
+    '/api/substances/log/:id',
+    {
+      schema: {
+        tags: ['substances'],
+        summary: 'Atualizar um registro de substância',
+        params: toJsonSchema(idParamSchema),
+        body: toJsonSchema(substanceLogSchema.partial()),
+      },
+    },
+    async (request, reply): Promise<SubstanceLog> => {
+      const { id } = idParamSchema.parse(request.params);
+      const parsedBody = substanceLogSchema.partial().safeParse(request.body);
+
+      if (!parsedBody.success) {
+        return reply.code(400).send({
+          error: 'Invalid substance log data',
+          details: parsedBody.error.flatten(),
+        });
+      }
+
+      const updates: Record<string, any> = {};
+      if (parsedBody.data.name !== undefined) updates.name = parsedBody.data.name;
+      if (parsedBody.data.amount !== undefined) updates.amount = parsedBody.data.amount;
+      if (parsedBody.data.unit !== undefined) updates.unit = parsedBody.data.unit;
+      if (parsedBody.data.consumptionMethod !== undefined) updates.consumptionMethod = parsedBody.data.consumptionMethod;
+      if (parsedBody.data.effects !== undefined) updates.effects = parsedBody.data.effects;
+      if (parsedBody.data.loggedAt !== undefined) updates.loggedAt = parsedBody.data.loggedAt;
+      if (parsedBody.data.notes !== undefined) updates.notes = parsedBody.data.notes;
+
+      const result = await db
+        .update(substanceLogs)
+        .set(updates)
+        .where(and(eq(substanceLogs.id, id), eq(substanceLogs.userId, request.userId)));
+
+      if (result.changes === 0) {
+        return reply.code(404).send({ error: 'Log not found' });
+      }
+
+      const [updatedLog] = await db
+        .select()
+        .from(substanceLogs)
+        .where(eq(substanceLogs.id, id));
+
+      return updatedLog;
+    },
+  );
+
   app.delete(
     '/api/substances/log/:id',
     {

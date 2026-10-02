@@ -1,18 +1,20 @@
-import { useState } from 'react';
-import { useCreateSubstanceLog } from '../../hooks/useSubstances';
+import { useEffect, useState } from 'react';
+import { useCreateSubstanceLog, useUpdateSubstanceLog } from '../../hooks/useSubstances';
 import { Modal } from '../ui/Modal';
 import { Field } from '../ui/Field';
 import { Button } from '../ui/Button';
+import type { SubstanceLog } from '@health-tracker/shared';
 
 type SubstanceFormModalProps = {
   open: boolean;
   onClose: () => void;
+  initialData?: SubstanceLog;
 };
 
 const COMMON_SUBSTANCES = ['Café', 'Álcool', 'Chá Verde', 'Energético', 'Refrigerante', 'Cigarro'];
 const COMMON_EFFECTS = ['Alerta', 'Taquicardia', 'Foco', 'Relaxamento', 'Sono', 'Dor de Cabeça'];
 
-export function SubstanceFormModal({ open, onClose }: SubstanceFormModalProps) {
+export function SubstanceFormModal({ open, onClose, initialData }: SubstanceFormModalProps) {
   const [name, setName] = useState('');
   const [amount, setAmount] = useState(1);
   const [unit, setUnit] = useState('xícaras');
@@ -21,14 +23,31 @@ export function SubstanceFormModal({ open, onClose }: SubstanceFormModalProps) {
   const [notes, setNotes] = useState('');
   
   const createSubstance = useCreateSubstanceLog();
+  const updateSubstance = useUpdateSubstanceLog();
+
+  const isEditing = !!initialData;
+
+  useEffect(() => {
+    if (open) {
+      if (initialData) {
+        setName(initialData.name);
+        setAmount(initialData.amount);
+        setUnit(initialData.unit);
+        setConsumptionMethod(initialData.consumptionMethod || '');
+        setEffects(initialData.effects || []);
+        setNotes(initialData.notes || '');
+      } else {
+        setName('');
+        setAmount(1);
+        setUnit('xícaras');
+        setConsumptionMethod('');
+        setEffects([]);
+        setNotes('');
+      }
+    }
+  }, [open, initialData]);
 
   function resetAndClose() {
-    setName('');
-    setAmount(1);
-    setUnit('xícaras');
-    setConsumptionMethod('');
-    setEffects([]);
-    setNotes('');
     onClose();
   }
 
@@ -36,18 +55,26 @@ export function SubstanceFormModal({ open, onClose }: SubstanceFormModalProps) {
     event.preventDefault();
     if (!name.trim()) return;
 
-    createSubstance.mutate(
-      {
-        name: name.trim(),
-        amount,
-        unit: unit.trim(),
-        consumptionMethod: consumptionMethod.trim() || undefined,
-        effects,
-        notes: notes.trim() || undefined,
-        loggedAt: new Date().toISOString(),
-      },
-      { onSuccess: resetAndClose },
-    );
+    const payload = {
+      name: name.trim(),
+      amount,
+      unit: unit.trim(),
+      consumptionMethod: consumptionMethod.trim() || undefined,
+      effects,
+      notes: notes.trim() || undefined,
+    };
+
+    if (isEditing) {
+      updateSubstance.mutate(
+        { id: initialData.id, input: payload },
+        { onSuccess: resetAndClose }
+      );
+    } else {
+      createSubstance.mutate(
+        { ...payload, loggedAt: new Date().toISOString() },
+        { onSuccess: resetAndClose }
+      );
+    }
   }
 
   function toggleEffect(effect: string) {
@@ -57,7 +84,7 @@ export function SubstanceFormModal({ open, onClose }: SubstanceFormModalProps) {
   }
 
   return (
-    <Modal open={open} onClose={resetAndClose} title="Registrar Substância">
+    <Modal open={open} onClose={resetAndClose} title={isEditing ? 'Editar Substância' : 'Registrar Substância'}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="mb-1 block text-sm font-medium text-slate-700">Substância</label>
@@ -141,13 +168,16 @@ export function SubstanceFormModal({ open, onClose }: SubstanceFormModalProps) {
         </div>
 
         {createSubstance.isError && (
-          <p className="text-sm text-red-600">Erro ao salvar: {createSubstance.error.message}</p>
+          <p className="text-sm text-red-600">Erro ao criar: {createSubstance.error.message}</p>
+        )}
+        {updateSubstance.isError && (
+          <p className="text-sm text-red-600">Erro ao atualizar: {updateSubstance.error.message}</p>
         )}
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={resetAndClose}>Cancelar</Button>
-          <Button type="submit" disabled={createSubstance.isPending}>
-            {createSubstance.isPending ? 'Salvando...' : 'Salvar'}
+          <Button type="submit" disabled={createSubstance.isPending || updateSubstance.isPending}>
+            {createSubstance.isPending || updateSubstance.isPending ? 'Salvando...' : 'Salvar'}
           </Button>
         </div>
       </form>

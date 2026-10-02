@@ -15,6 +15,7 @@ import { ptBR } from 'date-fns/locale';
 
 type SubstancesChartProps = {
   substances: SubstanceLog[];
+  selectedSubstance: string | 'all';
 };
 
 const COLOR_PALETTE = [
@@ -28,7 +29,7 @@ const COLOR_PALETTE = [
   '#14b8a6', // Teal
 ];
 
-export function SubstancesChart({ substances }: SubstancesChartProps) {
+export function SubstancesChart({ substances, selectedSubstance }: SubstancesChartProps) {
   const { data, keys, colors } = useMemo(() => {
     if (!substances || substances.length === 0) {
       return { data: [], keys: [], colors: {} };
@@ -61,8 +62,12 @@ export function SubstancesChart({ substances }: SubstancesChartProps) {
       }))
       .sort((a, b) => a.timestamp - b.timestamp);
 
-    return { data: chartData, keys: uniqueKeys, colors: chartColors };
-  }, [substances]);
+    const filteredKeys = selectedSubstance === 'all' 
+      ? uniqueKeys 
+      : uniqueKeys.filter(k => k === selectedSubstance);
+
+    return { data: chartData, keys: filteredKeys, colors: chartColors };
+  }, [substances, selectedSubstance]);
 
   if (data.length === 0) {
     return <p className="text-sm text-slate-500">Nenhuma substância registrada no período.</p>;

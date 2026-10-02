@@ -26,6 +26,20 @@ export function useCreateSubstanceLog() {
   });
 }
 
+export function useUpdateSubstanceLog() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: Partial<SubstanceInput> }) =>
+      substancesApi.updateLog(id, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.substanceLogs });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+    },
+  });
+}
+
 export function useDeleteSubstanceLog() {
   const queryClient = useQueryClient();
 
