@@ -23,6 +23,20 @@ export function useCreateSleepLog() {
   });
 }
 
+export function useUpdateSleepLog() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, ...input }: Partial<SleepLogInput> & { id: string }) =>
+      sleepApi.update(id, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.sleep });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
 export function useDeleteSleepLog() {
   const queryClient = useQueryClient();
 
