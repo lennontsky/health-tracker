@@ -2,6 +2,7 @@
   "name": "health-tracker-monorepo",
   "private": true,
   "scripts": {
+    "clear": "node -e \"const fs = require('fs'); ['node_modules', 'apps/api/node_modules', 'apps/web/node_modules', 'packages/shared/node_modules', 'apps/web/node_modules/.vite'].forEach(p => fs.rmSync(p, {recursive: true, force: true}))\" && pnpm install",
     "dev:api": "pnpm --filter @health-tracker/api dev",
     "dev:web": "pnpm --filter @health-tracker/web dev",
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
