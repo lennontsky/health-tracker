@@ -13,7 +13,7 @@ Explore os arquivos relacionados no código-fonte usando as ferramentas de leitu
 
 ## 2. Criar Plano de Implementação (Aguardar Aprovação)
 **CRÍTICO:** Antes de escrever qualquer código, apresente um plano de implementação detalhado para o usuário. 
-Explique quais arquivos serão alterados, qual a abordagem técnica e aguarde a **aprovação explícita** do usuário antes de prosseguir.
+Explique quais arquivos serão alterados, qual a abordagem técnica e aguarde a **aprovação explícita** do usuário antes de prosseguir. O ideal é ter, pelo menos 95% de certeza sobre a solução antes de implementá-la, na duvida pergunte ao usuário e avise-o quando tiver certeza o suficiente para implementar ou expresse sua preocupação com os pontos em aberto, sugerindo solução quando possivel.
 Após a aprovação, adicione o plano de implementação aprovado como um comentário na issue do GitHub usando a CLI (`gh issue comment`).
 
 ## 3. Implementar a Solução
