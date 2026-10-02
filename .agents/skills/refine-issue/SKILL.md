@@ -16,7 +16,7 @@ Escreva um rascunho do plano contendo:
 - **Resumo do Entendimento:** O que precisa ser feito.
 - **Arquivos Afetados:** Quais arquivos serão criados, modificados ou removidos.
 - **Preocupações e Alertas:** Possíveis efeitos colaterais (ex: quebra de tipagem, migração de banco no Drizzle/SQLite).
-- **Estimativa de Complexidade (Size):** P (Pequeno), M (Médio) ou G (Grande).
+- **Estimativa de Complexidade (Size):** XS (Muito Pequeno), S (Pequeno), M (Médio), L (Grande), XL (Muito grande).
 - **Sub-tarefas (Checklist):** Se a issue for complexa (Size G), sugira quebrá-la em sub-tarefas no formato de checklist.
 
 ## 3. Comentar e Aguardar Aprovação
@@ -25,5 +25,5 @@ Escreva um rascunho do plano contendo:
 
 ## 4. Atualizar o Board
 Após a aprovação explícita do usuário:
-- Adicione a label de tamanho (ex: `size: M`) usando `gh issue edit`.
+- Adicione a label de tamanho (ex: `size: S`, `size: L`, `size: XL`) usando `gh issue edit`.
 - Atualize a issue no GitHub Projects movendo-a para a coluna **Ready**.
