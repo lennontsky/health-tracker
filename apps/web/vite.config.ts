@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { networkInterfaces } from 'node:os';
+import { networkInterfaces, hostname } from 'node:os';
 
 function pwaBannerPlugin(): Plugin {
   return {
@@ -29,9 +29,7 @@ function pwaBannerPlugin(): Plugin {
                 i.ip.startsWith('172.16.'),
             )?.ip ?? ips[0]?.ip ?? '192.168.x.x';
 
-          // eslint-disable-next-line @typescript-eslint/no-require-imports
-          const os = require('node:os');
-          const localHostname = os.hostname().toLowerCase();
+          const localHostname = hostname().toLowerCase();
 
           console.log('\n  ╭─────────────────────────────────────────────────────────────╮');
           console.log('  │  📱 \x1b[1m\x1b[36mHEALTH TRACKER - ENDEREÇOS DE ACESSO AO PWA\x1b[0m             │');
