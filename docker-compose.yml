@@ -18,5 +18,6 @@ services:
     environment:
       - PORT=4242
       - NODE_ENV=production
+      - DATABASE_PATH=/app/apps/api/data/health-tracker.db
     volumes:
       - ./data/sqlite:/app/apps/api/data
