@@ -23,30 +23,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">1.38% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/72</span>
+                <span class='fraction'>1/72</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/1</span>
+                <span class='fraction'>0/0</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/1</span>
+                <span class='fraction'>0/7</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">1.38% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/72</span>
+                <span class='fraction'>1/72</span>
             </div>
         
             
@@ -146,7 +146,7 @@
 <a name='L81'></a><a href='#L81'>81</a>
 <a name='L82'></a><a href='#L82'>82</a>
 <a name='L83'></a><a href='#L83'>83</a>
-<a name='L84'></a><a href='#L84'>84</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<a name='L84'></a><a href='#L84'>84</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -229,13 +229,13 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js"><span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" ><span class="branch-0 cbranch-no" title="branch not covered" >import { and, eq } from 'drizzle-orm';</span></span></span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { and, eq } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { users, dependents } from '../../db/schema.js';
 import type { MemberInput, DependentInput } from '@health-tracker/shared';
 import crypto from 'node:crypto';
 &nbsp;
-<span class="cstat-no" title="statement not covered" >export async function listMembersAndDependents(familyId: string) {</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function listMembersAndDependents(familyId: string) {</span></span>
 <span class="cstat-no" title="statement not covered" >  const members = await db.query.users.findMany({</span>
 <span class="cstat-no" title="statement not covered" >    where: eq(users.familyId, familyId),</span>
 <span class="cstat-no" title="statement not covered" >  });</span>
@@ -245,7 +245,7 @@ import crypto from 'node:crypto';
 <span class="cstat-no" title="statement not covered" >  return { members, dependents: deps };</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >export async function createMember(familyId: string, data: MemberInput) {</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function createMember(familyId: string, data: MemberInput) {</span></span>
 <span class="cstat-no" title="statement not covered" >  const [member] = await db</span>
 <span class="cstat-no" title="statement not covered" >    .insert(users)</span>
 <span class="cstat-no" title="statement not covered" >    .values({</span>
@@ -259,7 +259,7 @@ import crypto from 'node:crypto';
 <span class="cstat-no" title="statement not covered" >  return member;</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >export async function updateMember(id: string, familyId: string, data: Partial&lt;MemberInput&gt;) {</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function updateMember(id: string, familyId: string, data: Partial&lt;MemberInput&gt;) {</span></span>
 <span class="cstat-no" title="statement not covered" >  const [updated] = await db</span>
 <span class="cstat-no" title="statement not covered" >    .update(users)</span>
 <span class="cstat-no" title="statement not covered" >    .set({</span>
@@ -271,7 +271,7 @@ import crypto from 'node:crypto';
 <span class="cstat-no" title="statement not covered" >  return updated;</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >export async function deleteMember(id: string, familyId: string) {</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function deleteMember(id: string, familyId: string) {</span></span>
 <span class="cstat-no" title="statement not covered" >  const [deleted] = await db</span>
 <span class="cstat-no" title="statement not covered" >    .delete(users)</span>
 <span class="cstat-no" title="statement not covered" >    .where(and(eq(users.id, id), eq(users.familyId, familyId)))</span>
@@ -279,7 +279,7 @@ import crypto from 'node:crypto';
 <span class="cstat-no" title="statement not covered" >  return deleted;</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >export async function createDependent(familyId: string, data: DependentInput) {</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function createDependent(familyId: string, data: DependentInput) {</span></span>
 <span class="cstat-no" title="statement not covered" >  const [dep] = await db</span>
 <span class="cstat-no" title="statement not covered" >    .insert(dependents)</span>
 <span class="cstat-no" title="statement not covered" >    .values({</span>
@@ -293,7 +293,7 @@ import crypto from 'node:crypto';
 <span class="cstat-no" title="statement not covered" >  return dep;</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >export async function updateDependent(id: string, familyId: string, data: Partial&lt;DependentInput&gt;) {</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function updateDependent(id: string, familyId: string, data: Partial&lt;DependentInput&gt;) {</span></span>
 <span class="cstat-no" title="statement not covered" >  const [updated] = await db</span>
 <span class="cstat-no" title="statement not covered" >    .update(dependents)</span>
 <span class="cstat-no" title="statement not covered" >    .set({</span>
@@ -305,7 +305,7 @@ import crypto from 'node:crypto';
 <span class="cstat-no" title="statement not covered" >  return updated;</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >export async function deleteDependent(id: string, familyId: string) {</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function deleteDependent(id: string, familyId: string) {</span></span>
 <span class="cstat-no" title="statement not covered" >  const [deleted] = await db</span>
 <span class="cstat-no" title="statement not covered" >    .delete(dependents)</span>
 <span class="cstat-no" title="statement not covered" >    .where(and(eq(dependents.id, id), eq(dependents.familyId, familyId)))</span>
@@ -319,7 +319,7 @@ import crypto from 'node:crypto';
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-03T03:53:58.180Z
+                at 2026-10-03T05:45:42.990Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

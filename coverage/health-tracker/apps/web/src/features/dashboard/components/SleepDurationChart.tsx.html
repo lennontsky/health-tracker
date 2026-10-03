@@ -25,7 +25,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/57</span>
+                <span class='fraction'>0/72</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/57</span>
+                <span class='fraction'>0/72</span>
             </div>
         
             
@@ -142,7 +142,25 @@
 <a name='L77'></a><a href='#L77'>77</a>
 <a name='L78'></a><a href='#L78'>78</a>
 <a name='L79'></a><a href='#L79'>79</a>
-<a name='L80'></a><a href='#L80'>80</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -160,6 +178,31 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -180,13 +223,6 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -234,6 +270,7 @@
 import type { SleepLog } from '@health-tracker/shared';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useTheme } from '../../../contexts/ThemeContext';
 &nbsp;
 type SleepDurationChartProps = {
   sleep: SleepLog[];
@@ -252,6 +289,15 @@ type SleepDurationChartProps = {
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >export function SleepDurationChart({ sleep }: SleepDurationChartProps) {</span>
+<span class="cstat-no" title="statement not covered" >  const { theme } = useTheme();</span>
+<span class="cstat-no" title="statement not covered" >  const isDark = theme === 'dark';</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  const gridColor = isDark ? '#334155' : '#e2e8f0';</span>
+<span class="cstat-no" title="statement not covered" >  const tickColor = isDark ? '#94a3b8' : '#94a3b8';</span>
+<span class="cstat-no" title="statement not covered" >  const tooltipBg = isDark ? '#1e293b' : '#ffffff';</span>
+<span class="cstat-no" title="statement not covered" >  const tooltipBorder = isDark ? '#334155' : '#e2e8f0';</span>
+<span class="cstat-no" title="statement not covered" >  const tooltipTextColor = isDark ? '#f8fafc' : '#0f172a';</span>
+&nbsp;
 <span class="cstat-no" title="statement not covered" >  const data = sleep.map((entry) =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >    const start = new Date(entry.startTime).getTime();</span>
 <span class="cstat-no" title="statement not covered" >    const end = new Date(entry.endTime).getTime();</span>
@@ -263,27 +309,35 @@ type SleepDurationChartProps = {
 <span class="cstat-no" title="statement not covered" >  });</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >  if (data.length === 0) {</span>
-<span class="cstat-no" title="statement not covered" >    return &lt;p className="text-sm text-slate-500"&gt;Nenhum episódio de sono no período.&lt;/p&gt;;</span>
+<span class="cstat-no" title="statement not covered" >    return &lt;p className="text-sm text-slate-500 dark:text-slate-400"&gt;Nenhum episódio de sono no período.&lt;/p&gt;;</span>
 <span class="cstat-no" title="statement not covered" >  }</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >  return (</span>
 <span class="cstat-no" title="statement not covered" >    &lt;div className="h-56 w-full"&gt;</span>
 <span class="cstat-no" title="statement not covered" >      &lt;ResponsiveContainer&gt;</span>
 <span class="cstat-no" title="statement not covered" >        &lt;BarChart data={data} margin={{ top: 10, right: 16, bottom: 0, left: -16 }}&gt;</span>
-<span class="cstat-no" title="statement not covered" >          &lt;CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" /&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;CartesianGrid strokeDasharray="3 3" stroke={gridColor} /&gt;</span>
 <span class="cstat-no" title="statement not covered" >          &lt;XAxis</span>
 <span class="cstat-no" title="statement not covered" >            dataKey="x"</span>
 <span class="cstat-no" title="statement not covered" >            type="number"</span>
 <span class="cstat-no" title="statement not covered" >            domain={['dataMin', 'dataMax']}</span>
 <span class="cstat-no" title="statement not covered" >            tickFormatter={formatAxisDate}</span>
-<span class="cstat-no" title="statement not covered" >            tick={{ fontSize: 12, fill: '#94a3b8' }}</span>
+<span class="cstat-no" title="statement not covered" >            tick={{ fontSize: 12, fill: tickColor }}</span>
 <span class="cstat-no" title="statement not covered" >          /&gt;</span>
 <span class="cstat-no" title="statement not covered" >          &lt;YAxis</span>
-<span class="cstat-no" title="statement not covered" >            tick={{ fontSize: 12, fill: '#94a3b8' }}</span>
+<span class="cstat-no" title="statement not covered" >            tick={{ fontSize: 12, fill: tickColor }}</span>
 <span class="cstat-no" title="statement not covered" >            width={32}</span>
-<span class="cstat-no" title="statement not covered" >            label={{ value: 'horas', angle: -90, position: 'insideLeft', fontSize: 11 }}</span>
+<span class="cstat-no" title="statement not covered" >            label={{ value: 'horas', angle: -90, position: 'insideLeft', fontSize: 11, fill: tickColor }}</span>
 <span class="cstat-no" title="statement not covered" >          /&gt;</span>
 <span class="cstat-no" title="statement not covered" >          &lt;Tooltip</span>
+<span class="cstat-no" title="statement not covered" >            cursor={{ fill: isDark ? 'rgba(51, 65, 85, 0.35)' : 'rgba(241, 245, 249, 0.6)' }}</span>
+<span class="cstat-no" title="statement not covered" >            contentStyle={{</span>
+<span class="cstat-no" title="statement not covered" >              backgroundColor: tooltipBg,</span>
+<span class="cstat-no" title="statement not covered" >              borderColor: tooltipBorder,</span>
+<span class="cstat-no" title="statement not covered" >              color: tooltipTextColor,</span>
+<span class="cstat-no" title="statement not covered" >              borderRadius: '8px',</span>
+<span class="cstat-no" title="statement not covered" >            }}</span>
+<span class="cstat-no" title="statement not covered" >            labelStyle={{ color: tooltipTextColor }}</span>
 <span class="cstat-no" title="statement not covered" >            formatter={(value: number, _name, item) =&gt; [</span>
 <span class="cstat-no" title="statement not covered" >              `${value}h (qualidade ${item.payload.quality})`,</span>
 <span class="cstat-no" title="statement not covered" >              'Sono',</span>
@@ -307,7 +361,7 @@ type SleepDurationChartProps = {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-03T03:53:58.180Z
+                at 2026-10-03T05:45:42.990Z
             </div>
         <script src="../../../../../../../prettify.js"></script>
         <script>

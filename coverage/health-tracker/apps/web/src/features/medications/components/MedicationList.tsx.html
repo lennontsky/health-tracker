@@ -274,7 +274,7 @@ import { MedicationFormModal } from './MedicationFormModal';
 <span class="cstat-no" title="statement not covered" >  return (</span>
 <span class="cstat-no" title="statement not covered" >    &lt;div&gt;</span>
 <span class="cstat-no" title="statement not covered" >      &lt;div className="mb-3 flex items-center justify-between"&gt;</span>
-<span class="cstat-no" title="statement not covered" >        &lt;h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500"&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400"&gt;</span>
           Meus medicamentos
 <span class="cstat-no" title="statement not covered" >        &lt;/h2&gt;</span>
 <span class="cstat-no" title="statement not covered" >        &lt;Button variant="secondary" onClick={() =&gt; setFormOpen(true)}&gt;</span>
@@ -283,10 +283,10 @@ import { MedicationFormModal } from './MedicationFormModal';
 <span class="cstat-no" title="statement not covered" >        &lt;/Button&gt;</span>
 <span class="cstat-no" title="statement not covered" >      &lt;/div&gt;</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >      {isLoading &amp;&amp; &lt;p className="text-sm text-slate-500"&gt;Carregando...&lt;/p&gt;}</span>
-<span class="cstat-no" title="statement not covered" >      {isError &amp;&amp; &lt;p className="text-sm text-red-600"&gt;Erro ao carregar medicamentos.&lt;/p&gt;}</span>
+<span class="cstat-no" title="statement not covered" >      {isLoading &amp;&amp; &lt;p className="text-sm text-slate-500 dark:text-slate-400"&gt;Carregando...&lt;/p&gt;}</span>
+<span class="cstat-no" title="statement not covered" >      {isError &amp;&amp; &lt;p className="text-sm text-red-600 dark:text-red-400"&gt;Erro ao carregar medicamentos.&lt;/p&gt;}</span>
 <span class="cstat-no" title="statement not covered" >      {medications &amp;&amp; medications.length === 0 &amp;&amp; (</span>
-<span class="cstat-no" title="statement not covered" >        &lt;p className="text-sm text-slate-500"&gt;Nenhum medicamento cadastrado ainda.&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;p className="text-sm text-slate-500 dark:text-slate-400"&gt;Nenhum medicamento cadastrado ainda.&lt;/p&gt;</span>
       )}
 &nbsp;
 <span class="cstat-no" title="statement not covered" >      &lt;ul className="space-y-3"&gt;</span>
@@ -294,8 +294,8 @@ import { MedicationFormModal } from './MedicationFormModal';
 <span class="cstat-no" title="statement not covered" >          &lt;li key={medication.id}&gt;</span>
 <span class="cstat-no" title="statement not covered" >            &lt;Card className="flex items-center justify-between gap-3"&gt;</span>
 <span class="cstat-no" title="statement not covered" >              &lt;div&gt;</span>
-<span class="cstat-no" title="statement not covered" >                &lt;p className="text-sm font-semibold text-slate-800"&gt;{medication.name}&lt;/p&gt;</span>
-<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs text-slate-500"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;p className="text-sm font-semibold text-slate-800 dark:text-slate-100"&gt;{medication.name}&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs text-slate-500 dark:text-slate-400"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                  {medication.dosage} · horário recomendado: {medication.scheduledTime}</span>
 <span class="cstat-no" title="statement not covered" >                &lt;/p&gt;</span>
 <span class="cstat-no" title="statement not covered" >              &lt;/div&gt;</span>
@@ -315,7 +315,7 @@ import { MedicationFormModal } from './MedicationFormModal';
 <span class="cstat-no" title="statement not covered" >                &lt;button</span>
 <span class="cstat-no" title="statement not covered" >                  type="button"</span>
 <span class="cstat-no" title="statement not covered" >                  onClick={() =&gt; deleteMedication.mutate(medication.id)}</span>
-<span class="cstat-no" title="statement not covered" >                  className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"</span>
+<span class="cstat-no" title="statement not covered" >                  className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"</span>
 <span class="cstat-no" title="statement not covered" >                  aria-label="Remover medicamento"</span>
                 &gt;
 <span class="cstat-no" title="statement not covered" >                  &lt;Trash2 className="h-4 w-4" /&gt;</span>
@@ -337,7 +337,7 @@ import { MedicationFormModal } from './MedicationFormModal';
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-03T03:53:58.180Z
+                at 2026-10-03T05:45:42.990Z
             </div>
         <script src="../../../../../../../prettify.js"></script>
         <script>

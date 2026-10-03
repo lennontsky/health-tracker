@@ -25,7 +25,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/76</span>
+                <span class='fraction'>0/90</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/76</span>
+                <span class='fraction'>0/90</span>
             </div>
         
             
@@ -170,7 +170,24 @@
 <a name='L105'></a><a href='#L105'>105</a>
 <a name='L106'></a><a href='#L106'>106</a>
 <a name='L107'></a><a href='#L107'>107</a>
-<a name='L108'></a><a href='#L108'>108</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -190,6 +207,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -247,12 +265,28 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -291,6 +325,7 @@ import {
 import type { SubstanceLog } from '@health-tracker/shared';
 import { format, parseISO, startOfDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useTheme } from '../../../contexts/ThemeContext';
 &nbsp;
 type SubstancesChartProps = {
   substances: SubstanceLog[];
@@ -352,8 +387,17 @@ type SubstancesChartProps = {
 <span class="cstat-no" title="statement not covered" >    return { data: chartData, keys: filteredKeys, colors: chartColors };</span>
 <span class="cstat-no" title="statement not covered" >  }, [substances, selectedSubstance]);</span>
 &nbsp;
+<span class="cstat-no" title="statement not covered" >  const { theme } = useTheme();</span>
+<span class="cstat-no" title="statement not covered" >  const isDark = theme === 'dark';</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >  const gridColor = isDark ? '#334155' : '#e2e8f0';</span>
+<span class="cstat-no" title="statement not covered" >  const tickColor = isDark ? '#94a3b8' : '#94a3b8';</span>
+<span class="cstat-no" title="statement not covered" >  const tooltipBg = isDark ? '#1e293b' : '#ffffff';</span>
+<span class="cstat-no" title="statement not covered" >  const tooltipBorder = isDark ? '#334155' : '#e2e8f0';</span>
+<span class="cstat-no" title="statement not covered" >  const tooltipTextColor = isDark ? '#f8fafc' : '#0f172a';</span>
+&nbsp;
 <span class="cstat-no" title="statement not covered" >  if (data.length === 0) {</span>
-<span class="cstat-no" title="statement not covered" >    return &lt;p className="text-sm text-slate-500"&gt;Nenhuma substância registrada no período.&lt;/p&gt;;</span>
+<span class="cstat-no" title="statement not covered" >    return &lt;p className="text-sm text-slate-500 dark:text-slate-400"&gt;Nenhuma substância registrada no período.&lt;/p&gt;;</span>
 <span class="cstat-no" title="statement not covered" >  }</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >  function formatAxisDate(timestamp: number) {</span>
@@ -364,18 +408,25 @@ type SubstancesChartProps = {
 <span class="cstat-no" title="statement not covered" >    &lt;div className="h-64 w-full"&gt;</span>
 <span class="cstat-no" title="statement not covered" >      &lt;ResponsiveContainer&gt;</span>
 <span class="cstat-no" title="statement not covered" >        &lt;BarChart data={data} margin={{ top: 10, right: 16, bottom: 0, left: -16 }}&gt;</span>
-<span class="cstat-no" title="statement not covered" >          &lt;CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} /&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} /&gt;</span>
 <span class="cstat-no" title="statement not covered" >          &lt;XAxis</span>
 <span class="cstat-no" title="statement not covered" >            dataKey="timestamp"</span>
 <span class="cstat-no" title="statement not covered" >            tickFormatter={formatAxisDate}</span>
-<span class="cstat-no" title="statement not covered" >            tick={{ fontSize: 12, fill: '#94a3b8' }}</span>
+<span class="cstat-no" title="statement not covered" >            tick={{ fontSize: 12, fill: tickColor }}</span>
 <span class="cstat-no" title="statement not covered" >          /&gt;</span>
-<span class="cstat-no" title="statement not covered" >          &lt;YAxis tick={{ fontSize: 12, fill: '#94a3b8' }} width={32} /&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;YAxis tick={{ fontSize: 12, fill: tickColor }} width={32} /&gt;</span>
 <span class="cstat-no" title="statement not covered" >          &lt;Tooltip</span>
 <span class="cstat-no" title="statement not covered" >            labelFormatter={(value) =&gt; formatAxisDate(Number(value))}</span>
-<span class="cstat-no" title="statement not covered" >            contentStyle={{ borderRadius: '8px', border: '1px solid #e2e8f0' }}</span>
+<span class="cstat-no" title="statement not covered" >            cursor={{ fill: isDark ? 'rgba(51, 65, 85, 0.35)' : 'rgba(241, 245, 249, 0.6)' }}</span>
+<span class="cstat-no" title="statement not covered" >            contentStyle={{</span>
+<span class="cstat-no" title="statement not covered" >              backgroundColor: tooltipBg,</span>
+<span class="cstat-no" title="statement not covered" >              borderColor: tooltipBorder,</span>
+<span class="cstat-no" title="statement not covered" >              color: tooltipTextColor,</span>
+<span class="cstat-no" title="statement not covered" >              borderRadius: '8px',</span>
+<span class="cstat-no" title="statement not covered" >            }}</span>
+<span class="cstat-no" title="statement not covered" >            labelStyle={{ color: tooltipTextColor }}</span>
 <span class="cstat-no" title="statement not covered" >          /&gt;</span>
-<span class="cstat-no" title="statement not covered" >          &lt;Legend wrapperStyle={{ fontSize: 12, paddingTop: '10px' }} /&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;Legend wrapperStyle={{ fontSize: 12, paddingTop: '10px', color: tickColor }} /&gt;</span>
 <span class="cstat-no" title="statement not covered" >          {keys.map((key) =&gt; (</span>
 <span class="cstat-no" title="statement not covered" >            &lt;Bar key={key} dataKey={key} stackId="a" fill={colors[key]} radius={[0, 0, 0, 0]} /&gt;</span>
 <span class="cstat-no" title="statement not covered" >          ))}</span>
@@ -391,7 +442,7 @@ type SubstancesChartProps = {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-03T03:53:58.180Z
+                at 2026-10-03T05:45:42.990Z
             </div>
         <script src="../../../../../../../prettify.js"></script>
         <script>

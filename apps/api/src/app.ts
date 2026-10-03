@@ -42,6 +42,24 @@ export async function buildServer() {
 
   registerTenantMiddleware(app);
 
+  app.setErrorHandler((error, _request, reply) => {
+    const errObj = error as any;
+    const isFkError =
+      errObj.code === 'SQLITE_CONSTRAINT_FOREIGNKEY' ||
+      errObj.code === 'SQLITE_CONSTRAINT' ||
+      (typeof errObj.message === 'string' && errObj.message.includes('FOREIGN KEY constraint failed')) ||
+      (errObj.cause && typeof errObj.cause.message === 'string' && errObj.cause.message.includes('FOREIGN KEY constraint failed'));
+
+    if (isFkError) {
+      return reply.code(400).send({
+        error: 'Foreign key constraint failed',
+        message: 'A entidade referenciada ou o usuário não existe no banco de dados.',
+      });
+    }
+
+    reply.send(error);
+  });
+
   // Tolera requisições com Content-Type: application/json e corpo vazio (ex: DELETE)
   app.addContentTypeParser(
     'application/json',

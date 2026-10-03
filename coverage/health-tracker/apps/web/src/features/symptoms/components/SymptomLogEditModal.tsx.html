@@ -25,7 +25,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/101</span>
+                <span class='fraction'>0/100</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/101</span>
+                <span class='fraction'>0/100</span>
             </div>
         
             
@@ -207,6 +207,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -263,7 +264,6 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -330,6 +330,7 @@ import { isoToLocalInput, localInputToISO } from '../../../lib/date';
 import { Modal } from '../../../components/ui/Modal';
 import { Field } from '../../../components/ui/Field';
 import { Button } from '../../../components/ui/Button';
+import { RangeSlider } from '../../../components/ui/RangeSlider';
 &nbsp;
 type SymptomLogEditModalProps = {
   open: boolean;
@@ -391,19 +392,18 @@ type SymptomLogEditModalProps = {
     &gt;
 <span class="cstat-no" title="statement not covered" >      &lt;form onSubmit={handleSubmit} className="space-y-4"&gt;</span>
 <span class="cstat-no" title="statement not covered" >        &lt;div&gt;</span>
-<span class="cstat-no" title="statement not covered" >          &lt;label className="mb-2 block text-sm font-medium text-slate-700"&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"&gt;</span>
             Intensidade (1 a 5)
 <span class="cstat-no" title="statement not covered" >          &lt;/label&gt;</span>
 <span class="cstat-no" title="statement not covered" >          &lt;div className="space-y-2"&gt;</span>
-<span class="cstat-no" title="statement not covered" >            &lt;input</span>
-<span class="cstat-no" title="statement not covered" >              type="range"</span>
+<span class="cstat-no" title="statement not covered" >            &lt;RangeSlider</span>
 <span class="cstat-no" title="statement not covered" >              min={1}</span>
 <span class="cstat-no" title="statement not covered" >              max={5}</span>
+<span class="cstat-no" title="statement not covered" >              step={1}</span>
 <span class="cstat-no" title="statement not covered" >              value={intensity}</span>
-<span class="cstat-no" title="statement not covered" >              onChange={(e) =&gt; setIntensity(Number(e.target.value))}</span>
-<span class="cstat-no" title="statement not covered" >              className="w-full cursor-pointer accent-indigo-600"</span>
+<span class="cstat-no" title="statement not covered" >              onChange={setIntensity}</span>
 <span class="cstat-no" title="statement not covered" >            /&gt;</span>
-<span class="cstat-no" title="statement not covered" >            &lt;p className="text-center text-sm font-medium text-slate-700"&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;p className="text-center text-sm font-medium text-slate-700 dark:text-slate-300"&gt;</span>
 <span class="cstat-no" title="statement not covered" >              {INTENSITY_LABELS[intensity]}</span>
 <span class="cstat-no" title="statement not covered" >            &lt;/p&gt;</span>
 <span class="cstat-no" title="statement not covered" >          &lt;/div&gt;</span>
@@ -421,7 +421,7 @@ type SymptomLogEditModalProps = {
 <span class="cstat-no" title="statement not covered" >        &lt;div&gt;</span>
 <span class="cstat-no" title="statement not covered" >          &lt;label</span>
 <span class="cstat-no" title="statement not covered" >            htmlFor="symptom-edit-notes"</span>
-<span class="cstat-no" title="statement not covered" >            className="mb-2 block text-sm font-medium text-slate-700"</span>
+<span class="cstat-no" title="statement not covered" >            className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"</span>
 <span class="cstat-no" title="statement not covered" >          &gt;</span>
             Observações (opcional)
 <span class="cstat-no" title="statement not covered" >          &lt;/label&gt;</span>
@@ -431,7 +431,7 @@ type SymptomLogEditModalProps = {
 <span class="cstat-no" title="statement not covered" >            onChange={(event) =&gt; setNotes(event.target.value)}</span>
 <span class="cstat-no" title="statement not covered" >            rows={3}</span>
 <span class="cstat-no" title="statement not covered" >            placeholder="ex: Piorou após o almoço..."</span>
-<span class="cstat-no" title="statement not covered" >            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"</span>
+<span class="cstat-no" title="statement not covered" >            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder-slate-500"</span>
 <span class="cstat-no" title="statement not covered" >          /&gt;</span>
 <span class="cstat-no" title="statement not covered" >        &lt;/div&gt;</span>
 &nbsp;
@@ -460,7 +460,7 @@ type SymptomLogEditModalProps = {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-03T03:53:58.180Z
+                at 2026-10-03T05:45:42.990Z
             </div>
         <script src="../../../../../../../prettify.js"></script>
         <script>

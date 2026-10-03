@@ -689,24 +689,24 @@ type Tab = 'scheduled' | 'completed';
 <span class="cstat-no" title="statement not covered" >  const expiryInfo = getExpirationInfo(attachment.expiresAt);</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >  return (</span>
-<span class="cstat-no" title="statement not covered" >    &lt;div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-2.5 text-xs"&gt;</span>
+<span class="cstat-no" title="statement not covered" >    &lt;div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-2.5 text-xs dark:border-slate-750 dark:border-slate-800 dark:bg-slate-800/80"&gt;</span>
 <span class="cstat-no" title="statement not covered" >      &lt;div className="flex items-center gap-2 min-w-0"&gt;</span>
 <span class="cstat-no" title="statement not covered" >        {isImage ? (</span>
-<span class="cstat-no" title="statement not covered" >          &lt;ImageIcon className="h-4 w-4 shrink-0 text-indigo-500" /&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;ImageIcon className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" /&gt;</span>
         ) : (
-<span class="cstat-no" title="statement not covered" >          &lt;FileText className="h-4 w-4 shrink-0 text-indigo-500" /&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;FileText className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" /&gt;</span>
         )}
 <span class="cstat-no" title="statement not covered" >        &lt;div className="min-w-0"&gt;</span>
-<span class="cstat-no" title="statement not covered" >          &lt;p className="font-medium text-slate-800 truncate max-w-[200px] sm:max-w-xs"&gt;</span>
+<span class="cstat-no" title="statement not covered" >          &lt;p className="font-medium text-slate-800 truncate max-w-[200px] sm:max-w-xs dark:text-slate-100"&gt;</span>
 <span class="cstat-no" title="statement not covered" >            {attachment.fileName}</span>
 <span class="cstat-no" title="statement not covered" >          &lt;/p&gt;</span>
 <span class="cstat-no" title="statement not covered" >          &lt;div className="flex flex-wrap items-center gap-1.5 mt-0.5"&gt;</span>
-<span class="cstat-no" title="statement not covered" >            &lt;span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300"&gt;</span>
 <span class="cstat-no" title="statement not covered" >              {ATTACHMENT_CATEGORY_LABELS[attachment.category]}</span>
 <span class="cstat-no" title="statement not covered" >            &lt;/span&gt;</span>
 <span class="cstat-no" title="statement not covered" >            {expiryInfo &amp;&amp; (</span>
 <span class="cstat-no" title="statement not covered" >              &lt;span</span>
-<span class="cstat-no" title="statement not covered" >                className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${expiryInfo.className}`}</span>
+<span class="cstat-no" title="statement not covered" >                className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${expiryInfo.className} dark:bg-opacity-20`}</span>
               &gt;
 <span class="cstat-no" title="statement not covered" >                {expiryInfo.label}</span>
 <span class="cstat-no" title="statement not covered" >              &lt;/span&gt;</span>
@@ -720,7 +720,7 @@ type Tab = 'scheduled' | 'completed';
 <span class="cstat-no" title="statement not covered" >          href={attachment.filePath}</span>
 <span class="cstat-no" title="statement not covered" >          target="_blank"</span>
 <span class="cstat-no" title="statement not covered" >          rel="noopener noreferrer"</span>
-<span class="cstat-no" title="statement not covered" >          className="rounded p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"</span>
+<span class="cstat-no" title="statement not covered" >          className="rounded p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"</span>
 <span class="cstat-no" title="statement not covered" >          title="Visualizar documento"</span>
         &gt;
 <span class="cstat-no" title="statement not covered" >          &lt;ExternalLink className="h-3.5 w-3.5" /&gt;</span>
@@ -728,7 +728,7 @@ type Tab = 'scheduled' | 'completed';
 <span class="cstat-no" title="statement not covered" >        &lt;a</span>
 <span class="cstat-no" title="statement not covered" >          href={attachment.filePath}</span>
 <span class="cstat-no" title="statement not covered" >          download={attachment.fileName}</span>
-<span class="cstat-no" title="statement not covered" >          className="rounded p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"</span>
+<span class="cstat-no" title="statement not covered" >          className="rounded p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"</span>
 <span class="cstat-no" title="statement not covered" >          title="Baixar documento"</span>
         &gt;
 <span class="cstat-no" title="statement not covered" >          &lt;Download className="h-3.5 w-3.5" /&gt;</span>
@@ -741,7 +741,7 @@ type Tab = 'scheduled' | 'completed';
 <span class="cstat-no" title="statement not covered" >              attachmentId: attachment.id,</span>
 <span class="cstat-no" title="statement not covered" >            })</span>
           }
-<span class="cstat-no" title="statement not covered" >          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"</span>
+<span class="cstat-no" title="statement not covered" >          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"</span>
 <span class="cstat-no" title="statement not covered" >          title="Excluir anexo"</span>
         &gt;
 <span class="cstat-no" title="statement not covered" >          &lt;Trash2 className="h-3.5 w-3.5" /&gt;</span>
@@ -795,7 +795,7 @@ type Tab = 'scheduled' | 'completed';
 <span class="cstat-no" title="statement not covered" >            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${</span>
 <span class="cstat-no" title="statement not covered" >              tab === value</span>
 <span class="cstat-no" title="statement not covered" >                ? 'bg-indigo-600 text-white'</span>
-<span class="cstat-no" title="statement not covered" >                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'</span>
+<span class="cstat-no" title="statement not covered" >                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'</span>
 <span class="cstat-no" title="statement not covered" >            }`}</span>
           &gt;
 <span class="cstat-no" title="statement not covered" >            {TAB_LABELS[value]}</span>
@@ -803,10 +803,10 @@ type Tab = 'scheduled' | 'completed';
 <span class="cstat-no" title="statement not covered" >        ))}</span>
 <span class="cstat-no" title="statement not covered" >      &lt;/div&gt;</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >      {isLoading &amp;&amp; &lt;p className="text-sm text-slate-500"&gt;Carregando...&lt;/p&gt;}</span>
-<span class="cstat-no" title="statement not covered" >      {isError &amp;&amp; &lt;p className="text-sm text-red-600"&gt;Erro ao carregar consultas.&lt;/p&gt;}</span>
+<span class="cstat-no" title="statement not covered" >      {isLoading &amp;&amp; &lt;p className="text-sm text-slate-500 dark:text-slate-400"&gt;Carregando...&lt;/p&gt;}</span>
+<span class="cstat-no" title="statement not covered" >      {isError &amp;&amp; &lt;p className="text-sm text-red-600 dark:text-red-400"&gt;Erro ao carregar consultas.&lt;/p&gt;}</span>
 <span class="cstat-no" title="statement not covered" >      {appointments &amp;&amp; appointments.length === 0 &amp;&amp; (</span>
-<span class="cstat-no" title="statement not covered" >        &lt;p className="text-sm text-slate-500"&gt;</span>
+<span class="cstat-no" title="statement not covered" >        &lt;p className="text-sm text-slate-500 dark:text-slate-400"&gt;</span>
 <span class="cstat-no" title="statement not covered" >          Nenhuma consulta {tab === 'scheduled' ? 'agendada' : 'realizada'} ainda.</span>
 <span class="cstat-no" title="statement not covered" >        &lt;/p&gt;</span>
       )}
@@ -819,15 +819,15 @@ type Tab = 'scheduled' | 'completed';
 <span class="cstat-no" title="statement not covered" >                &lt;div className="min-w-0 space-y-1"&gt;</span>
                   {/* Tag de Especialidade */}
 <span class="cstat-no" title="statement not covered" >                  &lt;div className="flex flex-wrap items-center gap-2"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                    &lt;span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 border border-indigo-100"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                    &lt;span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 border border-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                      {appointment.specialty}</span>
 <span class="cstat-no" title="statement not covered" >                    &lt;/span&gt;</span>
-<span class="cstat-no" title="statement not covered" >                    &lt;span className="text-sm font-medium text-slate-800"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                    &lt;span className="text-sm font-medium text-slate-800 dark:text-slate-100"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                      {appointment.professionalName}</span>
 <span class="cstat-no" title="statement not covered" >                    &lt;/span&gt;</span>
 <span class="cstat-no" title="statement not covered" >                  &lt;/div&gt;</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >                  &lt;p className="text-xs text-slate-400"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                  &lt;p className="text-xs text-slate-400 dark:text-slate-500"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                    {formatDateTime(appointment.appointmentAt)}</span>
 <span class="cstat-no" title="statement not covered" >                  &lt;/p&gt;</span>
 <span class="cstat-no" title="statement not covered" >                &lt;/div&gt;</span>
@@ -836,7 +836,7 @@ type Tab = 'scheduled' | 'completed';
 <span class="cstat-no" title="statement not covered" >                  &lt;button</span>
 <span class="cstat-no" title="statement not covered" >                    type="button"</span>
 <span class="cstat-no" title="statement not covered" >                    onClick={() =&gt; openEdit(appointment)}</span>
-<span class="cstat-no" title="statement not covered" >                    className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"</span>
+<span class="cstat-no" title="statement not covered" >                    className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"</span>
 <span class="cstat-no" title="statement not covered" >                    aria-label="Editar consulta"</span>
                   &gt;
 <span class="cstat-no" title="statement not covered" >                    &lt;Pencil className="h-4 w-4" /&gt;</span>
@@ -844,7 +844,7 @@ type Tab = 'scheduled' | 'completed';
 <span class="cstat-no" title="statement not covered" >                  &lt;button</span>
 <span class="cstat-no" title="statement not covered" >                    type="button"</span>
 <span class="cstat-no" title="statement not covered" >                    onClick={() =&gt; deleteAppointment.mutate(appointment.id)}</span>
-<span class="cstat-no" title="statement not covered" >                    className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"</span>
+<span class="cstat-no" title="statement not covered" >                    className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"</span>
 <span class="cstat-no" title="statement not covered" >                    aria-label="Remover consulta"</span>
                   &gt;
 <span class="cstat-no" title="statement not covered" >                    &lt;Trash2 className="h-4 w-4" /&gt;</span>
@@ -853,28 +853,28 @@ type Tab = 'scheduled' | 'completed';
 <span class="cstat-no" title="statement not covered" >              &lt;/div&gt;</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >              {appointment.preNotes &amp;&amp; (</span>
-<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2 border border-slate-100"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                  &lt;span className="font-semibold text-slate-700"&gt;Pré-consulta:&lt;/span&gt;{' '}</span>
+<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2 border border-slate-100 dark:bg-slate-850 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                  &lt;span className="font-semibold text-slate-700 dark:text-slate-200"&gt;Pré-consulta:&lt;/span&gt;{' '}</span>
 <span class="cstat-no" title="statement not covered" >                  {appointment.preNotes}</span>
 <span class="cstat-no" title="statement not covered" >                &lt;/p&gt;</span>
               )}
 <span class="cstat-no" title="statement not covered" >              {appointment.postNotes &amp;&amp; (</span>
-<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2 border border-slate-100"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                  &lt;span className="font-semibold text-slate-700"&gt;Pós-consulta:&lt;/span&gt;{' '}</span>
+<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2 border border-slate-100 dark:bg-slate-850 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                  &lt;span className="font-semibold text-slate-700 dark:text-slate-200"&gt;Pós-consulta:&lt;/span&gt;{' '}</span>
 <span class="cstat-no" title="statement not covered" >                  {appointment.postNotes}</span>
 <span class="cstat-no" title="statement not covered" >                &lt;/p&gt;</span>
               )}
 <span class="cstat-no" title="statement not covered" >              {appointment.returnDate &amp;&amp; (</span>
-<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs font-medium text-indigo-600"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs font-medium text-indigo-600 dark:text-indigo-400"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                  Retorno agendado: {formatDateTime(appointment.returnDate)}</span>
 <span class="cstat-no" title="statement not covered" >                &lt;/p&gt;</span>
               )}
 &nbsp;
               {/* Lista de Documentos Anexados */}
 <span class="cstat-no" title="statement not covered" >              {appointment.attachments &amp;&amp; appointment.attachments.length &gt; 0 &amp;&amp; (</span>
-<span class="cstat-no" title="statement not covered" >                &lt;div className="mt-1 space-y-1.5 border-t border-slate-100 pt-2.5"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                  &lt;div className="flex items-center gap-1.5 text-xs font-medium text-slate-500"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                    &lt;Paperclip className="h-3.5 w-3.5 text-indigo-500" /&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;div className="mt-1 space-y-1.5 border-t border-slate-100 pt-2.5 dark:border-slate-800"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                  &lt;div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                    &lt;Paperclip className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" /&gt;</span>
 <span class="cstat-no" title="statement not covered" >                    &lt;span&gt;Documentos e Receitas ({appointment.attachments.length})&lt;/span&gt;</span>
 <span class="cstat-no" title="statement not covered" >                  &lt;/div&gt;</span>
 <span class="cstat-no" title="statement not covered" >                  &lt;div className="space-y-1.5"&gt;</span>
@@ -904,7 +904,7 @@ type Tab = 'scheduled' | 'completed';
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-03T03:53:58.180Z
+                at 2026-10-03T05:45:42.990Z
             </div>
         <script src="../../../../../../../prettify.js"></script>
         <script>
