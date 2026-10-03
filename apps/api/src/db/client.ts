@@ -4,9 +4,11 @@ import { fileURLToPath } from 'node:url';
 import BetterSqlite3 from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 
-const databasePath = fileURLToPath(
+const defaultPath = fileURLToPath(
   new URL('../../data/health-tracker.db', import.meta.url),
 );
+
+const databasePath = process.env.DATABASE_PATH || defaultPath;
 
 mkdirSync(dirname(databasePath), { recursive: true });
 
