@@ -1,0 +1,1 @@
+ALTER TABLE `appointments` ADD `end_time` text;

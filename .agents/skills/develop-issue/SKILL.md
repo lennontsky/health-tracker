@@ -16,9 +16,12 @@ Siga este passo a passo para implementar uma solução já refinada:
 - Respeite as regras arquiteturais do projeto documentadas em `.agents/rules/` e a separação do monorepo (`apps/api`, `apps/web`, `packages/shared`).
 - Se houver mudanças no banco de dados, certifique-se de gerar e aplicar as migrações adequadas do Drizzle ORM.
 
-## 3. Validação Local
-- Execute as validações de tipo e builds necessários para garantir a estabilidade:
-  - `pnpm typecheck` ou `pnpm build`
+## 3. Validação Local & Auditoria Arquitetural
+- Execute as validações de fronteira e tipo:
+  - `pnpm check:architecture`
+  - `pnpm build`
+- Execute a skill `validate-architecture` para auditar o diff contra as regras e ADRs do projeto.
+- Respeite a regra `.agents/rules/manual-validation-before-commit.md`: apresente as instruções de teste e aguarde a validação explícita do usuário antes de commitar ou fazer push.
 
 ## 4. Criar Pull Request e Atualizar Status
 Execute os comandos git abaixo para criar o PR com regras estritas:

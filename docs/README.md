@@ -63,7 +63,7 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
     * Card de destaque com a(s) próxima(s) consulta(s) médica(s) agendada(s).
 
 * **RF07 - Módulo de Consultas Médicas**:
-    * Agendamento de consultas futuras (`scheduled`) ou registro de consultas já realizadas (`completed`), com possibilidade de cancelamento (`cancelled`).
+    * Agendamento de consultas futuras (`scheduled`) ou registro de consultas já realizadas (`completed`), com possibilidade de cancelamento (`cancelled`) e rascunhos (`draft`).
     * **Especialidade como Tag / Sugestão**: Seletor inteligente de especialidade com sugestões pré-definidas (Psiquiatria, Cardiologia, etc.), inclusão automática de especialidades já utilizadas e criação de novas tags livres. Exibição com badge/tag na listagem.
     * **Armazenamento de Receitas e Múltiplos Anexos (PDFs e Imagens até 25MB)**:
         * Suporte a múltiplos arquivos anexados por consulta (receitas, atestados, pedidos de exames, laudos).
@@ -74,6 +74,17 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
     * Se um `returnDate` (data de retorno) for informado ao salvar/editar uma consulta, o sistema cria automaticamente uma nova consulta com status `scheduled` para essa data, herdando a especialidade e o profissional — eliminando a necessidade de recadastro manual do retorno.
     * Histórico separado em abas "Agendadas" e "Realizadas".
 
+* **RF08 - Módulo de Calendário**:
+    * Visão temporal unificada com suporte a alternância dinâmica entre visualização **Mensal** (grid de 7 colunas com dias e pílulas de compromissos) e **Semanal** (grid proporcional de 24 horas estilo Google Calendar).
+    * Suporte a eventos de dia inteiro (`isAllDay`) com barra destacada e eventos cronometrados com posicionamento vertical proporcional (`top` e `height`).
+    * Criação e edição rápida de eventos ao clicar diretamente no dia ou no slot de horário.
+    * Detalhamento e edição em popover/modal com ajuste rápido de horários e atalho direto para a página de consultas quando o item for uma consulta médica.
+    * Integração com o seletor familiar/multiusuário (`SubjectSelector`), filtrando automaticamente compromissos do perfil selecionado.
+
+* **RF09 - Sistema Transversal de Tags**:
+    * Catálogo de tags coloridas (`name`, `color`, `isSystem`) com suporte a criação dinâmica durante a edição/criação de eventos.
+    * **Regra de Integração com Consultas**: Ao criar um evento com a tag "Saúde", o compromisso é registrado diretamente na tabela de consultas médicas (`status: scheduled`) com a tag vinculada, garantindo presença unificada tanto no Calendário quanto na aba Consultas Médicas sem duplicação de cards.
+
 ---
 
 ## 4. Esquema de Banco de Dados (SQLite / Relacional)
@@ -81,7 +92,32 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
 ```text
  Users
  ├── id (UUID / PK)
+ ├── family_id (FK -> Families.id)
  ├── name (TEXT)
+ ├── role (TEXT)
+ └── created_at (TIMESTAMP)
+
+ Tags
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ ├── name (TEXT)
+ ├── color (TEXT)
+ ├── is_system (BOOLEAN)
+ └── created_at (TIMESTAMP)
+
+ Events
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ ├── family_id (FK -> Families.id)
+ ├── created_by_user_id (FK -> Users.id)
+ ├── subject_id (UUID / Indexado)
+ ├── tag_id (FK -> Tags.id / Opcional)
+ ├── title (TEXT)
+ ├── description (TEXT)
+ ├── location (TEXT)
+ ├── start_time (TIMESTAMP)
+ ├── end_time (TIMESTAMP)
+ ├── is_all_day (BOOLEAN)
  └── created_at (TIMESTAMP)
 
  Symptoms (Catálogo)
@@ -141,10 +177,14 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
  Appointments
  ├── id (UUID / PK)
  ├── user_id (FK -> Users.id)
+ ├── family_id (FK -> Families.id)
+ ├── created_by_user_id (FK -> Users.id)
+ ├── subject_id (UUID / Indexado)
+ ├── tag_id (FK -> Tags.id / Opcional)
  ├── specialty (TEXT)
  ├── professional_name (TEXT)
  ├── appointment_at (TIMESTAMP)
- ├── status (TEXT) ['scheduled' | 'completed' | 'cancelled']
+ ├── status (TEXT) ['scheduled' | 'completed' | 'cancelled' | 'draft']
  ├── pre_notes (TEXT / Opcional)
  ├── post_notes (TEXT / Opcional)
  ├── return_date (TIMESTAMP / Opcional)
@@ -176,7 +216,10 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 | Sintomas | `GET/POST /api/symptoms`, `GET/POST/PATCH/DELETE /api/symptoms/log` |
 | Sono | `GET/POST/PATCH/DELETE /api/sleep` |
 | Refeições | `GET/POST/DELETE /api/meals` (multipart para foto) |
-| **Consultas** | `GET /api/appointments` (filtro `?status=`), `GET /api/appointments/specialties`, `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id`, `POST /api/appointments/:id/attachments` (multipart), `DELETE /api/appointments/:id/attachments/:attachmentId` |
+| **Consultas** | `GET /api/appointments` (filtro `?status=&subjectId=`), `GET /api/appointments/specialties`, `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id`, `POST /api/appointments/:id/attachments` (multipart), `DELETE /api/appointments/:id/attachments/:attachmentId` |
+| **Tags** | `GET/POST /api/tags`, `PATCH/DELETE /api/tags/:id` |
+| **Eventos** | `GET/POST /api/events` (filtro `?startDate=&endDate=&subjectId=`), `GET/PATCH/DELETE /api/events/:id` |
+| **Calendário** | `GET /api/calendar` (feed unificado com filtros `?startDate=&endDate=&subjectId=`) |
 | Dashboard | `GET /api/dashboard` (inclui `upcomingAppointments`) |
 
 ---
@@ -189,3 +232,4 @@ Este projeto possui extensões (em `.agents/skills`) para governar os Agentes Au
 - **`idea-to-backlog`**: Atua como PM de discovery, convertendo pedidos abstratos do usuário em features fechadinhas e estruturadas na coluna Backlog/Refine.
 - **`gerenciar-ciclo-de-vida-issue`**: Skill principal de fluxo de trabalho. Lida com automação do Git, execução de testes no Vite e envio/gerenciamento do Pull Request atrelado às colunas (Ready -> In Progress -> In Review).
 - **`address-feedback`**: Escopo focado. Apenas pega um PR ativo, lê os comentários do usuário via GitHub CLI e conserta o código, dando novo `push` na branch sem se perder no fluxo.
+- **`validate-architecture`**: Audita a branch atual contra as premissas inegociáveis do projeto, decisões arquiteturais (ADRs) e limites do monorepo (`docs/README.md`, `docs/adrs/` e `.agents/rules/`).

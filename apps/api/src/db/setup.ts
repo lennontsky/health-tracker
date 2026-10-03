@@ -2,7 +2,7 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import { db } from './client.js';
-import { families, users } from './schema.js';
+import { families, users, tags } from './schema.js';
 import { seedConfig } from './seed.config.js';
 import { DEFAULT_USER_ID } from '../middleware/tenant.js';
 
@@ -42,6 +42,29 @@ export function ensureDatabaseSetup(): void {
     })
     .onConflictDoNothing({ target: users.id })
     .run();
+
+  // 3. Ensure default system tags exist
+  const defaultTags = [
+    { id: 't0000000-0000-0000-0000-000000000001', name: 'Saúde', color: '#10b981', isSystem: true },
+    { id: 't0000000-0000-0000-0000-000000000002', name: 'Pessoal', color: '#3b82f6', isSystem: true },
+    { id: 't0000000-0000-0000-0000-000000000003', name: 'Trabalho', color: '#8b5cf6', isSystem: true },
+    { id: 't0000000-0000-0000-0000-000000000004', name: 'Lazer', color: '#f59e0b', isSystem: false },
+    { id: 't0000000-0000-0000-0000-000000000005', name: 'Urgente', color: '#ef4444', isSystem: false },
+  ];
+
+  for (const tag of defaultTags) {
+    db.insert(tags)
+      .values({
+        id: tag.id,
+        userId: defaultUser.id,
+        name: tag.name,
+        color: tag.color,
+        isSystem: tag.isSystem,
+        createdAt: now,
+      })
+      .onConflictDoNothing({ target: tags.id })
+      .run();
+  }
 
   console.info('Default tenant checked/provisioned successfully.');
 }

@@ -20,6 +20,7 @@ export function useAppointmentSpecialties() {
 function invalidateAppointments(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: ['appointments'] });
   queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  queryClient.invalidateQueries({ queryKey: ['calendar'] });
 }
 
 export function useCreateAppointment() {

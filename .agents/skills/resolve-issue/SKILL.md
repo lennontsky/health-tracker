@@ -21,8 +21,10 @@ Crie, edite ou exclua os arquivos necessários para corrigir o bug ou adicionar 
 **Importante:** Atualize a documentação existente ou enriqueça com nova documentação se necessário.
 Lembre-se das boas práticas de componentização (ex: se o usuário precisa editar algo, você pode precisar criar um componente de modal como o \`SleepEditModal\`).
 
-## 4. Verificar
-Se necessário, rode o build ou teste com \`pnpm build\` para garantir que não quebrou os tipos e dependências do projeto.
+## 4. Verificar & Auditar Arquitetura
+- Execute `pnpm check:architecture` e `pnpm build` para garantir fronteiras, tipos e dependências válidas.
+- Execute a skill `validate-architecture` para checar conformidade do diff com premissas locais e ADRs.
+- Respeite a regra `.agents/rules/manual-validation-before-commit.md`: aguarde a aprovação manual do usuário antes de commitar ou subir a branch.
 
 ## 5. Criar Pull Request (Regras Estritas)
 Execute os comandos git abaixo para criar o PR. O projeto exige a associação obrigatória de issue no PR (Closes #<numero>). Após criar o PR, atualize o status da issue no GitHub se aplicável.

@@ -29,6 +29,47 @@ export const dependents = sqliteTable('dependents', {
   createdAt: text('created_at').notNull(),
 });
 
+export const tags = sqliteTable(
+  'tags',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    color: text('color').notNull(),
+    isSystem: integer('is_system', { mode: 'boolean' }).notNull().default(false),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    userIdIdx: index('tags_user_id_idx').on(table.userId),
+    userNameIdx: index('tags_user_name_idx').on(table.userId, table.name),
+  }),
+);
+
+export const events = sqliteTable(
+  'events',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    familyId: text('family_id').references(() => families.id),
+    createdByUserId: text('created_by_user_id').references(() => users.id),
+    subjectId: text('subject_id'),
+    tagId: text('tag_id').references(() => tags.id, { onDelete: 'set null' }),
+    title: text('title').notNull(),
+    description: text('description'),
+    location: text('location'),
+    startTime: text('start_time').notNull(),
+    endTime: text('end_time').notNull(),
+    isAllDay: integer('is_all_day', { mode: 'boolean' }).notNull().default(false),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    userStartTimeIdx: index('events_user_start_time_idx').on(table.userId, table.startTime),
+    userEndTimeIdx: index('events_user_end_time_idx').on(table.userId, table.endTime),
+    subjectIdIdx: index('events_subject_id_idx').on(table.subjectId),
+    tagIdIdx: index('events_tag_id_idx').on(table.tagId),
+  }),
+);
+
 export const medications = sqliteTable(
   'medications',
   {
@@ -152,19 +193,22 @@ export const appointments = sqliteTable(
     familyId: text('family_id').references(() => families.id),
     createdByUserId: text('created_by_user_id').references(() => users.id),
     subjectId: text('subject_id'),
+    tagId: text('tag_id').references(() => tags.id, { onDelete: 'set null' }),
     specialty: text('specialty').notNull(),
     professionalName: text('professional_name').notNull(),
     appointmentAt: text('appointment_at').notNull(),
-    status: text('status', { enum: ['scheduled', 'completed', 'cancelled'] }).notNull().default('scheduled'),
+    endTime: text('end_time'),
+    status: text('status', { enum: ['scheduled', 'completed', 'cancelled', 'draft'] }).notNull().default('scheduled'),
     preNotes: text('pre_notes'),
     postNotes: text('post_notes'),
     returnDate: text('return_date'),
     createdAt: text('created_at').notNull(),
   },
   (table) => ({
-    statusValid: check('appointments_status_valid', sql`${table.status} IN ('scheduled', 'completed', 'cancelled')`),
+    statusValid: check('appointments_status_valid', sql`${table.status} IN ('scheduled', 'completed', 'cancelled', 'draft')`),
     userAppointmentAtIdx: index('appointments_user_appointment_at_idx').on(table.userId, table.appointmentAt),
     subjectIdIdx: index('appointments_subject_id_idx').on(table.subjectId),
+    tagIdIdx: index('appointments_tag_id_idx').on(table.tagId),
   }),
 );
 
@@ -277,6 +321,8 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   moodLogs: many(moodLogs),
   sleepLogs: many(sleepLogs),
   appointments: many(appointments),
+  events: many(events),
+  tags: many(tags),
   meals: many(meals),
   activities: many(activities),
   substanceLogs: many(substanceLogs),
@@ -287,6 +333,19 @@ export const dependentsRelations = relations(dependents, ({ one }) => ({
     fields: [dependents.familyId],
     references: [families.id],
   }),
+}));
+
+export const tagsRelations = relations(tags, ({ one, many }) => ({
+  user: one(users, { fields: [tags.userId], references: [users.id] }),
+  events: many(events),
+  appointments: many(appointments),
+}));
+
+export const eventsRelations = relations(events, ({ one }) => ({
+  user: one(users, { fields: [events.userId], references: [users.id] }),
+  family: one(families, { fields: [events.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [events.createdByUserId], references: [users.id] }),
+  tag: one(tags, { fields: [events.tagId], references: [tags.id] }),
 }));
 
 export const medicationsRelations = relations(medications, ({ one, many }) => ({
@@ -330,6 +389,7 @@ export const appointmentsRelations = relations(appointments, ({ one, many }) => 
   user: one(users, { fields: [appointments.userId], references: [users.id] }),
   family: one(families, { fields: [appointments.familyId], references: [families.id] }),
   createdBy: one(users, { fields: [appointments.createdByUserId], references: [users.id] }),
+  tag: one(tags, { fields: [appointments.tagId], references: [tags.id] }),
   attachments: many(appointmentAttachments),
 }));
 

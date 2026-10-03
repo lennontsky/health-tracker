@@ -1,6 +1,6 @@
 # Health Tracker
 
-Um PWA para acompanhamento local e privado de humor, medicamentos, sintomas, sono e refeições.
+Um PWA para acompanhamento local e privado de humor, medicamentos, sintomas, sono, refeições, consultas médicas e calendário de compromissos com suporte a múltiplos membros e dependentes.
 
 ## 🚀 Arquitetura & Stack
 
@@ -52,19 +52,39 @@ Ideal para programar e testar alterações rapidamente.
 
 ### Ambiente de Produção Local (Docker)
 Ideal para rodar a aplicação em casa de forma definitiva (ex: Raspberry Pi, NAS ou servidor doméstico), servindo a versão já compilada (mais rápida e leve).
-- A aplicação toda roda na porta **8080**.
+- A aplicação toda roda na porta padrão **80** (gerenciada via Caddy reverse proxy no Docker Compose).
 - O banco de dados utilizado é o **SQLite**. O SQLite é um banco de dados poderoso mas muito simples: ele é baseado em arquivo, não exigindo que você rode uma instância de banco de dados separada (como PostgreSQL ou MySQL) nem que configure usuários/senhas. 
 - **Persistência Segura:** Em produção, os dados da aplicação e o banco SQLite ficam salvos num "Volume" mapeado na sua máquina (na pasta `./data/sqlite`). Isso garante que os dados não sejam perdidos caso o container do Docker reinicie ou seja atualizado!
 - **Como iniciar:**
   ```bash
   pnpm prod:up
   ```
-  O aplicativo estará disponível em `http://localhost:8080` (ou IP da máquina na rede local: `http://<ip-do-servidor>:8080`).
+  O aplicativo estará disponível em `http://localhost` (ou IP da máquina na rede local: `http://<ip-do-servidor>`).
 
 - **Como parar:**
   ```bash
   pnpm prod:down
   ```
+
+## 🔒 Acesso Remoto Seguro (Tailscale & MagicDNS)
+
+Para acessar o **Health Tracker** fora de casa (no 4G/5G ou Wi-Fi externo) com segurança total e sem expor portas na internet:
+
+1. **Instale o Tailscale** no computador/servidor hospedeiro e no seu smartphone.
+2. **Autentique ambos os dispositivos** na mesma conta (Tailnet).
+3. **Ative o MagicDNS** no painel de administração do Tailscale.
+4. Acesse pelo celular ou navegador usando o hostname (ex: `http://sistema-zinho`).
+
+> 📖 Para ver o guia completo de instalação do Tailscale e como trocar o hostname no futuro, acesse o guia de infraestrutura em [`docs/infra.md`](docs/infra.md).
+
+## 💾 Backup e Migração do Banco de Dados (SQLite)
+
+Os dados da sua família ficam salvos com segurança em um arquivo local no caminho `./data/sqlite/health.db`.
+
+- **Backup Manual:** Basta copiar a pasta `./data/sqlite` para um pendrive, HD externo ou serviço de nuvem privada.
+- **Restauração / Migração para novo servidor:** Instale o Docker no novo servidor, copie a pasta `./data/sqlite` para a raiz do repositório no novo servidor e execute `pnpm prod:up`.
+
+> 📖 Para scripts de backup automático e instruções detalhadas de migração para servidores 24/7, consulte [`docs/infra.md`](docs/infra.md).
 
 ## 🛡️ Regras de Contribuição (Git & PRs)
 

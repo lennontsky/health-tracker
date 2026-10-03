@@ -145,6 +145,7 @@ export const appointmentStatusSchema = z.enum([
   'scheduled',
   'completed',
   'cancelled',
+  'draft',
 ]);
 
 export const attachmentCategorySchema = z.enum([
@@ -183,9 +184,11 @@ export const COMMON_SPECIALTIES = [
 
 export const appointmentSchema = z.object({
   subjectId: z.string().uuid().optional(),
+  tagId: z.string().uuid().optional().nullable(),
   specialty: z.string().min(1),
   professionalName: z.string().min(1),
   appointmentAt: z.string().datetime(),
+  endTime: z.string().datetime().optional().nullable(),
   status: appointmentStatusSchema.default('scheduled'),
   preNotes: z.string().optional(),
   postNotes: z.string().optional(),
@@ -353,9 +356,11 @@ export type Appointment = {
   id: string;
   userId: string;
   subjectId?: string;
+  tagId?: string | null;
   specialty: string;
   professionalName: string;
   appointmentAt: string;
+  endTime?: string | null;
   status: AppointmentStatus;
   preNotes: string | null;
   postNotes: string | null;
@@ -390,4 +395,89 @@ export function getMoodScaleEntry(score: number) {
   }
   return undefined;
 }
+
+// ---------------------------------------------------------------------------
+// Schemas e Tipos: Tags e Calendário (RF08, RF09)
+// ---------------------------------------------------------------------------
+
+export const tagSchema = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().min(1, 'Nome da tag é obrigatório'),
+  color: z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Cor inválida'),
+  isSystem: z.boolean().default(false),
+});
+
+export const createTagSchema = tagSchema.omit({ id: true });
+export const updateTagSchema = createTagSchema.partial();
+
+export type TagInput = z.infer<typeof createTagSchema>;
+export type Tag = {
+  id: string;
+  userId: string;
+  name: string;
+  color: string;
+  isSystem: boolean;
+  createdAt: string;
+};
+
+export const eventSchema = z.object({
+  id: z.string().uuid().optional(),
+  title: z.string().min(1, 'Título é obrigatório'),
+  description: z.string().optional().nullable(),
+  location: z.string().optional().nullable(),
+  startTime: z.string().datetime(),
+  endTime: z.string().datetime(),
+  isAllDay: z.boolean().default(false),
+  tagId: z.string().uuid().optional().nullable(),
+  subjectId: z.string().uuid().optional().nullable(),
+});
+
+export const createEventSchema = eventSchema.omit({ id: true }).refine(
+  (data) => data.isAllDay || new Date(data.endTime) >= new Date(data.startTime),
+  {
+    message: 'endTime must be after or equal to startTime',
+    path: ['endTime'],
+  }
+);
+
+export const updateEventSchema = eventSchema.omit({ id: true }).partial();
+
+export type EventInput = z.infer<typeof createEventSchema>;
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+export type CalendarEvent = {
+  id: string;
+  userId: string;
+  familyId?: string | null;
+  createdByUserId?: string | null;
+  subjectId?: string | null;
+  title: string;
+  description: string | null;
+  location: string | null;
+  startTime: string;
+  endTime: string;
+  isAllDay: boolean;
+  tagId: string | null;
+  tag?: Tag | null;
+  createdAt: string;
+};
+
+export type CalendarEntryType = 'event' | 'appointment';
+
+export type CalendarFeedItem = {
+  id: string;
+  type: CalendarEntryType;
+  title: string;
+  description?: string | null;
+  location?: string | null;
+  startTime: string;
+  endTime: string;
+  isAllDay: boolean;
+  tagId?: string | null;
+  tag?: Tag | null;
+  subjectId?: string | null;
+  status?: AppointmentStatus;
+  originalItem?: CalendarEvent | Appointment;
+};
+
 
