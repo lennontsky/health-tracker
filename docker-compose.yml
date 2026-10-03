@@ -6,12 +6,9 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "4242:4242"
+      - "8080:4242"
     environment:
       - PORT=4242
       - NODE_ENV=production
     volumes:
-      - health-tracker-data:/app/apps/api/data
-
-volumes:
-  health-tracker-data:
+      - ./data/sqlite:/app/apps/api/data
