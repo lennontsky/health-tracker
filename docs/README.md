@@ -230,6 +230,8 @@ Este projeto possui extensões (em `.agents/skills`) para governar os Agentes Au
 
 - **`bug-to-backlog`**: Recebe prints/erros, faz perguntas iterativas e cria a Issue estruturada do Bug com causa raiz para entrar no backlog de desenvolvimento.
 - **`idea-to-backlog`**: Atua como PM de discovery, convertendo pedidos abstratos do usuário em features fechadinhas e estruturadas na coluna Backlog/Refine.
-- **`gerenciar-ciclo-de-vida-issue`**: Skill principal de fluxo de trabalho. Lida com automação do Git, execução de testes no Vite e envio/gerenciamento do Pull Request atrelado às colunas (Ready -> In Progress -> In Review).
-- **`address-feedback`**: Escopo focado. Apenas pega um PR ativo, lê os comentários do usuário via GitHub CLI e conserta o código, dando novo `push` na branch sem se perder no fluxo.
+- **`organize-dump`**: Analisa, agrupa e refina ideias soltas acumuladas no Dump do GitHub Projects.
+- **`refine-issue`**: Analisa issues no Backlog ou Refine, elabora plano de implementação detalhado e move para Ready após aprovação.
+- **`develop-issue`**: Pega uma issue da coluna Ready, atribui ao desenvolvedor responsável, implementa seguindo o plano aprovado, valida localmente e abre o Pull Request com assignee.
+- **`address-feedback`**: Escopo focado. Pega um PR ativo, lê os feedbacks apontados pelo humano via GitHub CLI e aplica correções na branch.
 - **`validate-architecture`**: Audita a branch atual contra as premissas inegociáveis do projeto, decisões arquiteturais (ADRs) e limites do monorepo (`docs/README.md`, `docs/adrs/` e `.agents/rules/`).

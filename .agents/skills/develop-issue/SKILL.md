@@ -7,7 +7,12 @@ description: Use esta skill para pegar uma issue da coluna Ready no GitHub Proje
 Siga este passo a passo para implementar uma solução já refinada:
 
 ## 1. Inicialização
-- Confirme que a issue possui um plano de implementação aprovado nos comentários.
+- Confirme que a issue possui um plano de implementação aprovado nos comentários ou descrição.
+- Identifique o desenvolvedor responsável pela execução:
+  - Verifique a conta do GitHub autenticada no CLI (`gh api user --jq .login`) e/ou configurações locais do git (`git config user.name` / `git config user.email`).
+  - Caso haja dúvida ou múltiplos perfis configurados (ex: entre Stella e Lennon), pergunte explicitamente quem está assumindo a demanda.
+- Atribua o desenvolvedor à issue:
+  `gh issue edit <numero-da-issue> --add-assignee <username>`
 - Mova o card da issue para a coluna **In Progress** no GitHub Projects.
 - Crie uma nova branch a partir da `main`: `git checkout -b <tipo>/<nome-da-feature>` (ex: `feat/...`, `fix/...`, `refactor/...`).
 
@@ -34,8 +39,8 @@ git commit -m "<tipo>(<modulo>): <mensagem-descritiva>"
 # 2. Empurre a branch
 git push -u origin <nome-da-branch>
 
-# 3. Abra o PR vinculando a issue
-gh pr create --title "<tipo>(<modulo>): <titulo>" --body "## 📌 Contexto & Motivação
+# 3. Abra o PR vinculando a issue e atribuindo ao desenvolvedor
+gh pr create --assignee <username> --title "<tipo>(<modulo>): <titulo>" --body "## 📌 Contexto & Motivação
 Este PR implementa a solução aprovada na issue #X.
 Closes #X
 
