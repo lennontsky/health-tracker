@@ -2,22 +2,31 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MealInput } from '@health-tracker/shared';
 import { mealsApi } from '../../../api';
 import { queryKeys } from '../../../lib/query-keys';
+import { useSubject } from '../../../contexts/SubjectContext';
 
 export function useMeals() {
+  const { activeSubjectId } = useSubject();
   return useQuery({
-    queryKey: queryKeys.meals,
-    queryFn: mealsApi.list,
+    queryKey: queryKeys.meals(activeSubjectId),
+    queryFn: () => mealsApi.list(activeSubjectId),
   });
 }
 
 export function useCreateMeal() {
   const queryClient = useQueryClient();
+  const { activeSubjectId } = useSubject();
 
   return useMutation({
     mutationFn: ({ input, photo }: { input: MealInput; photo?: File | null }) =>
-      mealsApi.create(input, photo),
+      mealsApi.create(
+        {
+          ...input,
+          subjectId: input.subjectId ?? activeSubjectId,
+        },
+        photo,
+      ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.meals });
+      queryClient.invalidateQueries({ queryKey: ['meals'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
@@ -38,7 +47,7 @@ export function useUpdateMeal() {
       photo?: File | null;
     }) => mealsApi.update(id, input, photo),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.meals });
+      queryClient.invalidateQueries({ queryKey: ['meals'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
@@ -51,7 +60,7 @@ export function useDeleteMeal() {
   return useMutation({
     mutationFn: (id: string) => mealsApi.remove(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.meals });
+      queryClient.invalidateQueries({ queryKey: ['meals'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },

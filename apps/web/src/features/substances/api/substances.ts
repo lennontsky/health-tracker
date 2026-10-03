@@ -2,8 +2,8 @@ import type { SubstanceInput, SubstanceLog } from '@health-tracker/shared';
 import { api } from '../../../lib/api-client';
 
 export const substancesApi = {
-  listLogs: async (): Promise<SubstanceLog[]> => {
-    return api.get<SubstanceLog[]>('/api/substances/log');
+  listLogs: async (subjectId?: string): Promise<SubstanceLog[]> => {
+    return api.get<SubstanceLog[]>(subjectId ? `/api/substances/log?subjectId=${subjectId}` : '/api/substances/log');
   },
 
   createLog: async (input: SubstanceInput): Promise<SubstanceLog> => {

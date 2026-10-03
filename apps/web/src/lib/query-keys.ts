@@ -1,17 +1,20 @@
 export const queryKeys = {
-  mood: ['mood'] as const,
-  medications: ['medications'] as const,
-  medicationLogs: ['medications', 'log'] as const,
-  symptoms: ['symptoms'] as const,
-  symptomLogs: ['symptoms', 'log'] as const,
-  sleep: ['sleep'] as const,
-  meals: ['meals'] as const,
-  activities: ['activities'] as const,
-  dailySummary: (date?: string) => ['daily-summary', date ?? 'today'] as const,
-  appointments: (status?: string) => ['appointments', status ?? 'all'] as const,
+  mood: (subjectId?: string) => ['mood', subjectId ?? 'all'] as const,
+  medications: (subjectId?: string) => ['medications', subjectId ?? 'all'] as const,
+  medicationLogs: (subjectId?: string) => ['medications', 'log', subjectId ?? 'all'] as const,
+  symptoms: (subjectId?: string) => ['symptoms', subjectId ?? 'all'] as const,
+  symptomLogs: (subjectId?: string) => ['symptoms', 'log', subjectId ?? 'all'] as const,
+  sleep: (subjectId?: string) => ['sleep', subjectId ?? 'all'] as const,
+  meals: (subjectId?: string) => ['meals', subjectId ?? 'all'] as const,
+  activities: (subjectId?: string) => ['activities', subjectId ?? 'all'] as const,
+  substances: (subjectId?: string) => ['substances', subjectId ?? 'all'] as const,
+  dailySummary: (date?: string, subjectId?: string) =>
+    ['daily-summary', date ?? 'today', subjectId ?? 'all'] as const,
+  appointments: (status?: string, subjectId?: string) =>
+    ['appointments', status ?? 'all', subjectId ?? 'all'] as const,
   appointmentSpecialties: ['appointments', 'specialties'] as const,
-  dashboard: (range: { startDate?: string; endDate?: string }) =>
-    ['dashboard', range] as const,
+  dashboard: (range: { startDate?: string; endDate?: string }, subjectId?: string) =>
+    ['dashboard', range, subjectId ?? 'all'] as const,
   tags: ['tags'] as const,
   events: (filters?: { startDate?: string; endDate?: string; subjectId?: string }) =>
     ['events', filters ?? {}] as const,

@@ -2,7 +2,8 @@ import type { MoodLog, MoodLogInput } from '@health-tracker/shared';
 import { api } from '../../../lib/api-client';
 
 export const moodApi = {
-  list: () => api.get<MoodLog[]>('/api/mood'),
+  list: (subjectId?: string) =>
+    api.get<MoodLog[]>(subjectId ? `/api/mood?subjectId=${subjectId}` : '/api/mood'),
   create: (input: MoodLogInput) => api.post<MoodLog>('/api/mood', input),
   update: (id: string, input: Partial<MoodLogInput>) =>
     api.patch<MoodLog>(`/api/mood/${id}`, input),
