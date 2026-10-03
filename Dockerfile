@@ -31,6 +31,7 @@ RUN pnpm install --prod --frozen-lockfile
 # Copy built assets
 COPY --from=builder /app/packages/shared/src ./packages/shared/src
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
+COPY --from=builder /app/apps/api/drizzle ./apps/api/drizzle
 COPY --from=builder /app/apps/web/dist ./apps/web/dist
 
 # Expose port
