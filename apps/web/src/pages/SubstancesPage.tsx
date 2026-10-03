@@ -98,13 +98,36 @@ export function SubstancesPage() {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {logs.map((log) => (
-              <Card key={log.id} className="relative group p-4 flex flex-col justify-between">
+              <Card key={log.id} className="p-4 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-start justify-between mb-2">
-                    <h3 className="font-semibold text-slate-800">{log.name}</h3>
-                    <span className="text-xs font-medium bg-violet-100 text-violet-800 px-2 py-0.5 rounded-full">
-                      {log.amount} {log.unit}
-                    </span>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <h3 className="font-semibold text-slate-800 break-words min-w-0">{log.name}</h3>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <span className="text-xs font-medium bg-violet-100 text-violet-800 px-2 py-0.5 rounded-full">
+                        {log.amount} {log.unit}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(log)}
+                        className="rounded-lg p-1 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 transition"
+                        aria-label="Editar registro de substância"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (confirm('Excluir este registro?')) {
+                            deleteLog.mutate(log.id);
+                          }
+                        }}
+                        disabled={deleteLog.isPending}
+                        className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition disabled:opacity-50"
+                        aria-label="Excluir registro de substância"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                   <p className="text-xs text-slate-500 mb-2">
                     {formatDateTime(log.loggedAt)}
@@ -122,25 +145,6 @@ export function SubstancesPage() {
                   {log.notes && (
                     <p className="mt-2 text-sm text-slate-600 italic">"{log.notes}"</p>
                   )}
-                </div>
-                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
-                  <button
-                    onClick={() => handleEdit(log)}
-                    className="p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg transition"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (confirm('Excluir este registro?')) {
-                        deleteLog.mutate(log.id);
-                      }
-                    }}
-                    disabled={deleteLog.isPending}
-                    className="p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 rounded-lg transition"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
                 </div>
               </Card>
             ))}
