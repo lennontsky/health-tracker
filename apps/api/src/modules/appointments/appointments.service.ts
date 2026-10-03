@@ -66,17 +66,26 @@ export async function listSpecialties(userId: string) {
   return allSpecialties;
 }
 
-export async function listAppointments(userId: string, status?: string) {
+export async function listAppointments(userId: string, status?: string, subjectId?: string) {
   const conditions = [eq(appointments.userId, userId)];
   if (status) {
-    conditions.push(eq(appointments.status, status as any));
+    if (status === 'scheduled') {
+      conditions.push(inArray(appointments.status, ['scheduled', 'draft']));
+    } else {
+      conditions.push(eq(appointments.status, status as any));
+    }
+  }
+  if (subjectId) {
+    conditions.push(eq(appointments.subjectId, subjectId));
   }
 
-  const appointmentList = await db
-    .select()
-    .from(appointments)
-    .where(and(...conditions))
-    .orderBy(asc(appointments.appointmentAt));
+  const appointmentList = await db.query.appointments.findMany({
+    where: and(...conditions),
+    with: {
+      tag: true,
+    },
+    orderBy: [asc(appointments.appointmentAt)],
+  });
 
   if (appointmentList.length === 0) {
     return [];
@@ -110,6 +119,7 @@ export async function listAppointments(userId: string, status?: string) {
 export async function createAppointment(userId: string, data: any) {
   const { returnDate, ...rest } = data;
   const now = new Date().toISOString();
+  const defaultTagId = rest.tagId ?? 't0000000-0000-0000-0000-000000000001';
 
   return db.transaction((tx) => {
     const [appointment] = tx
@@ -117,9 +127,12 @@ export async function createAppointment(userId: string, data: any) {
       .values({
         id: crypto.randomUUID(),
         userId,
+        subjectId: rest.subjectId ?? null,
+        tagId: defaultTagId,
         specialty: rest.specialty,
         professionalName: rest.professionalName,
         appointmentAt: new Date(rest.appointmentAt).toISOString(),
+        endTime: rest.endTime ? new Date(rest.endTime).toISOString() : null,
         status: rest.status,
         preNotes: rest.preNotes ?? null,
         postNotes: rest.postNotes ?? null,
@@ -136,9 +149,12 @@ export async function createAppointment(userId: string, data: any) {
         .values({
           id: crypto.randomUUID(),
           userId,
+          subjectId: rest.subjectId ?? null,
+          tagId: rest.tagId ?? null,
           specialty: rest.specialty,
           professionalName: rest.professionalName,
           appointmentAt: new Date(returnDate).toISOString(),
+          endTime: null,
           status: 'scheduled',
           preNotes: null,
           postNotes: null,
@@ -179,9 +195,17 @@ export async function updateAppointment(userId: string, appointmentId: string, d
       .set({
         specialty: rest.specialty,
         professionalName: rest.professionalName,
+        subjectId: rest.subjectId !== undefined ? rest.subjectId : undefined,
+        tagId: rest.tagId !== undefined ? rest.tagId : undefined,
         appointmentAt: rest.appointmentAt
           ? new Date(rest.appointmentAt).toISOString()
           : undefined,
+        endTime:
+          rest.endTime !== undefined
+            ? rest.endTime
+              ? new Date(rest.endTime).toISOString()
+              : null
+            : undefined,
         status: rest.status,
         preNotes: rest.preNotes,
         postNotes: rest.postNotes,
@@ -208,6 +232,8 @@ export async function updateAppointment(userId: string, appointmentId: string, d
         .values({
           id: crypto.randomUUID(),
           userId,
+          subjectId: rest.subjectId ?? current.subjectId,
+          tagId: rest.tagId ?? current.tagId,
           specialty: rest.specialty ?? current.specialty,
           professionalName: rest.professionalName ?? current.professionalName,
           appointmentAt: new Date(returnDate).toISOString(),

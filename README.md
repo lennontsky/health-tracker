@@ -1,6 +1,6 @@
 # Health Tracker
 
-Um PWA para acompanhamento local e privado de humor, medicamentos, sintomas, sono e refeições.
+Um PWA para acompanhamento local e privado de humor, medicamentos, sintomas, sono, refeições, consultas médicas e calendário de compromissos com suporte a múltiplos membros e dependentes.
 
 ## 🚀 Arquitetura & Stack
 

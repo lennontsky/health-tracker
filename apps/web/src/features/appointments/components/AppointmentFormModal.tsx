@@ -38,6 +38,7 @@ const STATUS_LABELS: Record<AppointmentStatus, string> = {
   scheduled: 'Agendada',
   completed: 'Realizada',
   cancelled: 'Cancelada',
+  draft: 'Rascunho',
 };
 
 type DraftAttachment = {

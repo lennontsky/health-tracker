@@ -1,0 +1,289 @@
+import {
+  startOfWeek,
+  endOfWeek,
+  eachDayOfInterval,
+  isSameDay,
+  isToday,
+  format,
+} from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import type { CalendarFeedItem } from '@health-tracker/shared';
+import { formatTime } from '../../lib/date';
+import { CalendarClock } from 'lucide-react';
+import { useRef, useEffect } from 'react';
+
+type WeekViewProps = {
+  currentDate: Date;
+  feedItems: CalendarFeedItem[];
+  onSelectTimeSlot: (date: Date, hour: number) => void;
+  onSelectItem: (item: CalendarFeedItem) => void;
+};
+
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const HOUR_HEIGHT = 56; // 56px por hora
+
+function computeDayColumns(items: CalendarFeedItem[]) {
+  const sorted = [...items].sort(
+    (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
+  );
+
+  const clusters: CalendarFeedItem[][] = [];
+  let currentCluster: CalendarFeedItem[] = [];
+  let clusterEnd = 0;
+
+  for (const item of sorted) {
+    const start = new Date(item.startTime).getTime();
+    const end = new Date(item.endTime).getTime();
+
+    if (currentCluster.length === 0) {
+      currentCluster.push(item);
+      clusterEnd = end;
+    } else if (start < clusterEnd) {
+      currentCluster.push(item);
+      clusterEnd = Math.max(clusterEnd, end);
+    } else {
+      clusters.push(currentCluster);
+      currentCluster = [item];
+      clusterEnd = end;
+    }
+  }
+  if (currentCluster.length > 0) {
+    clusters.push(currentCluster);
+  }
+
+  const layoutMap = new Map<string, { colIndex: number; totalCols: number }>();
+
+  for (const cluster of clusters) {
+    const columns: number[] = [];
+    for (const item of cluster) {
+      const start = new Date(item.startTime).getTime();
+      const end = new Date(item.endTime).getTime();
+      let placedCol = -1;
+      for (let c = 0; c < columns.length; c++) {
+        if (columns[c] <= start) {
+          columns[c] = end;
+          placedCol = c;
+          break;
+        }
+      }
+      if (placedCol === -1) {
+        placedCol = columns.length;
+        columns.push(end);
+      }
+      layoutMap.set(item.id, { colIndex: placedCol, totalCols: 1 });
+    }
+    const totalCols = columns.length;
+    for (const item of cluster) {
+      const entry = layoutMap.get(item.id)!;
+      entry.totalCols = totalCols;
+    }
+  }
+
+  return layoutMap;
+}
+
+export function WeekView({
+  currentDate,
+  feedItems,
+  onSelectTimeSlot,
+  onSelectItem,
+}: WeekViewProps) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const weekStart = startOfWeek(currentDate, { locale: ptBR });
+  const weekEnd = endOfWeek(currentDate, { locale: ptBR });
+  const days = eachDayOfInterval({ start: weekStart, end: weekEnd });
+
+  // Faz scroll automático para por volta das 07:00 da manhã ao carregar
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 7 * HOUR_HEIGHT;
+    }
+  }, []);
+
+  // Separa eventos de dia inteiro e eventos com horário
+  const allDayItems = feedItems.filter((i) => i.isAllDay);
+  const timedItems = feedItems.filter((i) => !i.isAllDay);
+
+  // Calcula posicionamento de um evento na coluna
+  const getItemStyle = (item: CalendarFeedItem) => {
+    const start = new Date(item.startTime);
+    const end = new Date(item.endTime);
+
+    const startMinutes = start.getHours() * 60 + start.getMinutes();
+    const durationMinutes = Math.max(
+      30,
+      Math.round((end.getTime() - start.getTime()) / 60000)
+    );
+
+    const top = (startMinutes / 60) * HOUR_HEIGHT;
+    const height = Math.max(26, (durationMinutes / 60) * HOUR_HEIGHT - 2);
+
+    return { top: `${top}px`, height: `${height}px` };
+  };
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 overflow-hidden flex flex-col">
+      {/* Seção Superior Fixa: Dias da semana e seção de Dia Inteiro */}
+      <div className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40">
+        <div className="grid grid-cols-[60px_repeat(7,1fr)]">
+          <div className="p-2 text-center text-xs font-semibold text-slate-400 border-r border-slate-200 dark:border-slate-800">
+            Fuso
+          </div>
+
+          {days.map((day) => {
+            const isCurrentDay = isToday(day);
+            return (
+              <div
+                key={day.toISOString()}
+                className="py-2.5 text-center border-r last:border-r-0 border-slate-200 dark:border-slate-800"
+              >
+                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {format(day, 'EEE', { locale: ptBR }).toUpperCase()}
+                </div>
+                <div
+                  className={`mx-auto mt-0.5 flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold ${
+                    isCurrentDay
+                      ? 'bg-indigo-600 text-white'
+                      : 'text-slate-800 dark:text-slate-200'
+                  }`}
+                >
+                  {format(day, 'd')}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Seção de Dia Inteiro (All Day) se houver */}
+        {allDayItems.length > 0 && (
+          <div className="grid grid-cols-[60px_repeat(7,1fr)] border-t border-slate-200 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-900/50">
+            <div className="p-1.5 text-right text-[10px] font-medium text-slate-400 border-r border-slate-200 dark:border-slate-800">
+              Dia todo
+            </div>
+
+            {days.map((day) => {
+              const dayAllDay = allDayItems.filter((i) =>
+                isSameDay(new Date(i.startTime), day)
+              );
+
+              return (
+                <div
+                  key={day.toISOString()}
+                  className="p-1 space-y-1 border-r last:border-r-0 border-slate-200 dark:border-slate-800 min-h-[32px]"
+                >
+                  {dayAllDay.map((item) => {
+                    const tagColor = item.tag?.color || '#6366f1';
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={() => onSelectItem(item)}
+                        className="rounded px-1.5 py-0.5 text-[10px] font-medium truncate cursor-pointer hover:opacity-80"
+                        style={{
+                          backgroundColor: `${tagColor}20`,
+                          color: tagColor,
+                          borderLeft: `2px solid ${tagColor}`,
+                        }}
+                      >
+                        {item.title}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Grid com scroll vertical de 24 horas */}
+      <div
+        ref={scrollContainerRef}
+        className="max-h-[620px] overflow-y-auto overflow-x-hidden relative"
+      >
+        <div
+          className="grid grid-cols-[60px_repeat(7,1fr)] relative"
+          style={{ height: `${24 * HOUR_HEIGHT}px` }}
+        >
+          {/* Coluna de Marcadores de Horas */}
+          <div className="border-r border-slate-200 dark:border-slate-800 select-none">
+            {HOURS.map((hour) => (
+              <div
+                key={hour}
+                className="relative text-right pr-2 text-[11px] font-medium text-slate-400"
+                style={{ height: `${HOUR_HEIGHT}px` }}
+              >
+                <span className="relative -top-2">
+                  {hour.toString().padStart(2, '0')}:00
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {/* 7 Colunas para os dias da semana */}
+          {days.map((day) => {
+            const dayItems = timedItems.filter((item) =>
+              isSameDay(new Date(item.startTime), day)
+            );
+            const dayColumns = computeDayColumns(dayItems);
+
+            return (
+              <div
+                key={day.toISOString()}
+                className="relative border-r last:border-r-0 border-slate-200 dark:border-slate-800"
+              >
+                {/* Linhas horizontais de cada hora */}
+                {HOURS.map((hour) => (
+                  <div
+                    key={hour}
+                    onClick={() => onSelectTimeSlot(day, hour)}
+                    className="border-b border-slate-100 hover:bg-indigo-50/20 dark:border-slate-800/60 dark:hover:bg-indigo-950/10 cursor-pointer transition-colors"
+                    style={{ height: `${HOUR_HEIGHT}px` }}
+                  />
+                ))}
+
+                {/* Blocos de Eventos / Consultas proporcionais */}
+                {dayItems.map((item) => {
+                  const style = getItemStyle(item);
+                  const isAppointment = item.type === 'appointment';
+                  const tagColor = item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
+                  const layout = dayColumns.get(item.id) || { colIndex: 0, totalCols: 1 };
+                  const widthPercent = 100 / layout.totalCols;
+                  const leftPercent = layout.colIndex * widthPercent;
+
+                  return (
+                    <div
+                      key={item.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectItem(item);
+                      }}
+                      style={{
+                        ...style,
+                        left: `calc(${leftPercent}% + 2px)`,
+                        width: `calc(${widthPercent}% - 4px)`,
+                        backgroundColor: `${tagColor}20`,
+                        color: tagColor,
+                        borderLeft: `3px solid ${tagColor}`,
+                      }}
+                      className="absolute z-10 overflow-hidden rounded-md p-1.5 text-xs font-semibold shadow-xs cursor-pointer transition-all hover:ring-2 hover:ring-indigo-500/40"
+                    >
+                      <div className="flex items-center gap-1 leading-tight">
+                        {isAppointment && (
+                          <CalendarClock className="h-3 w-3 shrink-0" />
+                        )}
+                        <span className="truncate">{item.title}</span>
+                      </div>
+                      <div className="text-[10px] opacity-80 mt-0.5">
+                        {formatTime(item.startTime)} - {formatTime(item.endTime)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

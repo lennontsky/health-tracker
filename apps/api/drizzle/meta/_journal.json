@@ -8,6 +8,20 @@
       "when": 1790990091722,
       "tag": "0000_carga_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1791005967185,
+      "tag": "0001_lean_hellfire_club",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1791047493307,
+      "tag": "0002_perfect_terror",
+      "breakpoints": true
     }
   ]
 }

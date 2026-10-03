@@ -201,6 +201,11 @@ export function AppointmentList() {
                     <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 border border-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800">
                       {appointment.specialty}
                     </span>
+                    {appointment.status === 'draft' && (
+                      <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800 uppercase tracking-wider">
+                        Rascunho
+                      </span>
+                    )}
                     <span className="text-sm font-medium text-slate-800 dark:text-slate-100">
                       {appointment.professionalName}
                     </span>

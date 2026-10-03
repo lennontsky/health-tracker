@@ -9,6 +9,7 @@ import { SleepPage } from './pages/SleepPage';
 import { MealsPage } from './pages/MealsPage';
 import { SubstancesPage } from './pages/SubstancesPage';
 import { AppointmentsPage } from './pages/AppointmentsPage';
+import { CalendarPage } from './pages/CalendarPage';
 import { FamilySettingsPage } from './pages/FamilySettingsPage';
 import { SubjectProvider } from './contexts/SubjectContext';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -21,6 +22,7 @@ function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
+          <Route path="calendario" element={<CalendarPage />} />
           <Route path="analytics" element={<DashboardPage />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="humor" element={<MoodPage />} />

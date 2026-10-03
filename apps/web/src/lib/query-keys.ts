@@ -12,4 +12,9 @@ export const queryKeys = {
   appointmentSpecialties: ['appointments', 'specialties'] as const,
   dashboard: (range: { startDate?: string; endDate?: string }) =>
     ['dashboard', range] as const,
+  tags: ['tags'] as const,
+  events: (filters?: { startDate?: string; endDate?: string; subjectId?: string }) =>
+    ['events', filters ?? {}] as const,
+  calendar: (filters?: { startDate?: string; endDate?: string; subjectId?: string }) =>
+    ['calendar', filters ?? {}] as const,
 };
