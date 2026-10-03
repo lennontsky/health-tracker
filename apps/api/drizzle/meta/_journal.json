@@ -15,6 +15,13 @@
       "when": 1791005967185,
       "tag": "0001_lean_hellfire_club",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1791047493307,
+      "tag": "0002_perfect_terror",
+      "breakpoints": true
     }
   ]
 }
