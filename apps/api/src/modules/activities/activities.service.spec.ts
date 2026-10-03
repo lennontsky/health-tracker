@@ -46,9 +46,9 @@ describe('Activities Service', () => {
 
   it('should delete an activity', async () => {
     vi.mocked(db.delete).mockReturnThis();
-    vi.mocked(db.where).mockReturnThis();
+    vi.mocked((db as any).where).mockReturnThis();
     // For delete, returning is called on the chain
-    vi.mocked(db.returning).mockResolvedValueOnce([{ id: 'act-123' }]);
+    vi.mocked((db as any).returning).mockResolvedValueOnce([{ id: 'act-123' }]);
 
     const result = await deleteActivity('user-123', 'act-123');
     expect(result).toEqual({ id: 'act-123' });
