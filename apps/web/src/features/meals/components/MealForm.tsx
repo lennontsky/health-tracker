@@ -92,7 +92,7 @@ export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
       />
 
       <div>
-        <label htmlFor="meal-description" className="mb-2 block text-sm font-medium text-slate-700">
+        <label htmlFor="meal-description" className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
           Descrição
         </label>
         <textarea
@@ -101,13 +101,13 @@ export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
           onChange={(event) => setDescription(event.target.value)}
           rows={3}
           placeholder="O que você comeu?"
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-500"
           required
         />
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700">
+        <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
           Foto (opcional)
         </label>
 
@@ -121,7 +121,7 @@ export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
             <button
               type="button"
               onClick={clearPhoto}
-              className="absolute -right-2 -top-2 rounded-full bg-white p-1 text-slate-500 shadow hover:text-red-600"
+              className="absolute -right-2 -top-2 rounded-full bg-white p-1 text-slate-500 shadow hover:text-red-600 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-red-400"
               aria-label="Remover foto"
             >
               <X className="h-4 w-4" />
@@ -131,7 +131,7 @@ export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex h-32 w-32 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 text-slate-400 hover:border-indigo-400 hover:text-indigo-500"
+            className="flex h-32 w-32 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 text-slate-400 hover:border-indigo-400 hover:text-indigo-500 dark:border-slate-700 dark:text-slate-500 dark:hover:border-indigo-400 dark:hover:text-indigo-400"
           >
             <ImagePlus className="h-6 w-6" />
             <span className="text-xs">Adicionar foto</span>

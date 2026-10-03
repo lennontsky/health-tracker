@@ -11,7 +11,7 @@ type DateRangePickerProps = {
 
 export function DateRangePicker({ selectedDays, onChange }: DateRangePickerProps) {
   return (
-    <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
+    <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
       {RANGE_OPTIONS.map((option) => (
         <button
           key={option.days}
@@ -19,8 +19,8 @@ export function DateRangePicker({ selectedDays, onChange }: DateRangePickerProps
           onClick={() => onChange(option.days)}
           className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
             selectedDays === option.days
-              ? 'bg-indigo-600 text-white'
-              : 'text-slate-500 hover:bg-slate-100'
+              ? 'bg-indigo-600 text-white dark:bg-indigo-600'
+              : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
           }`}
         >
           {option.label}

@@ -25,7 +25,7 @@ export function MoodScaleSelector({ value, onChange }: MoodScaleSelectorProps) {
             className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left transition-colors ${
               isSelected
                 ? 'border-transparent text-white shadow'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-700'
             }`}
             style={isSelected ? { backgroundColor: entry.color } : undefined}
           >

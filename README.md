@@ -6,7 +6,7 @@ Um PWA para acompanhamento local e privado de humor, medicamentos, sintomas, son
 
 Este projeto é um monorepo usando `pnpm workspaces` contendo:
 - **`apps/api`**: Back-end com [Fastify](https://fastify.dev/), [Better SQLite3](https://github.com/WiseLibs/better-sqlite3) e [Drizzle ORM](https://orm.drizzle.team/).
-- **`apps/web`**: Front-end com [React](https://react.dev/), [Vite](https://vitejs.dev/) + [VitePWA](https://vite-pwa-org.netlify.app/) e Recharts para visualizações.
+- **`apps/web`**: Front-end com [React](https://react.dev/), [Vite](https://vitejs.dev/) + [VitePWA](https://vite-pwa-org.netlify.app/), [Tailwind CSS](https://tailwindcss.com/) com suporte nativo a Modo Claro/Escuro (Night Mode) e [Recharts](https://recharts.org/) para visualizações.
 - **`packages/shared`**: Tipagens e esquemas [Zod](https://zod.dev/) compartilhados entre o front-end e o back-end para manter integridade ponta a ponta.
 
 ## 📦 Como Rodar Localmente

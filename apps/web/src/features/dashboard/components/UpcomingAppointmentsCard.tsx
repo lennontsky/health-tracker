@@ -26,17 +26,17 @@ export function UpcomingAppointmentsCard({ appointments }: UpcomingAppointmentsC
 
       {next && (
         <div>
-          <p className="text-sm font-semibold text-slate-800">
+          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
             {next.specialty} · {next.professionalName}
           </p>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-400 dark:text-slate-500">
             {formatDateTime(next.appointmentAt)} ({formatRelative(next.appointmentAt)})
           </p>
 
           {rest.length > 0 && (
-            <ul className="mt-3 space-y-1 border-t border-slate-100 pt-3">
+            <ul className="mt-3 space-y-1 border-t border-slate-100 pt-3 dark:border-slate-800">
               {rest.map((appointment) => (
-                <li key={appointment.id} className="text-xs text-slate-500">
+                <li key={appointment.id} className="text-xs text-slate-500 dark:text-slate-400">
                   {appointment.specialty} · {appointment.professionalName} ·{' '}
                   {formatDateTime(appointment.appointmentAt)}
                 </li>

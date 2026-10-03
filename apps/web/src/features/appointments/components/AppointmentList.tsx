@@ -68,24 +68,24 @@ function AttachmentItem({
   const expiryInfo = getExpirationInfo(attachment.expiresAt);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-2.5 text-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-2.5 text-xs dark:border-slate-750 dark:border-slate-800 dark:bg-slate-800/80">
       <div className="flex items-center gap-2 min-w-0">
         {isImage ? (
-          <ImageIcon className="h-4 w-4 shrink-0 text-indigo-500" />
+          <ImageIcon className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
         ) : (
-          <FileText className="h-4 w-4 shrink-0 text-indigo-500" />
+          <FileText className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
         )}
         <div className="min-w-0">
-          <p className="font-medium text-slate-800 truncate max-w-[200px] sm:max-w-xs">
+          <p className="font-medium text-slate-800 truncate max-w-[200px] sm:max-w-xs dark:text-slate-100">
             {attachment.fileName}
           </p>
           <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">
               {ATTACHMENT_CATEGORY_LABELS[attachment.category]}
             </span>
             {expiryInfo && (
               <span
-                className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${expiryInfo.className}`}
+                className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${expiryInfo.className} dark:bg-opacity-20`}
               >
                 {expiryInfo.label}
               </span>
@@ -99,7 +99,7 @@ function AttachmentItem({
           href={attachment.filePath}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+          className="rounded p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"
           title="Visualizar documento"
         >
           <ExternalLink className="h-3.5 w-3.5" />
@@ -107,7 +107,7 @@ function AttachmentItem({
         <a
           href={attachment.filePath}
           download={attachment.fileName}
-          className="rounded p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+          className="rounded p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"
           title="Baixar documento"
         >
           <Download className="h-3.5 w-3.5" />
@@ -120,7 +120,7 @@ function AttachmentItem({
               attachmentId: attachment.id,
             })
           }
-          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
           title="Excluir anexo"
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -174,7 +174,7 @@ export function AppointmentList() {
             className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               tab === value
                 ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
           >
             {TAB_LABELS[value]}
@@ -182,10 +182,10 @@ export function AppointmentList() {
         ))}
       </div>
 
-      {isLoading && <p className="text-sm text-slate-500">Carregando...</p>}
-      {isError && <p className="text-sm text-red-600">Erro ao carregar consultas.</p>}
+      {isLoading && <p className="text-sm text-slate-500 dark:text-slate-400">Carregando...</p>}
+      {isError && <p className="text-sm text-red-600 dark:text-red-400">Erro ao carregar consultas.</p>}
       {appointments && appointments.length === 0 && (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           Nenhuma consulta {tab === 'scheduled' ? 'agendada' : 'realizada'} ainda.
         </p>
       )}
@@ -198,15 +198,15 @@ export function AppointmentList() {
                 <div className="min-w-0 space-y-1">
                   {/* Tag de Especialidade */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 border border-indigo-100">
+                    <span className="inline-flex items-center rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 border border-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800">
                       {appointment.specialty}
                     </span>
-                    <span className="text-sm font-medium text-slate-800">
+                    <span className="text-sm font-medium text-slate-800 dark:text-slate-100">
                       {appointment.professionalName}
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-400 dark:text-slate-500">
                     {formatDateTime(appointment.appointmentAt)}
                   </p>
                 </div>
@@ -215,7 +215,7 @@ export function AppointmentList() {
                   <button
                     type="button"
                     onClick={() => openEdit(appointment)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                    className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"
                     aria-label="Editar consulta"
                   >
                     <Pencil className="h-4 w-4" />
@@ -223,7 +223,7 @@ export function AppointmentList() {
                   <button
                     type="button"
                     onClick={() => deleteAppointment.mutate(appointment.id)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                     aria-label="Remover consulta"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -232,28 +232,28 @@ export function AppointmentList() {
               </div>
 
               {appointment.preNotes && (
-                <p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2 border border-slate-100">
-                  <span className="font-semibold text-slate-700">Pré-consulta:</span>{' '}
+                <p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2 border border-slate-100 dark:bg-slate-850 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">Pré-consulta:</span>{' '}
                   {appointment.preNotes}
                 </p>
               )}
               {appointment.postNotes && (
-                <p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2 border border-slate-100">
-                  <span className="font-semibold text-slate-700">Pós-consulta:</span>{' '}
+                <p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-2 border border-slate-100 dark:bg-slate-850 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">Pós-consulta:</span>{' '}
                   {appointment.postNotes}
                 </p>
               )}
               {appointment.returnDate && (
-                <p className="text-xs font-medium text-indigo-600">
+                <p className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
                   Retorno agendado: {formatDateTime(appointment.returnDate)}
                 </p>
               )}
 
               {/* Lista de Documentos Anexados */}
               {appointment.attachments && appointment.attachments.length > 0 && (
-                <div className="mt-1 space-y-1.5 border-t border-slate-100 pt-2.5">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                    <Paperclip className="h-3.5 w-3.5 text-indigo-500" />
+                <div className="mt-1 space-y-1.5 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                    <Paperclip className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
                     <span>Documentos e Receitas ({appointment.attachments.length})</span>
                   </div>
                   <div className="space-y-1.5">

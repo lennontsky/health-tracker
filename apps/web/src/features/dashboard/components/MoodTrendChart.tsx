@@ -19,6 +19,7 @@ import type {
 } from '@health-tracker/shared';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useTheme } from '../../../contexts/ThemeContext';
 
 type MoodTrendChartProps = {
   mood: MoodLog[];
@@ -53,6 +54,16 @@ export function MoodTrendChart({
   symptoms,
   activities = [],
 }: MoodTrendChartProps) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+
+  const gridColor = isDark ? '#334155' : '#e2e8f0';
+  const tickColor = isDark ? '#94a3b8' : '#94a3b8';
+  const refLineColor = isDark ? '#475569' : '#cbd5e1';
+  const tooltipBg = isDark ? '#1e293b' : '#ffffff';
+  const tooltipBorder = isDark ? '#334155' : '#e2e8f0';
+  const tooltipTextColor = isDark ? '#f8fafc' : '#0f172a';
+
   const moodData = mood.map((entry) => ({
     x: new Date(entry.loggedAt).getTime(),
     score: entry.score,
@@ -86,7 +97,7 @@ export function MoodTrendChart({
 
   if (!hasData) {
     return (
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-slate-500 dark:text-slate-400">
         Nenhum dado no período selecionado. Registre humor, medicamentos, sintomas ou atividades para ver o
         gráfico.
       </p>
@@ -97,29 +108,36 @@ export function MoodTrendChart({
     <div className="h-80 w-full">
       <ResponsiveContainer>
         <ComposedChart margin={{ top: 10, right: 16, bottom: 0, left: -16 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+          <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
           <XAxis
             dataKey="x"
             type="number"
             domain={['dataMin', 'dataMax']}
             tickFormatter={formatAxisDate}
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            tick={{ fontSize: 12, fill: tickColor }}
           />
           <YAxis
             yAxisId="mood"
             domain={[-6, 5]}
             ticks={[-5, -3, -1, 0, 1, 3, 5]}
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            tick={{ fontSize: 12, fill: tickColor }}
             width={32}
           />
           <YAxis
             yAxisId="intensity"
             orientation="right"
             domain={[0, 5]}
-            tick={{ fontSize: 12, fill: '#94a3b8' }}
+            tick={{ fontSize: 12, fill: tickColor }}
             width={28}
           />
           <Tooltip
+            contentStyle={{
+              backgroundColor: tooltipBg,
+              borderColor: tooltipBorder,
+              color: tooltipTextColor,
+              borderRadius: '8px',
+            }}
+            labelStyle={{ color: tooltipTextColor }}
             labelFormatter={(value) => formatTooltipDate(Number(value))}
             formatter={(value: number, name: string, item) => {
               if (item.dataKey === 'score') {
@@ -143,7 +161,7 @@ export function MoodTrendChart({
               return [value, name];
             }}
           />
-          <ReferenceLine yAxisId="mood" y={0} stroke="#cbd5e1" strokeDasharray="4 4" />
+          <ReferenceLine yAxisId="mood" y={0} stroke={refLineColor} strokeDasharray="4 4" />
 
           <Line
             yAxisId="mood"
@@ -185,7 +203,7 @@ export function MoodTrendChart({
         </ComposedChart>
       </ResponsiveContainer>
 
-      <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
+      <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500 dark:text-slate-400">
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" /> Humor
         </span>

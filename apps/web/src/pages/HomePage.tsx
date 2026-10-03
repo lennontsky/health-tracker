@@ -102,14 +102,14 @@ export function HomePage() {
             <Card>
               <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
                     <Pill className="h-4 w-4" />
                   </div>
                   <div>
-                    <h2 className="text-base font-semibold text-slate-800">
+                    <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">
                       Medicamentos do Dia
                     </h2>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       {data.pendingMedications.length === 0
                         ? 'Todos os horários foram cumpridos'
                         : `${data.pendingMedications.length} pendente(s) para hoje`}
@@ -118,26 +118,26 @@ export function HomePage() {
                 </div>
                 <Link
                   to="/medicamentos"
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
                 >
                   Gerenciar &rarr;
                 </Link>
               </div>
 
               {data.pendingMedications.length === 0 ? (
-                <div className="flex items-center gap-3 rounded-lg border border-emerald-100 bg-emerald-50/60 p-4 text-emerald-800">
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+                <div className="flex items-center gap-3 rounded-lg border border-emerald-100 bg-emerald-50/60 p-4 text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-300">
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <div>
                     <p className="text-sm font-medium">
                       Parabéns! Todos os medicamentos de hoje foram tomados.
                     </p>
-                    <p className="text-xs text-emerald-600">
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400">
                       Nenhuma tomada pendente para o dia atual.
                     </p>
                   </div>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {data.pendingMedications.map((med) => {
                     const isLogging =
                       createMedicationLog.isPending && justLoggedMedId === med.id;
@@ -147,17 +147,17 @@ export function HomePage() {
                         className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                             <Clock className="h-5 w-5" />
                           </div>
                           <div>
-                            <p className="text-sm font-semibold text-slate-800">
+                            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                               {med.name}
                             </p>
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
                               {med.dosage} · Horário base: {med.scheduledTime}
                               {med.dosesPerDay > 1 && (
-                                <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
+                                <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                                   {med.dosesTaken}/{med.dosesPerDay} doses
                                 </span>
                               )}
@@ -184,32 +184,32 @@ export function HomePage() {
             <Card>
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-800">
+                  <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">
                     Linha do Tempo de Hoje
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Atividades e registros organizados por horário
                   </p>
                 </div>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   {data.timeline.length} evento(s)
                 </span>
               </div>
 
               {data.timeline.length === 0 ? (
                 <div className="py-8 text-center">
-                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                  <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
                     <Clock className="h-6 w-6" />
                   </div>
-                  <p className="text-sm font-medium text-slate-700">
+                  <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
                     Nenhum registro feito hoje ainda.
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     Use os atalhos rápidos acima para registrar seu humor, refeições ou atividades!
                   </p>
                 </div>
               ) : (
-                <div className="relative pl-6 before:absolute before:bottom-3 before:left-[11px] before:top-3 before:w-0.5 before:bg-slate-200">
+                <div className="relative pl-6 before:absolute before:bottom-3 before:left-[11px] before:top-3 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800">
                   <div className="space-y-4">
                     {data.timeline.map((item) => {
                       const iconConfig =
@@ -219,14 +219,14 @@ export function HomePage() {
                       return (
                         <div key={item.id} className="relative flex items-start gap-3">
                           <div
-                            className={`absolute -left-6 mt-0.5 flex h-6 w-6 items-center justify-center rounded-full border bg-white ${iconConfig.color}`}
+                            className={`absolute -left-6 mt-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${iconConfig.color}`}
                           >
                             <Icon className="h-3.5 w-3.5" />
                           </div>
 
-                          <div className="flex-1 rounded-lg border border-slate-100 bg-slate-50/50 p-3 transition hover:bg-slate-50">
+                          <div className="flex-1 rounded-lg border border-slate-100 bg-slate-50/50 p-3 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:bg-slate-800">
                             <div className="flex flex-wrap items-center justify-between gap-1">
-                              <span className="text-sm font-semibold text-slate-800">
+                              <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                                 {item.title}
                               </span>
                               <div className="flex items-center gap-2">
@@ -240,13 +240,13 @@ export function HomePage() {
                                     {item.badge}
                                   </span>
                                 )}
-                                <span className="text-xs font-mono text-slate-400">
+                                <span className="text-xs font-mono text-slate-400 dark:text-slate-500">
                                   {formatTime(item.timestamp)}
                                 </span>
                               </div>
                             </div>
                             {item.description && (
-                              <p className="mt-1 text-xs text-slate-600">
+                              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
                                 {item.description}
                               </p>
                             )}
@@ -264,103 +264,103 @@ export function HomePage() {
           <div className="space-y-6">
             {/* Atalhos Rápidos */}
             <Card>
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Atalhos Rápidos
               </h2>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-1">
                 <button
                   type="button"
                   onClick={() => setActiveModal('mood')}
-                  className="flex items-center gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 text-left transition hover:border-indigo-300 hover:bg-indigo-50"
+                  className="flex items-center gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 text-left transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-indigo-900/40 dark:bg-indigo-950/20 dark:hover:border-indigo-800 dark:hover:bg-indigo-950/40"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white dark:bg-indigo-600">
                     <Smile className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="text-sm font-semibold text-indigo-950">
+                    <span className="text-sm font-semibold text-indigo-950 dark:text-indigo-200">
                       + Humor
                     </span>
-                    <p className="text-[11px] text-indigo-600">Escala clínica</p>
+                    <p className="text-[11px] text-indigo-600 dark:text-indigo-400">Escala clínica</p>
                   </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveModal('symptom')}
-                  className="flex items-center gap-3 rounded-xl border border-rose-100 bg-rose-50/50 p-3 text-left transition hover:border-rose-300 hover:bg-rose-50"
+                  className="flex items-center gap-3 rounded-xl border border-rose-100 bg-rose-50/50 p-3 text-left transition hover:border-rose-300 hover:bg-rose-50 dark:border-rose-900/40 dark:bg-rose-950/20 dark:hover:border-rose-800 dark:hover:bg-rose-950/40"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-600 text-white">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-600 text-white dark:bg-rose-600">
                     <ActivityIcon className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="text-sm font-semibold text-rose-950">
+                    <span className="text-sm font-semibold text-rose-950 dark:text-rose-200">
                       + Sintoma
                     </span>
-                    <p className="text-[11px] text-rose-600">Intensidade 1 a 5</p>
+                    <p className="text-[11px] text-rose-600 dark:text-rose-400">Intensidade 1 a 5</p>
                   </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveModal('meal')}
-                  className="flex items-center gap-3 rounded-xl border border-amber-100 bg-amber-50/50 p-3 text-left transition hover:border-amber-300 hover:bg-amber-50"
+                  className="flex items-center gap-3 rounded-xl border border-amber-100 bg-amber-50/50 p-3 text-left transition hover:border-amber-300 hover:bg-amber-50 dark:border-amber-900/40 dark:bg-amber-950/20 dark:hover:border-amber-800 dark:hover:bg-amber-950/40"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-600 text-white">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-600 text-white dark:bg-amber-600">
                     <UtensilsCrossed className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="text-sm font-semibold text-amber-950">
+                    <span className="text-sm font-semibold text-amber-950 dark:text-amber-200">
                       + Refeição
                     </span>
-                    <p className="text-[11px] text-amber-600">Foto e descrição</p>
+                    <p className="text-[11px] text-amber-600 dark:text-amber-400">Foto e descrição</p>
                   </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveModal('activity')}
-                  className="flex items-center gap-3 rounded-xl border border-purple-100 bg-purple-50/50 p-3 text-left transition hover:border-purple-300 hover:bg-purple-50"
+                  className="flex items-center gap-3 rounded-xl border border-purple-100 bg-purple-50/50 p-3 text-left transition hover:border-purple-300 hover:bg-purple-50 dark:border-purple-900/40 dark:bg-purple-950/20 dark:hover:border-purple-800 dark:hover:bg-purple-950/40"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-purple-600 text-white">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-purple-600 text-white dark:bg-purple-600">
                     <Sparkles className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="text-sm font-semibold text-purple-950">
+                    <span className="text-sm font-semibold text-purple-950 dark:text-purple-200">
                       + Atividade
                     </span>
-                    <p className="text-[11px] text-purple-600">Evento e impacto</p>
+                    <p className="text-[11px] text-purple-600 dark:text-purple-400">Evento e impacto</p>
                   </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveModal('sleep')}
-                  className="flex items-center gap-3 rounded-xl border border-sky-100 bg-sky-50/50 p-3 text-left transition hover:border-sky-300 hover:bg-sky-50"
+                  className="flex items-center gap-3 rounded-xl border border-sky-100 bg-sky-50/50 p-3 text-left transition hover:border-sky-300 hover:bg-sky-50 dark:border-sky-900/40 dark:bg-sky-950/20 dark:hover:border-sky-800 dark:hover:bg-sky-950/40"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-600 text-white">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-600 text-white dark:bg-sky-600">
                     <Moon className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="text-sm font-semibold text-sky-950">
+                    <span className="text-sm font-semibold text-sky-950 dark:text-sky-200">
                       + Sono
                     </span>
-                    <p className="text-[11px] text-sky-600">Início e qualidade</p>
+                    <p className="text-[11px] text-sky-600 dark:text-sky-400">Início e qualidade</p>
                   </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setActiveModal('substance')}
-                  className="flex items-center gap-3 rounded-xl border border-violet-100 bg-violet-50/50 p-3 text-left transition hover:border-violet-300 hover:bg-violet-50"
+                  className="flex items-center gap-3 rounded-xl border border-violet-100 bg-violet-50/50 p-3 text-left transition hover:border-violet-300 hover:bg-violet-50 dark:border-violet-900/40 dark:bg-violet-950/20 dark:hover:border-violet-800 dark:hover:bg-violet-950/40"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-white">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-white dark:bg-violet-600">
                     <Cigarette className="h-5 w-5" />
                   </div>
                   <div>
-                    <span className="text-sm font-semibold text-violet-950">
+                    <span className="text-sm font-semibold text-violet-950 dark:text-violet-200">
                       + Substância
                     </span>
-                    <p className="text-[11px] text-violet-600">Café, álcool, etc</p>
+                    <p className="text-[11px] text-violet-600 dark:text-violet-400">Café, álcool, etc</p>
                   </div>
                 </button>
               </div>
@@ -369,38 +369,38 @@ export function HomePage() {
             {/* Destaque de Próxima Consulta */}
             <Card>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Próxima Consulta
                 </h2>
                 <Link
                   to="/consultas"
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
                 >
                   Ver todas &rarr;
                 </Link>
               </div>
 
               {data.upcomingAppointment ? (
-                <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4">
-                  <div className="flex items-center gap-2 text-indigo-700">
+                <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 dark:border-indigo-900/40 dark:bg-indigo-950/20">
+                  <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300">
                     <Calendar className="h-4 w-4" />
                     <span className="text-xs font-semibold">
                       {formatRelative(data.upcomingAppointment.appointmentAt)}
                     </span>
                   </div>
-                  <h3 className="mt-2 text-base font-bold text-slate-800">
+                  <h3 className="mt-2 text-base font-bold text-slate-800 dark:text-slate-100">
                     {data.upcomingAppointment.specialty}
                   </h3>
-                  <p className="text-sm text-slate-600">
+                  <p className="text-sm text-slate-600 dark:text-slate-300">
                     Dr(a). {data.upcomingAppointment.professionalName}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     {formatDateTime(data.upcomingAppointment.appointmentAt)}
                   </p>
 
                   {data.upcomingAppointment.preNotes && (
-                    <div className="mt-3 rounded-lg bg-white p-2.5 text-xs text-slate-600 border border-indigo-50">
-                      <p className="font-semibold text-slate-700 mb-0.5">
+                    <div className="mt-3 rounded-lg border border-indigo-50 bg-white p-2.5 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+                      <p className="mb-0.5 font-semibold text-slate-700 dark:text-slate-200">
                         Anotações pré-consulta:
                       </p>
                       <p className="line-clamp-2">
@@ -410,12 +410,12 @@ export function HomePage() {
                   )}
                 </div>
               ) : (
-                <div className="py-5 text-center text-slate-400">
+                <div className="py-5 text-center text-slate-400 dark:text-slate-500">
                   <Calendar className="mx-auto mb-2 h-6 w-6 opacity-40" />
                   <p className="text-xs">Nenhuma consulta agendada.</p>
                   <Link
                     to="/consultas"
-                    className="mt-2 inline-block text-xs font-medium text-indigo-600 hover:underline"
+                    className="mt-2 inline-block text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
                   >
                     Agendar consulta
                   </Link>

@@ -19,7 +19,7 @@ export function SymptomsPage() {
         <SymptomLogForm />
 
         <div>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             Histórico de ocorrências
           </h2>
           <SymptomLogHistory />

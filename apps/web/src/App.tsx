@@ -11,10 +11,13 @@ import { SubstancesPage } from './pages/SubstancesPage';
 import { AppointmentsPage } from './pages/AppointmentsPage';
 import { FamilySettingsPage } from './pages/FamilySettingsPage';
 import { SubjectProvider } from './contexts/SubjectContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 
 function App() {
   return (
-    <SubjectProvider><BrowserRouter>
+    <ThemeProvider>
+      <SubjectProvider>
+        <BrowserRouter>
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
@@ -31,6 +34,7 @@ function App() {
         </Route>
       </Routes>
     </BrowserRouter></SubjectProvider>
+    </ThemeProvider>
   );
 }
 

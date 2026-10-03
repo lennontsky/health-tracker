@@ -254,7 +254,7 @@ export function AppointmentFormModal({
 
           {/* Sugestões rápidas em chips/tags */}
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span className="text-xs text-slate-400">Sugestões:</span>
+            <span className="text-xs text-slate-400 dark:text-slate-500">Sugestões:</span>
             {availableSpecialties.slice(0, 6).map((spec) => (
               <button
                 key={spec}
@@ -262,8 +262,8 @@ export function AppointmentFormModal({
                 onClick={() => setSpecialty(spec)}
                 className={`rounded-md px-2 py-0.5 text-xs transition-colors ${
                   specialty.toLowerCase() === spec.toLowerCase()
-                    ? 'bg-indigo-600 text-white font-medium'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-indigo-600 text-white font-medium dark:bg-indigo-600'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                 }`}
               >
                 {spec}
@@ -308,7 +308,7 @@ export function AppointmentFormModal({
             onChange={(event) => setPreNotes(event.target.value)}
             rows={3}
             placeholder="ex: Levar exames de sangue, relatar insônia..."
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-500"
           />
         </CollapsibleSection>
 
@@ -319,7 +319,7 @@ export function AppointmentFormModal({
             onChange={(event) => setPostNotes(event.target.value)}
             rows={3}
             placeholder="ex: Ajuste de dose, orientações do médico..."
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-500"
           />
           <Field
             id="appointment-return-date"
@@ -329,7 +329,7 @@ export function AppointmentFormModal({
             onChange={(event) => setReturnDate(event.target.value)}
           />
           {returnDate && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Uma nova consulta será criada automaticamente como "Agendada" para
               essa data, com a mesma especialidade e profissional.
             </p>
@@ -355,27 +355,27 @@ export function AppointmentFormModal({
             {/* Anexos existentes já salvos (se estiver editando) */}
             {appointment?.attachments && appointment.attachments.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                   Documentos já anexados
                 </p>
                 <div className="space-y-1.5">
                   {appointment.attachments.map((att) => (
                     <div
                       key={att.id}
-                      className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs"
+                      className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs dark:border-slate-800 dark:bg-slate-800/60"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <FileText className="h-4 w-4 shrink-0 text-indigo-500" />
+                        <FileText className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
                         <div className="min-w-0 truncate">
                           <a
                             href={att.filePath}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-medium text-slate-700 hover:text-indigo-600 hover:underline truncate block"
+                            className="font-medium text-slate-700 hover:text-indigo-600 hover:underline truncate block dark:text-slate-200 dark:hover:text-indigo-400"
                           >
                             {att.fileName}
                           </a>
-                          <span className="text-slate-400">
+                          <span className="text-slate-400 dark:text-slate-500">
                             {ATTACHMENT_CATEGORY_LABELS[att.category]} ·{' '}
                             {formatBytes(att.fileSize)}
                             {att.expiresAt &&
@@ -391,7 +391,7 @@ export function AppointmentFormModal({
                             attachmentId: att.id,
                           })
                         }
-                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                         title="Remover anexo"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -405,29 +405,29 @@ export function AppointmentFormModal({
             {/* Lista de novos arquivos a serem anexados */}
             {draftAttachments.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                   Novos arquivos para envio ({draftAttachments.length})
                 </p>
                 <div className="space-y-2.5">
                   {draftAttachments.map((draft) => (
                     <div
                       key={draft.id}
-                      className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3 space-y-2.5 text-xs"
+                      className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3 space-y-2.5 text-xs dark:border-indigo-900/40 dark:bg-indigo-950/20"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <Paperclip className="h-4 w-4 shrink-0 text-indigo-500" />
-                          <span className="font-medium text-slate-700 truncate">
+                          <Paperclip className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" />
+                          <span className="font-medium text-slate-700 truncate dark:text-slate-200">
                             {draft.file.name}
                           </span>
-                          <span className="text-slate-400 shrink-0">
+                          <span className="text-slate-400 shrink-0 dark:text-slate-500">
                             ({formatBytes(draft.file.size)})
                           </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => removeDraft(draft.id)}
-                          className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-500"
+                          className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                           title="Remover arquivo"
                         >
                           <X className="h-3.5 w-3.5" />
@@ -436,7 +436,7 @@ export function AppointmentFormModal({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                          <label className="block text-[11px] font-medium text-slate-500 mb-1 dark:text-slate-400">
                             Tipo de documento
                           </label>
                           <select
@@ -446,7 +446,7 @@ export function AppointmentFormModal({
                                 category: e.target.value as AttachmentCategory,
                               })
                             }
-                            className="w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-400"
+                            className="w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-indigo-500"
                           >
                             {Object.entries(ATTACHMENT_CATEGORY_LABELS).map(
                               ([catValue, catLabel]) => (
@@ -459,7 +459,7 @@ export function AppointmentFormModal({
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                          <label className="block text-[11px] font-medium text-slate-500 mb-1 dark:text-slate-400">
                             Validade (opcional)
                           </label>
                           <input
@@ -471,7 +471,7 @@ export function AppointmentFormModal({
                                 has30DaysExpiry: false,
                               })
                             }
-                            className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-indigo-400"
+                            className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-indigo-500"
                           />
                         </div>
                       </div>
@@ -484,9 +484,9 @@ export function AppointmentFormModal({
                           onChange={(e) =>
                             toggle30DaysExpiry(draft.id, e.target.checked)
                           }
-                          className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                          className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800"
                         />
-                        <span className="text-slate-600 font-medium">
+                        <span className="text-slate-600 font-medium dark:text-slate-300">
                           Esse documento tem validade de 30 dias
                         </span>
                       </label>
@@ -498,12 +498,12 @@ export function AppointmentFormModal({
 
             {/* Input para selecionar arquivos */}
             <div>
-              <label className="flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-200 p-4 text-center cursor-pointer hover:border-indigo-400 hover:bg-slate-50 transition-colors">
-                <Upload className="h-5 w-5 text-slate-400" />
-                <span className="text-xs font-medium text-slate-600">
+              <label className="flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-200 p-4 text-center cursor-pointer hover:border-indigo-400 hover:bg-slate-50 transition-colors dark:border-slate-700 dark:hover:border-indigo-500 dark:hover:bg-slate-800/50">
+                <Upload className="h-5 w-5 text-slate-400 dark:text-slate-500" />
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
                   Clique ou arraste para anexar receitas ou exames
                 </span>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-400 dark:text-slate-500">
                   PDF, JPG, PNG, WEBP (até 25MB cada)
                 </span>
                 <input

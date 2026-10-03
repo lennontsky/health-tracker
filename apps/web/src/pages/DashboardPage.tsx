@@ -51,7 +51,7 @@ export function DashboardPage() {
           <UpcomingAppointmentsCard appointments={data.upcomingAppointments} />
 
           <Card>
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Humor, medicamentos, sintomas e atividades ao longo do tempo
             </h2>
             <MoodTrendChart
@@ -63,7 +63,7 @@ export function DashboardPage() {
           </Card>
 
           <Card>
-            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
               Duração e qualidade do sono
             </h2>
             <SleepDurationChart sleep={data.sleep} />
