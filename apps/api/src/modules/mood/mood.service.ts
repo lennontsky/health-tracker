@@ -3,11 +3,10 @@ import { db } from '../../db/client.js';
 import { moodLogs } from '../../db/schema.js';
 
 export async function listMoodLogs(userId: string) {
-  return db
-    .select()
-    .from(moodLogs)
-    .where(eq(moodLogs.userId, userId))
-    .orderBy(desc(moodLogs.loggedAt));
+  return db.query.moodLogs.findMany({
+    where: eq(moodLogs.userId, userId),
+    orderBy: desc(moodLogs.loggedAt)
+  });
 }
 
 export async function createMoodLog(userId: string, data: any) {

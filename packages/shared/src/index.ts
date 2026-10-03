@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
+export * from './schemas/family.schema.js';
+
 // Schema de Humor (-5 a +5)
 export const moodLogSchema = z.object({
+  subjectId: z.string().uuid().optional(),
   score: z.number().min(-5).max(5),
   label: z.string().optional(),
   tags: z.array(z.string()).default([]),
@@ -13,6 +16,7 @@ export type MoodLogInput = z.infer<typeof moodLogSchema>;
 
 // Schema de Medicação
 export const medicationSchema = z.object({
+  subjectId: z.string().uuid().optional(),
   name: z.string().min(1),
   dosage: z.string().min(1),
   scheduledTime: z.string(),
@@ -22,6 +26,7 @@ export const medicationSchema = z.object({
 export type MedicationInput = z.infer<typeof medicationSchema>;
 
 export const medicationLogSchema = z.object({
+  subjectId: z.string().uuid().optional(),
   medicationId: z.string().uuid(),
   takenAt: z.string().datetime().optional(),
   notes: z.string().optional(),
@@ -30,6 +35,7 @@ export const medicationLogSchema = z.object({
 export type MedicationLogInput = z.infer<typeof medicationLogSchema>;
 
 export const symptomSchema = z.object({
+  subjectId: z.string().uuid().optional(),
   name: z.string().min(1),
 });
 
@@ -37,6 +43,7 @@ export type SymptomInput = z.infer<typeof symptomSchema>;
 
 // Schema de Sintomas
 export const symptomLogSchema = z.object({
+  subjectId: z.string().uuid().optional(),
   symptomName: z.string().min(1),
   intensity: z.number().min(1).max(5),
   notes: z.string().optional(),
@@ -70,6 +77,7 @@ export const mealCategorySchema = z.enum([
 ]);
 
 export const mealSchema = z.object({
+  subjectId: z.string().uuid().optional(),
   category: mealCategorySchema,
   description: z.string().min(1),
   eatenAt: z.string().datetime().optional(),
@@ -93,6 +101,7 @@ export const activityImpactSchema = z.enum([
 ]);
 
 export const activityLogSchema = z.object({
+  subjectId: z.string().uuid().optional(),
   title: z.string().min(1),
   category: activityCategorySchema,
   impact: activityImpactSchema,
@@ -107,6 +116,7 @@ export type ActivityInput = z.infer<typeof activityLogSchema>;
 
 // Schema de Substâncias
 export const substanceLogSchema = z.object({
+  subjectId: z.string().uuid().optional(),
   name: z.string().min(1),
   amount: z.number().min(0.01),
   unit: z.string().min(1),
@@ -172,6 +182,7 @@ export const COMMON_SPECIALTIES = [
 ] as const;
 
 export const appointmentSchema = z.object({
+  subjectId: z.string().uuid().optional(),
   specialty: z.string().min(1),
   professionalName: z.string().min(1),
   appointmentAt: z.string().datetime(),
@@ -192,6 +203,7 @@ export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
 export type MoodLog = {
   id: string;
   userId: string;
+  subjectId?: string;
   score: number;
   label: string | null;
   tags: string[];
@@ -202,6 +214,7 @@ export type MoodLog = {
 export type Medication = {
   id: string;
   userId: string;
+  subjectId?: string;
   name: string;
   dosage: string;
   scheduledTime: string;
@@ -212,6 +225,7 @@ export type Medication = {
 export type MedicationLog = {
   id: string;
   userId: string;
+  subjectId?: string;
   medicationId: string;
   takenAt: string;
   notes: string | null;
@@ -220,6 +234,7 @@ export type MedicationLog = {
 export type MedicationLogWithMedication = {
   id: string;
   userId: string;
+  subjectId?: string;
   medicationId: string;
   medicationName: string;
   dosage: string;
@@ -230,6 +245,7 @@ export type MedicationLogWithMedication = {
 export type Symptom = {
   id: string;
   userId: string;
+  subjectId?: string;
   name: string;
   createdAt: string;
 };
@@ -237,6 +253,7 @@ export type Symptom = {
 export type SymptomLogWithSymptom = {
   id: string;
   userId: string;
+  subjectId?: string;
   symptomId: string;
   symptomName: string;
   intensity: number;
@@ -248,6 +265,7 @@ export type SymptomLogWithSymptom = {
 export type SleepLog = {
   id: string;
   userId: string;
+  subjectId?: string;
   startTime: string;
   endTime: string;
   quality: number;
@@ -259,6 +277,7 @@ export type MealCategory = z.infer<typeof mealCategorySchema>;
 export type Meal = {
   id: string;
   userId: string;
+  subjectId?: string;
   category: MealCategory;
   description: string;
   photoPath: string | null;
@@ -268,6 +287,7 @@ export type Meal = {
 export type Activity = {
   id: string;
   userId: string;
+  subjectId?: string;
   title: string;
   category: ActivityCategory;
   impact: ActivityImpact;
@@ -332,6 +352,7 @@ export type AppointmentAttachment = {
 export type Appointment = {
   id: string;
   userId: string;
+  subjectId?: string;
   specialty: string;
   professionalName: string;
   appointmentAt: string;

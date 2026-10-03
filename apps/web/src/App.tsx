@@ -9,10 +9,11 @@ import { SleepPage } from './pages/SleepPage';
 import { MealsPage } from './pages/MealsPage';
 import { SubstancesPage } from './pages/SubstancesPage';
 import { AppointmentsPage } from './pages/AppointmentsPage';
+import { SubjectProvider } from './contexts/SubjectContext';
 
 function App() {
   return (
-    <BrowserRouter>
+    <SubjectProvider><BrowserRouter>
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
@@ -27,7 +28,7 @@ function App() {
           <Route path="consultas" element={<AppointmentsPage />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+    </BrowserRouter></SubjectProvider>
   );
 }
 

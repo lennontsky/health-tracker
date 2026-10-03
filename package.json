@@ -8,6 +8,10 @@
     "dev:api": "pnpm --filter @health-tracker/api dev",
     "dev:web": "pnpm --filter @health-tracker/web dev",
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "db:generate": "pnpm --filter @health-tracker/api db:generate",
+    "db:migrate": "pnpm --filter @health-tracker/api db:migrate",
+    "db:seed": "pnpm --filter @health-tracker/api db:seed",
+    "db:studio": "pnpm --filter @health-tracker/api db:studio",
     "build": "pnpm --recursive build",
     "preview": "pnpm --parallel --filter \"@health-tracker/api\" dev --filter \"@health-tracker/web\" preview",
     "start": "pnpm build && pnpm preview"
