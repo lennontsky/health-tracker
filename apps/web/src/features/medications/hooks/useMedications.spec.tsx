@@ -28,7 +28,7 @@ describe('useMedications hooks', () => {
 
   it('should list medications', async () => {
     const mockMeds = [{ id: '1', name: 'Aspirin' }];
-    vi.mocked(medicationsApi.list).mockResolvedValueOnce(mockMeds);
+    vi.mocked(medicationsApi.list).mockResolvedValueOnce(mockMeds as any);
 
     const { result } = renderHook(() => useMedications(), { wrapper });
 
@@ -40,7 +40,7 @@ describe('useMedications hooks', () => {
   it('should create medication log and invalidate queries', async () => {
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
     const mockLog = { id: '2', medicationId: '1' };
-    vi.mocked(medicationsApi.createLog).mockResolvedValueOnce(mockLog);
+    vi.mocked(medicationsApi.createLog).mockResolvedValueOnce(mockLog as any);
 
     const { result } = renderHook(() => useCreateMedicationLog(), { wrapper });
 

@@ -28,7 +28,7 @@ describe('useMood hooks', () => {
 
   it('should list mood logs', async () => {
     const mockLogs = [{ id: '1', score: 3 }];
-    vi.mocked(moodApi.list).mockResolvedValueOnce(mockLogs);
+    vi.mocked(moodApi.list).mockResolvedValueOnce(mockLogs as any);
 
     const { result } = renderHook(() => useMoodLogs(), { wrapper });
 
@@ -40,11 +40,11 @@ describe('useMood hooks', () => {
   it('should create mood log and invalidate queries', async () => {
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
     const mockLog = { id: '2', score: 5, loggedAt: new Date().toISOString() };
-    vi.mocked(moodApi.create).mockResolvedValueOnce(mockLog);
+    vi.mocked(moodApi.create).mockResolvedValueOnce(mockLog as any);
 
     const { result } = renderHook(() => useCreateMoodLog(), { wrapper });
 
-    result.current.mutate({ score: 5, loggedAt: new Date().toISOString() });
+    result.current.mutate({ score: 5, tags: [], loggedAt: new Date().toISOString() });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(moodApi.create).toHaveBeenCalled();
