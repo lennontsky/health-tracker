@@ -2,11 +2,15 @@ import { and, desc, eq } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { sleepLogs } from '../../db/schema.js';
 
-export async function listSleepLogs(userId: string) {
+export async function listSleepLogs(userId: string, subjectId?: string) {
+  const conditions = [eq(sleepLogs.userId, userId)];
+  if (subjectId) {
+    conditions.push(eq(sleepLogs.subjectId, subjectId));
+  }
   return db
     .select()
     .from(sleepLogs)
-    .where(eq(sleepLogs.userId, userId))
+    .where(and(...conditions))
     .orderBy(desc(sleepLogs.startTime));
 }
 

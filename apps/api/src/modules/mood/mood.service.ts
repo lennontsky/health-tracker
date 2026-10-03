@@ -2,9 +2,13 @@ import { and, desc, eq } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { moodLogs } from '../../db/schema.js';
 
-export async function listMoodLogs(userId: string) {
+export async function listMoodLogs(userId: string, subjectId?: string) {
+  const conditions = [eq(moodLogs.userId, userId)];
+  if (subjectId) {
+    conditions.push(eq(moodLogs.subjectId, subjectId));
+  }
   return db.query.moodLogs.findMany({
-    where: eq(moodLogs.userId, userId),
+    where: and(...conditions),
     orderBy: desc(moodLogs.loggedAt)
   });
 }

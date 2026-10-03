@@ -3,11 +3,15 @@ import { and, desc, eq } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { substanceLogs } from '../../db/schema.js';
 
-export async function listSubstanceLogs(userId: string) {
+export async function listSubstanceLogs(userId: string, subjectId?: string) {
+  const conditions = [eq(substanceLogs.userId, userId)];
+  if (subjectId) {
+    conditions.push(eq(substanceLogs.subjectId, subjectId));
+  }
   const logs = await db
     .select()
     .from(substanceLogs)
-    .where(eq(substanceLogs.userId, userId))
+    .where(and(...conditions))
     .orderBy(desc(substanceLogs.loggedAt));
   return logs;
 }

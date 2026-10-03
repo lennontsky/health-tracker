@@ -2,11 +2,15 @@ import { and, desc, eq } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { medicationLogs, symptomLogs, symptoms } from '../../db/schema.js';
 
-export async function listSymptoms(userId: string) {
+export async function listSymptoms(userId: string, subjectId?: string) {
+  const conditions = [eq(symptoms.userId, userId)];
+  if (subjectId) {
+    conditions.push(eq(symptoms.subjectId, subjectId));
+  }
   return db
     .select()
     .from(symptoms)
-    .where(eq(symptoms.userId, userId))
+    .where(and(...conditions))
     .orderBy(desc(symptoms.createdAt));
 }
 
@@ -49,7 +53,11 @@ export async function deleteSymptom(userId: string, id: string) {
   return deleted;
 }
 
-export async function listSymptomLogs(userId: string) {
+export async function listSymptomLogs(userId: string, subjectId?: string) {
+  const conditions = [eq(symptomLogs.userId, userId)];
+  if (subjectId) {
+    conditions.push(eq(symptomLogs.subjectId, subjectId));
+  }
   return db
     .select({
       id: symptomLogs.id,
@@ -69,7 +77,7 @@ export async function listSymptomLogs(userId: string) {
         eq(symptomLogs.userId, symptoms.userId),
       ),
     )
-    .where(eq(symptomLogs.userId, userId))
+    .where(and(...conditions))
     .orderBy(desc(symptomLogs.loggedAt));
 }
 

@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0.84% </span>
+                <span class="strong">0.79% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>1/118</span>
+                <span class='fraction'>1/126</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0.84% </span>
+                <span class="strong">0.79% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>1/118</span>
+                <span class='fraction'>1/126</span>
             </div>
         
             
@@ -193,28 +193,18 @@
 <a name='L128'></a><a href='#L128'>128</a>
 <a name='L129'></a><a href='#L129'>129</a>
 <a name='L130'></a><a href='#L130'>130</a>
-<a name='L131'></a><a href='#L131'>131</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -243,7 +233,33 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -327,11 +343,15 @@
 import { db } from '../../db/client.js';
 import { medicationLogs, symptomLogs, symptoms } from '../../db/schema.js';
 &nbsp;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function listSymptoms(userId: string) {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function listSymptoms(userId: string, subjectId?: string) {</span></span>
+<span class="cstat-no" title="statement not covered" >  const conditions = [eq(symptoms.userId, userId)];</span>
+<span class="cstat-no" title="statement not covered" >  if (subjectId) {</span>
+<span class="cstat-no" title="statement not covered" >    conditions.push(eq(symptoms.subjectId, subjectId));</span>
+<span class="cstat-no" title="statement not covered" >  }</span>
 <span class="cstat-no" title="statement not covered" >  return db</span>
 <span class="cstat-no" title="statement not covered" >    .select()</span>
 <span class="cstat-no" title="statement not covered" >    .from(symptoms)</span>
-<span class="cstat-no" title="statement not covered" >    .where(eq(symptoms.userId, userId))</span>
+<span class="cstat-no" title="statement not covered" >    .where(and(...conditions))</span>
 <span class="cstat-no" title="statement not covered" >    .orderBy(desc(symptoms.createdAt));</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
@@ -374,7 +394,11 @@ import { medicationLogs, symptomLogs, symptoms } from '../../db/schema.js';
 <span class="cstat-no" title="statement not covered" >  return deleted;</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function listSymptomLogs(userId: string) {</span></span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function listSymptomLogs(userId: string, subjectId?: string) {</span></span>
+<span class="cstat-no" title="statement not covered" >  const conditions = [eq(symptomLogs.userId, userId)];</span>
+<span class="cstat-no" title="statement not covered" >  if (subjectId) {</span>
+<span class="cstat-no" title="statement not covered" >    conditions.push(eq(symptomLogs.subjectId, subjectId));</span>
+<span class="cstat-no" title="statement not covered" >  }</span>
 <span class="cstat-no" title="statement not covered" >  return db</span>
 <span class="cstat-no" title="statement not covered" >    .select({</span>
 <span class="cstat-no" title="statement not covered" >      id: symptomLogs.id,</span>
@@ -394,7 +418,7 @@ import { medicationLogs, symptomLogs, symptoms } from '../../db/schema.js';
 <span class="cstat-no" title="statement not covered" >        eq(symptomLogs.userId, symptoms.userId),</span>
 <span class="cstat-no" title="statement not covered" >      ),</span>
 <span class="cstat-no" title="statement not covered" >    )</span>
-<span class="cstat-no" title="statement not covered" >    .where(eq(symptomLogs.userId, userId))</span>
+<span class="cstat-no" title="statement not covered" >    .where(and(...conditions))</span>
 <span class="cstat-no" title="statement not covered" >    .orderBy(desc(symptomLogs.loggedAt));</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
@@ -460,7 +484,7 @@ import { medicationLogs, symptomLogs, symptoms } from '../../db/schema.js';
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-03T05:45:42.990Z
+                at 2026-10-03T17:46:25.401Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>

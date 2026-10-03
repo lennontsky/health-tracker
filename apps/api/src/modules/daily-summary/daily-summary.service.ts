@@ -46,8 +46,10 @@ function resolveDayBounds(dateStr?: string, tzOffset = 0) {
   return { startISO, endISO, date: formattedDate };
 }
 
-export async function getDailySummary(userId: string, date?: string, tzOffset = 0): Promise<DailySummaryResponse> {
+export async function getDailySummary(userId: string, date?: string, tzOffset = 0, subjectId?: string): Promise<DailySummaryResponse> {
   const { startISO, endISO, date: resolvedDate } = resolveDayBounds(date, tzOffset);
+
+  const subCond = (col: any) => (subjectId ? eq(col, subjectId) : undefined);
 
   const [
     userMedications,
@@ -63,7 +65,7 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
     db
       .select()
       .from(medications)
-      .where(eq(medications.userId, userId))
+      .where(and(eq(medications.userId, userId), subCond(medications.subjectId)))
       .orderBy(asc(medications.scheduledTime)),
 
     db
@@ -87,6 +89,7 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
         and(
           eq(medicationLogs.userId, userId),
           between(medicationLogs.takenAt, startISO, endISO),
+          subCond(medicationLogs.subjectId),
         ),
       )
       .orderBy(desc(medicationLogs.takenAt)),
@@ -98,6 +101,7 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
         and(
           eq(moodLogs.userId, userId),
           between(moodLogs.loggedAt, startISO, endISO),
+          subCond(moodLogs.subjectId),
         ),
       )
       .orderBy(desc(moodLogs.loggedAt)),
@@ -122,6 +126,7 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
         and(
           eq(symptomLogs.userId, userId),
           between(symptomLogs.loggedAt, startISO, endISO),
+          subCond(symptomLogs.subjectId),
         ),
       )
       .orderBy(desc(symptomLogs.loggedAt)),
@@ -136,6 +141,7 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
             between(sleepLogs.startTime, startISO, endISO),
             between(sleepLogs.endTime, startISO, endISO),
           ),
+          subCond(sleepLogs.subjectId),
         ),
       )
       .orderBy(desc(sleepLogs.endTime)),
@@ -147,6 +153,7 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
         and(
           eq(meals.userId, userId),
           between(meals.eatenAt, startISO, endISO),
+          subCond(meals.subjectId),
         ),
       )
       .orderBy(desc(meals.eatenAt)),
@@ -158,6 +165,7 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
         and(
           eq(activities.userId, userId),
           between(activities.loggedAt, startISO, endISO),
+          subCond(activities.subjectId),
         ),
       )
       .orderBy(desc(activities.loggedAt)),
@@ -169,6 +177,7 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
         and(
           eq(substanceLogs.userId, userId),
           between(substanceLogs.loggedAt, startISO, endISO),
+          subCond(substanceLogs.subjectId),
         ),
       )
       .orderBy(desc(substanceLogs.loggedAt)),
@@ -182,6 +191,7 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
           eq(appointments.userId, userId),
           eq(appointments.status, 'scheduled'),
           gte(appointments.appointmentAt, new Date().toISOString()),
+          subCond(appointments.subjectId),
         ),
       )
       .orderBy(asc(appointments.appointmentAt))

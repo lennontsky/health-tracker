@@ -6,6 +6,7 @@ import { getDashboardData } from './dashboard.service.js';
 const dashboardQuerySchema = z.object({
   startDate: z.string().datetime().optional(),
   endDate: z.string().datetime().optional(),
+  subjectId: z.string().optional(),
 });
 
 const DEFAULT_RANGE_DAYS = 30;
@@ -44,8 +45,9 @@ export const dashboardRoutes: FastifyPluginAsync = async (app) => {
 
       const { startISO, endISO } = resolveRange(parsedQuery.data);
       const userId = request.userId;
+      const { subjectId } = parsedQuery.data;
 
-      const data = await getDashboardData(userId, startISO, endISO);
+      const data = await getDashboardData(userId, startISO, endISO, subjectId);
 
       return {
         range: { startDate: startISO, endDate: endISO },

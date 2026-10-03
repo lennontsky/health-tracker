@@ -66,10 +66,13 @@ export async function listSpecialties(userId: string) {
   return allSpecialties;
 }
 
-export async function listAppointments(userId: string, status?: string) {
+export async function listAppointments(userId: string, status?: string, subjectId?: string) {
   const conditions = [eq(appointments.userId, userId)];
   if (status) {
     conditions.push(eq(appointments.status, status as any));
+  }
+  if (subjectId) {
+    conditions.push(eq(appointments.subjectId, subjectId));
   }
 
   const appointmentList = await db

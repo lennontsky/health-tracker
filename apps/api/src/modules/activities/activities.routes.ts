@@ -8,17 +8,23 @@ const idParamsSchema = z.object({
   id: z.string().uuid(),
 });
 
+const listQuerySchema = z.object({
+  subjectId: z.string().optional(),
+});
+
 export const activityRoutes: FastifyPluginAsync = async (app) => {
-  app.get(
+  app.get<{ Querystring: { subjectId?: string } }>(
     '/api/activities',
     {
       schema: {
         tags: ['activities'],
         summary: 'Listar atividades registradas',
+        querystring: toJsonSchema(listQuerySchema),
       },
     },
     async (request) => {
-      return listActivities(request.userId);
+      const { subjectId } = request.query;
+      return listActivities(request.userId, subjectId);
     },
   );
 

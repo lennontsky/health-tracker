@@ -13,7 +13,9 @@ import {
   substanceLogs,
 } from '../../db/schema.js';
 
-export async function getDashboardData(userId: string, startISO: string, endISO: string) {
+export async function getDashboardData(userId: string, startISO: string, endISO: string, subjectId?: string) {
+  const subCond = (col: any) => (subjectId ? eq(col, subjectId) : undefined);
+
   const [
     moodEntries,
     medicationEntries,
@@ -31,6 +33,7 @@ export async function getDashboardData(userId: string, startISO: string, endISO:
         and(
           eq(moodLogs.userId, userId),
           between(moodLogs.loggedAt, startISO, endISO),
+          subCond(moodLogs.subjectId),
         ),
       )
       .orderBy(asc(moodLogs.loggedAt)),
@@ -57,6 +60,7 @@ export async function getDashboardData(userId: string, startISO: string, endISO:
         and(
           eq(medicationLogs.userId, userId),
           between(medicationLogs.takenAt, startISO, endISO),
+          subCond(medicationLogs.subjectId),
         ),
       )
       .orderBy(asc(medicationLogs.takenAt)),
@@ -84,6 +88,7 @@ export async function getDashboardData(userId: string, startISO: string, endISO:
         and(
           eq(symptomLogs.userId, userId),
           between(symptomLogs.loggedAt, startISO, endISO),
+          subCond(symptomLogs.subjectId),
         ),
       )
       .orderBy(asc(symptomLogs.loggedAt)),
@@ -95,6 +100,7 @@ export async function getDashboardData(userId: string, startISO: string, endISO:
         and(
           eq(sleepLogs.userId, userId),
           between(sleepLogs.startTime, startISO, endISO),
+          subCond(sleepLogs.subjectId),
         ),
       )
       .orderBy(asc(sleepLogs.startTime)),
@@ -106,6 +112,7 @@ export async function getDashboardData(userId: string, startISO: string, endISO:
         and(
           eq(meals.userId, userId),
           between(meals.eatenAt, startISO, endISO),
+          subCond(meals.subjectId),
         ),
       )
       .orderBy(asc(meals.eatenAt)),
@@ -117,6 +124,7 @@ export async function getDashboardData(userId: string, startISO: string, endISO:
         and(
           eq(activities.userId, userId),
           between(activities.loggedAt, startISO, endISO),
+          subCond(activities.subjectId),
         ),
       )
       .orderBy(asc(activities.loggedAt)),
@@ -128,6 +136,7 @@ export async function getDashboardData(userId: string, startISO: string, endISO:
         and(
           eq(substanceLogs.userId, userId),
           between(substanceLogs.loggedAt, startISO, endISO),
+          subCond(substanceLogs.subjectId),
         ),
       )
       .orderBy(asc(substanceLogs.loggedAt)),
@@ -140,6 +149,7 @@ export async function getDashboardData(userId: string, startISO: string, endISO:
           eq(appointments.userId, userId),
           eq(appointments.status, 'scheduled'),
           gte(appointments.appointmentAt, new Date().toISOString()),
+          subCond(appointments.subjectId),
         ),
       )
       .orderBy(asc(appointments.appointmentAt))

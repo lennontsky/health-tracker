@@ -4,11 +4,15 @@ import { activities } from '../../db/schema.js';
 import type { activityLogSchema } from '@health-tracker/shared';
 import { z } from 'zod';
 
-export async function listActivities(userId: string) {
+export async function listActivities(userId: string, subjectId?: string) {
+  const conditions = [eq(activities.userId, userId)];
+  if (subjectId) {
+    conditions.push(eq(activities.subjectId, subjectId));
+  }
   return db
     .select()
     .from(activities)
-    .where(eq(activities.userId, userId))
+    .where(and(...conditions))
     .orderBy(desc(activities.loggedAt));
 }
 

@@ -41,12 +41,23 @@ async function parseMultipartRequest(
   return { fields, photo };
 }
 
+const listMealsQuerySchema = z.object({
+  subjectId: z.string().optional(),
+});
+
 export const mealRoutes: FastifyPluginAsync = async (app) => {
-  app.get(
+  app.get<{ Querystring: { subjectId?: string } }>(
     '/api/meals',
-    { schema: { tags: ['meals'], summary: 'Listar refeições' } },
+    {
+      schema: {
+        tags: ['meals'],
+        summary: 'Listar refeições',
+        querystring: toJsonSchema(listMealsQuerySchema),
+      },
+    },
     async (request) => {
-      return mealsService.listMeals(request.userId);
+      const { subjectId } = request.query;
+      return mealsService.listMeals(request.userId, subjectId);
     },
   );
 

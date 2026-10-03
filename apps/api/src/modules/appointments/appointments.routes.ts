@@ -19,6 +19,7 @@ const attachmentParamsSchema = z.object({
 
 const listQuerySchema = z.object({
   status: appointmentStatusSchema.optional(),
+  subjectId: z.string().optional(),
 });
 
 const appointmentUpdateSchema = appointmentSchema
@@ -70,6 +71,7 @@ export const appointmentRoutes: FastifyPluginAsync = async (app) => {
       const appointments = await appointmentsService.listAppointments(
         request.userId,
         parsedQuery.data.status,
+        parsedQuery.data.subjectId,
       );
 
       return appointments;
