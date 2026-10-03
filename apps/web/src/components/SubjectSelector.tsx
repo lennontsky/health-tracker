@@ -1,27 +1,15 @@
 import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../lib/api-client';
+import { useFamily } from '../features/family/hooks/useFamily';
 import { useSubject } from '../contexts/SubjectContext';
 import { Check, User, Users } from 'lucide-react';
 
-type Member = { id: string; name: string; role: string };
-type Dependent = { id: string; name: string; type: string };
-
-type FamilyResponse = {
-  members: Member[];
-  dependents: Dependent[];
-};
+const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000001';
 
 export function SubjectSelector() {
   const { activeSubjectId, setActiveSubjectId } = useSubject();
   const [selectedId, setSelectedId] = useState<string>(activeSubjectId || '');
 
-  const { data, isLoading } = useQuery<FamilyResponse>({
-    queryKey: ['family-members'],
-    queryFn: async () => {
-      return await api.get<FamilyResponse>('/api/family/members-and-dependents');
-    },
-  });
+  const { data, isLoading } = useFamily();
 
   useEffect(() => {
     setSelectedId(activeSubjectId || '');
@@ -30,6 +18,9 @@ export function SubjectSelector() {
   if (isLoading || !data) {
     return <div className="text-xs text-slate-500 dark:text-slate-400">Carregando perfis...</div>;
   }
+
+  const defaultMember = data.members.find((m) => m.id === DEFAULT_USER_ID);
+  const defaultLabel = defaultMember ? `${defaultMember.name} (Padrão)` : 'Meu Perfil (Padrão)';
 
   const activeName = () => {
     if (!activeSubjectId) return null;
@@ -68,9 +59,9 @@ export function SubjectSelector() {
           onChange={(e) => setSelectedId(e.target.value)}
           className="rounded-md border-0 bg-transparent py-1 pl-1 pr-8 text-sm text-slate-700 focus:outline-none focus:ring-0 dark:text-slate-200"
         >
-          <option value="" className="dark:bg-slate-900">Meu Perfil (Padrão)</option>
+          <option value="" className="dark:bg-slate-900">{defaultLabel}</option>
           {data.members
-            .filter((m) => m.id !== '00000000-0000-0000-0000-000000000001')
+            .filter((m) => m.id !== DEFAULT_USER_ID)
             .map((member) => (
               <option key={member.id} value={member.id} className="dark:bg-slate-900">
                 {member.name}
