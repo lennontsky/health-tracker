@@ -5,7 +5,7 @@ import {
   sqliteTable,
   text,
 } from 'drizzle-orm/sqlite-core';
-import { sql } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 
 export const families = sqliteTable('families', {
   id: text('id').primaryKey(),
@@ -254,3 +254,104 @@ export const substanceLogs = sqliteTable(
     subjectIdIdx: index('substance_logs_subject_id_idx').on(table.subjectId),
   }),
 );
+
+
+// ----------------------------------------------------------------------
+// RELATIONS API (PRISMA-LIKE)
+// ----------------------------------------------------------------------
+
+export const familiesRelations = relations(families, ({ many }) => ({
+  users: many(users),
+  dependents: many(dependents),
+}));
+
+export const usersRelations = relations(users, ({ one, many }) => ({
+  family: one(families, {
+    fields: [users.familyId],
+    references: [families.id],
+  }),
+  medications: many(medications),
+  medicationLogs: many(medicationLogs),
+  symptoms: many(symptoms),
+  symptomLogs: many(symptomLogs),
+  moodLogs: many(moodLogs),
+  sleepLogs: many(sleepLogs),
+  appointments: many(appointments),
+  meals: many(meals),
+  activities: many(activities),
+  substanceLogs: many(substanceLogs),
+}));
+
+export const dependentsRelations = relations(dependents, ({ one }) => ({
+  family: one(families, {
+    fields: [dependents.familyId],
+    references: [families.id],
+  }),
+}));
+
+export const medicationsRelations = relations(medications, ({ one, many }) => ({
+  user: one(users, { fields: [medications.userId], references: [users.id] }),
+  logs: many(medicationLogs),
+}));
+
+export const medicationLogsRelations = relations(medicationLogs, ({ one }) => ({
+  medication: one(medications, { fields: [medicationLogs.medicationId], references: [medications.id] }),
+  user: one(users, { fields: [medicationLogs.userId], references: [users.id] }),
+  family: one(families, { fields: [medicationLogs.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [medicationLogs.createdByUserId], references: [users.id] }),
+}));
+
+export const symptomsRelations = relations(symptoms, ({ one, many }) => ({
+  user: one(users, { fields: [symptoms.userId], references: [users.id] }),
+  logs: many(symptomLogs),
+}));
+
+export const symptomLogsRelations = relations(symptomLogs, ({ one }) => ({
+  symptom: one(symptoms, { fields: [symptomLogs.symptomId], references: [symptoms.id] }),
+  medicationLog: one(medicationLogs, { fields: [symptomLogs.medicationLogId], references: [medicationLogs.id] }),
+  user: one(users, { fields: [symptomLogs.userId], references: [users.id] }),
+  family: one(families, { fields: [symptomLogs.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [symptomLogs.createdByUserId], references: [users.id] }),
+}));
+
+export const moodLogsRelations = relations(moodLogs, ({ one }) => ({
+  user: one(users, { fields: [moodLogs.userId], references: [users.id] }),
+  family: one(families, { fields: [moodLogs.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [moodLogs.createdByUserId], references: [users.id] }),
+}));
+
+export const sleepLogsRelations = relations(sleepLogs, ({ one }) => ({
+  user: one(users, { fields: [sleepLogs.userId], references: [users.id] }),
+  family: one(families, { fields: [sleepLogs.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [sleepLogs.createdByUserId], references: [users.id] }),
+}));
+
+export const appointmentsRelations = relations(appointments, ({ one, many }) => ({
+  user: one(users, { fields: [appointments.userId], references: [users.id] }),
+  family: one(families, { fields: [appointments.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [appointments.createdByUserId], references: [users.id] }),
+  attachments: many(appointmentAttachments),
+}));
+
+export const appointmentAttachmentsRelations = relations(appointmentAttachments, ({ one }) => ({
+  appointment: one(appointments, { fields: [appointmentAttachments.appointmentId], references: [appointments.id] }),
+  user: one(users, { fields: [appointmentAttachments.userId], references: [users.id] }),
+}));
+
+export const mealsRelations = relations(meals, ({ one }) => ({
+  user: one(users, { fields: [meals.userId], references: [users.id] }),
+  family: one(families, { fields: [meals.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [meals.createdByUserId], references: [users.id] }),
+}));
+
+export const activitiesRelations = relations(activities, ({ one }) => ({
+  user: one(users, { fields: [activities.userId], references: [users.id] }),
+  family: one(families, { fields: [activities.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [activities.createdByUserId], references: [users.id] }),
+}));
+
+export const substanceLogsRelations = relations(substanceLogs, ({ one }) => ({
+  user: one(users, { fields: [substanceLogs.userId], references: [users.id] }),
+  family: one(families, { fields: [substanceLogs.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [substanceLogs.createdByUserId], references: [users.id] }),
+}));

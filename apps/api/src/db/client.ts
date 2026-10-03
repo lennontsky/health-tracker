@@ -14,7 +14,8 @@ export const sqlite = new BetterSqlite3(databasePath);
 sqlite.pragma('foreign_keys = ON');
 sqlite.pragma('journal_mode = WAL');
 
-export const db = drizzle(sqlite);
+import * as schema from './schema.js';
+export const db = drizzle(sqlite, { schema });
 
 export function closeDatabase(): void {
   sqlite.close();
