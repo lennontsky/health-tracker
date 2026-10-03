@@ -34,7 +34,10 @@ export function SubjectProvider({ children }: { children: ReactNode }) {
 export function useSubject() {
   const context = useContext(SubjectContext);
   if (!context) {
-    throw new Error('useSubject must be used within a SubjectProvider');
+    return {
+      activeSubjectId: undefined,
+      setActiveSubjectId: () => {},
+    };
   }
   return context;
 }

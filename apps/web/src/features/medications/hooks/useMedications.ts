@@ -2,28 +2,36 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MedicationInput, MedicationLogInput } from '@health-tracker/shared';
 import { medicationsApi } from '../../../api';
 import { queryKeys } from '../../../lib/query-keys';
+import { useSubject } from '../../../contexts/SubjectContext';
 
 export function useMedications() {
+  const { activeSubjectId } = useSubject();
   return useQuery({
-    queryKey: queryKeys.medications,
-    queryFn: medicationsApi.list,
+    queryKey: queryKeys.medications(activeSubjectId),
+    queryFn: () => medicationsApi.list(activeSubjectId),
   });
 }
 
 export function useMedicationLogs() {
+  const { activeSubjectId } = useSubject();
   return useQuery({
-    queryKey: queryKeys.medicationLogs,
-    queryFn: medicationsApi.listLogs,
+    queryKey: queryKeys.medicationLogs(activeSubjectId),
+    queryFn: () => medicationsApi.listLogs(activeSubjectId),
   });
 }
 
 export function useCreateMedication() {
   const queryClient = useQueryClient();
+  const { activeSubjectId } = useSubject();
 
   return useMutation({
-    mutationFn: (input: MedicationInput) => medicationsApi.create(input),
+    mutationFn: (input: MedicationInput) =>
+      medicationsApi.create({
+        ...input,
+        subjectId: input.subjectId ?? activeSubjectId,
+      }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.medications });
+      queryClient.invalidateQueries({ queryKey: ['medications'] });
     },
   });
 }
@@ -35,7 +43,7 @@ export function useUpdateMedication() {
     mutationFn: ({ id, input }: { id: string; input: Partial<MedicationInput> }) =>
       medicationsApi.update(id, input),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.medications });
+      queryClient.invalidateQueries({ queryKey: ['medications'] });
     },
   });
 }
@@ -46,18 +54,23 @@ export function useDeleteMedication() {
   return useMutation({
     mutationFn: (id: string) => medicationsApi.remove(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.medications });
+      queryClient.invalidateQueries({ queryKey: ['medications'] });
     },
   });
 }
 
 export function useCreateMedicationLog() {
   const queryClient = useQueryClient();
+  const { activeSubjectId } = useSubject();
 
   return useMutation({
-    mutationFn: (input: MedicationLogInput) => medicationsApi.createLog(input),
+    mutationFn: (input: MedicationLogInput) =>
+      medicationsApi.createLog({
+        ...input,
+        subjectId: input.subjectId ?? activeSubjectId,
+      }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.medicationLogs });
+      queryClient.invalidateQueries({ queryKey: ['medications'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
@@ -68,15 +81,10 @@ export function useUpdateMedicationLog() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      id,
-      input,
-    }: {
-      id: string;
-      input: Partial<MedicationLogInput>;
-    }) => medicationsApi.updateLog(id, input),
+    mutationFn: ({ id, input }: { id: string; input: Partial<MedicationLogInput> }) =>
+      medicationsApi.updateLog(id, input),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.medicationLogs });
+      queryClient.invalidateQueries({ queryKey: ['medications'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
@@ -89,7 +97,7 @@ export function useDeleteMedicationLog() {
   return useMutation({
     mutationFn: (id: string) => medicationsApi.removeLog(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.medicationLogs });
+      queryClient.invalidateQueries({ queryKey: ['medications'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },

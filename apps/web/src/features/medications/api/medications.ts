@@ -7,14 +7,16 @@ import type {
 import { api } from '../../../lib/api-client';
 
 export const medicationsApi = {
-  list: () => api.get<Medication[]>('/api/medications'),
+  list: (subjectId?: string) =>
+    api.get<Medication[]>(subjectId ? `/api/medications?subjectId=${subjectId}` : '/api/medications'),
   create: (input: MedicationInput) =>
     api.post<Medication>('/api/medications', input),
   update: (id: string, input: Partial<MedicationInput>) =>
     api.patch<Medication>(`/api/medications/${id}`, input),
   remove: (id: string) => api.delete<void>(`/api/medications/${id}`),
 
-  listLogs: () => api.get<MedicationLog[]>('/api/medications/log'),
+  listLogs: (subjectId?: string) =>
+    api.get<MedicationLog[]>(subjectId ? `/api/medications/log?subjectId=${subjectId}` : '/api/medications/log'),
   createLog: (input: MedicationLogInput) =>
     api.post<MedicationLog>('/api/medications/log', input),
   updateLog: (id: string, input: Partial<MedicationLogInput>) =>

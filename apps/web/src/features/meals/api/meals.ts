@@ -7,13 +7,15 @@ function buildMealFormData(input: Partial<MealInput>, photo?: File | null) {
   if (input.category) formData.append('category', input.category);
   if (input.description) formData.append('description', input.description);
   if (input.eatenAt) formData.append('eatenAt', input.eatenAt);
+  if (input.subjectId) formData.append('subjectId', input.subjectId);
   if (photo) formData.append('photo', photo);
 
   return formData;
 }
 
 export const mealsApi = {
-  list: () => api.get<Meal[]>('/api/meals'),
+  list: (subjectId?: string) =>
+    api.get<Meal[]>(subjectId ? `/api/meals?subjectId=${subjectId}` : '/api/meals'),
 
   create: (input: MealInput, photo?: File | null) =>
     api.post<Meal>('/api/meals', buildMealFormData(input, photo)),

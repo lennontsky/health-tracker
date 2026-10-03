@@ -12,10 +12,13 @@ type AppointmentMutationResult = {
 };
 
 export const appointmentsApi = {
-  list: (status?: AppointmentStatus) =>
-    api.get<Appointment[]>(
-      status ? `/api/appointments?status=${status}` : '/api/appointments',
-    ),
+  list: (status?: AppointmentStatus, subjectId?: string) => {
+    const params = new URLSearchParams();
+    if (status) params.append('status', status);
+    if (subjectId) params.append('subjectId', subjectId);
+    const qs = params.toString();
+    return api.get<Appointment[]>(qs ? `/api/appointments?${qs}` : '/api/appointments');
+  },
   specialties: () => api.get<string[]>('/api/appointments/specialties'),
   create: (input: AppointmentInput) =>
     api.post<AppointmentMutationResult>('/api/appointments', input),
