@@ -92,14 +92,18 @@ export function SubstanceFormModal({ open, onClose, initialData }: SubstanceForm
     <Modal open={open} onClose={resetAndClose} title={isEditing ? 'Editar Substância' : 'Registrar Substância'}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">Substância</label>
+          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Substância</label>
           <div className="mb-2 flex flex-wrap gap-2">
             {COMMON_SUBSTANCES.map(sub => (
               <button
                 key={sub}
                 type="button"
                 onClick={() => setName(sub)}
-                className={`rounded-full px-3 py-1 text-xs font-medium border ${name === sub ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+                className={`rounded-full px-3 py-1 text-xs font-medium border ${
+                  name === sub
+                    ? 'bg-indigo-600 text-white border-indigo-600 dark:bg-indigo-600 dark:border-indigo-600'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700'
+                }`}
               >
                 {sub}
               </button>
@@ -154,14 +158,18 @@ export function SubstanceFormModal({ open, onClose, initialData }: SubstanceForm
         />
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">Efeitos percebidos</label>
+          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Efeitos percebidos</label>
           <div className="flex flex-wrap gap-2">
             {COMMON_EFFECTS.map(effect => (
               <button
                 key={effect}
                 type="button"
                 onClick={() => toggleEffect(effect)}
-                className={`rounded-full px-3 py-1 text-xs font-medium border ${effects.includes(effect) ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+                className={`rounded-full px-3 py-1 text-xs font-medium border ${
+                  effects.includes(effect)
+                    ? 'bg-purple-600 text-white border-purple-600 dark:bg-purple-600 dark:border-purple-600'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700'
+                }`}
               >
                 {effect}
               </button>
@@ -170,14 +178,14 @@ export function SubstanceFormModal({ open, onClose, initialData }: SubstanceForm
         </div>
 
         <div>
-          <label htmlFor="substance-notes" className="mb-1.5 block text-sm font-medium text-slate-700">Observações</label>
+          <label htmlFor="substance-notes" className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Observações</label>
           <textarea
             id="substance-notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Algo mais a adicionar?"
             rows={2}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-500"
           />
         </div>
 

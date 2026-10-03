@@ -67,7 +67,7 @@ export function MedicationLogEditModal({
         <div>
           <label
             htmlFor="medication-log-notes"
-            className="mb-2 block text-sm font-medium text-slate-700"
+            className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300"
           >
             Observações (opcional)
           </label>
@@ -77,7 +77,7 @@ export function MedicationLogEditModal({
             onChange={(event) => setNotes(event.target.value)}
             rows={3}
             placeholder="ex: Tomado em jejum, com alimentos..."
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:placeholder-slate-500"
           />
         </div>
 

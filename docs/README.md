@@ -7,6 +7,7 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
 * **Custo Zero**: Utiliza exclusivamente ferramentas, bibliotecas e bancos de dados open-source e gratuitos[cite: 1].
 * **Execução Containerizada**: Configurado para rodar via `docker-compose` com volumes persistentes para dados e mídias[cite: 1].
 * **Interface Responsiva (PWA)**: Aplicação web mobile-first acessível em smartphones e desktops via IP local[cite: 1].
+* **Modo Escuro (Night Mode)**: Suporte completo a temas Claro (Light) e Escuro (Dark) com alternância rápida na barra lateral (desktop) e na navegação inferior (mobile), persistido exclusivamente no navegador via `localStorage` sem chamadas a servidores para garantir 100% de privacidade.
 * **Arquitetura Multi-inquilino**: Todas as tabelas possuem `user_id` relacional[cite: 1]. Na Fase 1, um middleware injeta o usuário padrão (`00000000-0000-0000-0000-000000000001`)[cite: 1].
 * **Padronização Temporal**: Timestamps salvos no banco de dados em UTC ISO-8601 (`YYYY-MM-DDTHH:mm:ss.sssZ`) e formatados para o fuso local no front-end[cite: 1].
 

@@ -20,18 +20,18 @@ export function SubjectSelector() {
     },
   });
 
-  if (isLoading || !data) return <div className="text-sm text-gray-500">Carregando perfis...</div>;
+  if (isLoading || !data) return <div className="text-sm text-gray-500 dark:text-slate-400">Carregando perfis...</div>;
 
   return (
-    <div className="flex items-center space-x-2 bg-white p-2 rounded shadow-sm border border-gray-200">
-      <label htmlFor="subject-select" className="text-sm font-medium text-gray-700">
+    <div className="flex items-center space-x-2 rounded border border-gray-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <label htmlFor="subject-select" className="text-sm font-medium text-gray-700 dark:text-slate-300">
         Perfil:
       </label>
       <select
         id="subject-select"
         value={activeSubjectId || ''}
         onChange={(e) => setActiveSubjectId(e.target.value === '' ? undefined : e.target.value)}
-        className="text-sm border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+        className="rounded-md border-gray-300 text-sm focus:border-blue-500 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
       >
         <option value="">Mim</option>
         {data.members.filter(m => m.id !== '00000000-0000-0000-0000-000000000001').map((member) => (

@@ -7,3 +7,18 @@ body,
 #root {
   height: 100%;
 }
+
+/* Informa ao navegador o esquema de cores ativo para renderizar controles nativos (como sliders input[type=range]) no modo correto com progresso colorido nativo */
+html.dark,
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color-scheme: dark;
+}
+
+html:not(.dark),
+html:not(.dark) input,
+html:not(.dark) select,
+html:not(.dark) textarea {
+  color-scheme: light;
+}

@@ -20,15 +20,15 @@ export function SymptomLogHistory() {
   const [editingLog, setEditingLog] = useState<SymptomLogWithSymptom | null>(null);
 
   if (isLoading) {
-    return <p className="text-sm text-slate-500">Carregando histórico...</p>;
+    return <p className="text-sm text-slate-500 dark:text-slate-400">Carregando histórico...</p>;
   }
 
   if (isError) {
-    return <p className="text-sm text-red-600">Erro ao carregar ocorrências.</p>;
+    return <p className="text-sm text-red-600 dark:text-red-400">Erro ao carregar ocorrências.</p>;
   }
 
   if (!logs || logs.length === 0) {
-    return <p className="text-sm text-slate-500">Nenhuma ocorrência registrada ainda.</p>;
+    return <p className="text-sm text-slate-500 dark:text-slate-400">Nenhuma ocorrência registrada ainda.</p>;
   }
 
   return (
@@ -45,14 +45,14 @@ export function SymptomLogHistory() {
                   {log.intensity}
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-slate-800">{log.symptomName}</p>
-                  <p className="text-xs text-slate-400">{formatDateTime(log.loggedAt)}</p>
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{log.symptomName}</p>
+                  <p className="text-xs text-slate-400 dark:text-slate-500">{formatDateTime(log.loggedAt)}</p>
                   {log.medicationLogId && (
-                    <p className="mt-1 text-xs text-indigo-600">
+                    <p className="mt-1 text-xs text-indigo-600 dark:text-indigo-400">
                       Vinculado a uma tomada de medicamento
                     </p>
                   )}
-                  {log.notes && <p className="mt-2 text-sm text-slate-600">{log.notes}</p>}
+                  {log.notes && <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{log.notes}</p>}
                 </div>
               </div>
 
@@ -60,7 +60,7 @@ export function SymptomLogHistory() {
                 <button
                   type="button"
                   onClick={() => setEditingLog(log)}
-                  className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                  className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"
                   aria-label="Editar ocorrência de sintoma"
                 >
                   <Pencil className="h-4 w-4" />
@@ -68,7 +68,7 @@ export function SymptomLogHistory() {
                 <button
                   type="button"
                   onClick={() => deleteSymptomLog.mutate(log.id)}
-                  className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                   aria-label="Remover ocorrência"
                 >
                   <Trash2 className="h-4 w-4" />

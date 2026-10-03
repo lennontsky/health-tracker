@@ -99,7 +99,7 @@ export function MemberFormModal({ open, onClose, member }: MemberFormModalProps)
           {errors.role?.message && (
             <p className="mt-1 text-xs text-red-500">{errors.role.message}</p>
           )}
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Administradores podem gerenciar configurações e outros membros da família.
           </p>
         </div>

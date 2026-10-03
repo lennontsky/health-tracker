@@ -5,6 +5,7 @@ import { isoToLocalInput, localInputToISO } from '../../../lib/date';
 import { Modal } from '../../../components/ui/Modal';
 import { Field } from '../../../components/ui/Field';
 import { Button } from '../../../components/ui/Button';
+import { RangeSlider } from '../../../components/ui/RangeSlider';
 
 const QUALITY_LABELS: Record<number, string> = {
   1: 'Muito ruim',
@@ -77,26 +78,24 @@ export function SleepEditModal({ open, onClose, log }: SleepEditModalProps) {
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-medium text-slate-700">
+          <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
             Qualidade: {quality} ({QUALITY_LABELS[quality]})
           </label>
-          <input
-            type="range"
+          <RangeSlider
             min={1}
             max={5}
             step={1}
             value={quality}
-            onChange={(event) => setQuality(Number(event.target.value))}
-            className="w-full accent-indigo-600"
+            onChange={setQuality}
           />
-          <div className="mt-1 flex justify-between text-xs text-slate-400">
+          <div className="mt-1 flex justify-between text-xs text-slate-400 dark:text-slate-500">
             <span>1 · Muito ruim</span>
             <span>5 · Excelente</span>
           </div>
         </div>
 
         <div>
-          <label htmlFor="sleep-edit-notes" className="mb-2 block text-sm font-medium text-slate-700">
+          <label htmlFor="sleep-edit-notes" className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
             Observações (opcional)
           </label>
           <textarea
@@ -105,7 +104,7 @@ export function SleepEditModal({ open, onClose, log }: SleepEditModalProps) {
             onChange={(event) => setNotes(event.target.value)}
             rows={3}
             placeholder="ex: cochilo, acordei várias vezes..."
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-500"
           />
         </div>
 
