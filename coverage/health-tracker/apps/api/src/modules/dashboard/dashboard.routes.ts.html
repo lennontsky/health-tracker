@@ -23,30 +23,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">38.46% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/52</span>
+                <span class='fraction'>20/52</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/1</span>
+                <span class='fraction'>1/1</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">50% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/1</span>
+                <span class='fraction'>1/2</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">38.46% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/52</span>
+                <span class='fraction'>20/52</span>
             </div>
         
             
@@ -126,23 +126,17 @@
 <a name='L61'></a><a href='#L61'>61</a>
 <a name='L62'></a><a href='#L62'>62</a>
 <a name='L63'></a><a href='#L63'>63</a>
-<a name='L64'></a><a href='#L64'>64</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<a name='L64'></a><a href='#L64'>64</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -155,13 +149,19 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -187,21 +187,21 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js"><span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" ><span class="branch-0 cbranch-no" title="branch not covered" >import type { FastifyPluginAsync } from 'fastify';</span></span></span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { toJsonSchema } from '../../lib/swagger-schema.js';
 import { getDashboardData } from './dashboard.service.js';
 &nbsp;
-<span class="cstat-no" title="statement not covered" >const dashboardQuerySchema = z.object({</span>
-<span class="cstat-no" title="statement not covered" >  startDate: z.string().datetime().optional(),</span>
-<span class="cstat-no" title="statement not covered" >  endDate: z.string().datetime().optional(),</span>
-<span class="cstat-no" title="statement not covered" >});</span>
+const dashboardQuerySchema = z.object({
+  startDate: z.string().datetime().optional(),
+  endDate: z.string().datetime().optional(),
+});
 &nbsp;
-<span class="cstat-no" title="statement not covered" >const DEFAULT_RANGE_DAYS = 30;</span>
+const DEFAULT_RANGE_DAYS = 30;
 &nbsp;
-<span class="cstat-no" title="statement not covered" >function resolveRange(query: z.infer&lt;typeof dashboardQuerySchema&gt;) {</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >function resolveRange(query: z.infer&lt;typeof dashboardQuerySchema&gt;) {</span></span>
 <span class="cstat-no" title="statement not covered" >  const endDate = query.endDate ? new Date(query.endDate) : new Date();</span>
 <span class="cstat-no" title="statement not covered" >  const startDate = query.startDate</span>
 <span class="cstat-no" title="statement not covered" >    ? new Date(query.startDate)</span>
@@ -213,18 +213,18 @@ import { getDashboardData } from './dashboard.service.js';
 <span class="cstat-no" title="statement not covered" >  };</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >export const dashboardRoutes: FastifyPluginAsync = async (app) =&gt; {</span>
-<span class="cstat-no" title="statement not covered" >  app.get(</span>
-<span class="cstat-no" title="statement not covered" >    '/api/dashboard',</span>
-<span class="cstat-no" title="statement not covered" >    {</span>
-<span class="cstat-no" title="statement not covered" >      schema: {</span>
-<span class="cstat-no" title="statement not covered" >        tags: ['dashboard'],</span>
-<span class="cstat-no" title="statement not covered" >        summary:</span>
-<span class="cstat-no" title="statement not covered" >          'Dados unificados (humor, medicamentos, sintomas, sono, refeições) para o gráfico',</span>
-<span class="cstat-no" title="statement not covered" >        querystring: toJsonSchema(dashboardQuerySchema),</span>
-<span class="cstat-no" title="statement not covered" >      },</span>
-<span class="cstat-no" title="statement not covered" >    },</span>
-<span class="cstat-no" title="statement not covered" >    async (request, reply) =&gt; {</span>
+export const dashboardRoutes: FastifyPluginAsync = async (app) =&gt; {
+  app.get(
+    '/api/dashboard',
+    {
+      schema: {
+        tags: ['dashboard'],
+        summary:
+          'Dados unificados (humor, medicamentos, sintomas, sono, refeições) para o gráfico',
+        querystring: toJsonSchema(dashboardQuerySchema),
+      },
+    },
+    async (request, reply) =&gt; {
 <span class="cstat-no" title="statement not covered" >      const parsedQuery = dashboardQuerySchema.safeParse(request.query);</span>
 <span class="cstat-no" title="statement not covered" >      if (!parsedQuery.success) {</span>
 <span class="cstat-no" title="statement not covered" >        return reply.code(400).send({</span>
@@ -250,8 +250,8 @@ import { getDashboardData } from './dashboard.service.js';
 <span class="cstat-no" title="statement not covered" >        upcomingAppointments: data.upcomingAppointments,</span>
 <span class="cstat-no" title="statement not covered" >      };</span>
 <span class="cstat-no" title="statement not covered" >    },</span>
-<span class="cstat-no" title="statement not covered" >  );</span>
-<span class="cstat-no" title="statement not covered" >};</span>
+  );
+};
 &nbsp;</pre></td></tr></table></pre>
 
                 <div class='push'></div><!-- for sticky footer -->
@@ -259,7 +259,7 @@ import { getDashboardData } from './dashboard.service.js';
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-03T03:53:58.180Z
+                at 2026-10-03T05:45:42.990Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>
