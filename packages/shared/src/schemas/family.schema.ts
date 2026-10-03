@@ -27,3 +27,9 @@ export const dependentSchema = z.object({
 });
 
 export type Dependent = z.infer<typeof dependentSchema>;
+
+export const memberInputSchema = memberSchema.omit({ id: true, familyId: true, createdAt: true });
+export type MemberInput = z.infer<typeof memberInputSchema>;
+
+export const dependentInputSchema = dependentSchema.omit({ id: true, familyId: true, createdAt: true });
+export type DependentInput = z.infer<typeof dependentInputSchema>;
