@@ -1,0 +1,130 @@
+import { and, desc, eq } from 'drizzle-orm';
+import { db } from '../../db/client.js';
+import { medicationLogs, symptomLogs, symptoms } from '../../db/schema.js';
+
+export async function listSymptoms(userId: string) {
+  return db
+    .select()
+    .from(symptoms)
+    .where(eq(symptoms.userId, userId))
+    .orderBy(desc(symptoms.createdAt));
+}
+
+export async function findSymptomByName(userId: string, name: string) {
+  const [symptom] = await db
+    .select({ id: symptoms.id })
+    .from(symptoms)
+    .where(and(eq(symptoms.userId, userId), eq(symptoms.name, name)))
+    .limit(1);
+  return symptom;
+}
+
+export async function createSymptom(userId: string, name: string) {
+  const [symptom] = await db
+    .insert(symptoms)
+    .values({
+      id: crypto.randomUUID(),
+      userId,
+      name,
+      createdAt: new Date().toISOString(),
+    })
+    .returning();
+  return symptom;
+}
+
+export async function updateSymptom(userId: string, id: string, data: any) {
+  const [symptom] = await db
+    .update(symptoms)
+    .set(data)
+    .where(and(eq(symptoms.id, id), eq(symptoms.userId, userId)))
+    .returning();
+  return symptom;
+}
+
+export async function deleteSymptom(userId: string, id: string) {
+  const [deleted] = await db
+    .delete(symptoms)
+    .where(and(eq(symptoms.id, id), eq(symptoms.userId, userId)))
+    .returning({ id: symptoms.id });
+  return deleted;
+}
+
+export async function listSymptomLogs(userId: string) {
+  return db
+    .select({
+      id: symptomLogs.id,
+      userId: symptomLogs.userId,
+      symptomId: symptomLogs.symptomId,
+      symptomName: symptoms.name,
+      intensity: symptomLogs.intensity,
+      loggedAt: symptomLogs.loggedAt,
+      medicationLogId: symptomLogs.medicationLogId,
+      notes: symptomLogs.notes,
+    })
+    .from(symptomLogs)
+    .innerJoin(
+      symptoms,
+      and(
+        eq(symptomLogs.symptomId, symptoms.id),
+        eq(symptomLogs.userId, symptoms.userId),
+      ),
+    )
+    .where(eq(symptomLogs.userId, userId))
+    .orderBy(desc(symptomLogs.loggedAt));
+}
+
+export async function findMedicationLogById(userId: string, id: string) {
+  const [medicationLog] = await db
+    .select({ id: medicationLogs.id })
+    .from(medicationLogs)
+    .where(and(eq(medicationLogs.id, id), eq(medicationLogs.userId, userId)))
+    .limit(1);
+  return medicationLog;
+}
+
+export async function createSymptomLog(
+  userId: string,
+  symptomId: string,
+  data: any,
+) {
+  const [log] = await db
+    .insert(symptomLogs)
+    .values({
+      id: crypto.randomUUID(),
+      userId,
+      symptomId,
+      intensity: data.intensity,
+      loggedAt: data.loggedAt
+        ? new Date(data.loggedAt).toISOString()
+        : new Date().toISOString(),
+      medicationLogId: data.medicationLogId ?? null,
+      notes: data.notes ?? null,
+    })
+    .returning();
+  return log;
+}
+
+export async function updateSymptomLog(userId: string, id: string, data: any) {
+  const [log] = await db
+    .update(symptomLogs)
+    .set({
+      intensity: data.intensity,
+      loggedAt: data.loggedAt
+        ? new Date(data.loggedAt).toISOString()
+        : undefined,
+      medicationLogId: data.medicationLogId,
+      notes: data.notes,
+      ...(data.symptomId && { symptomId: data.symptomId }),
+    })
+    .where(and(eq(symptomLogs.id, id), eq(symptomLogs.userId, userId)))
+    .returning();
+  return log;
+}
+
+export async function deleteSymptomLog(userId: string, id: string) {
+  const [deleted] = await db
+    .delete(symptomLogs)
+    .where(and(eq(symptomLogs.id, id), eq(symptomLogs.userId, userId)))
+    .returning({ id: symptomLogs.id });
+  return deleted;
+}

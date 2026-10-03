@@ -1,7 +1,7 @@
 import { PageHeader } from '../components/layout/PageHeader';
-import { SymptomCatalogList } from '../components/symptoms/SymptomCatalogList';
-import { SymptomLogForm } from '../components/symptoms/SymptomLogForm';
-import { SymptomLogHistory } from '../components/symptoms/SymptomLogHistory';
+import { SymptomCatalogList } from '../features/symptoms/components/SymptomCatalogList';
+import { SymptomLogForm } from '../features/symptoms/components/SymptomLogForm';
+import { SymptomLogHistory } from '../features/symptoms/components/SymptomLogHistory';
 
 export function SymptomsPage() {
   return (

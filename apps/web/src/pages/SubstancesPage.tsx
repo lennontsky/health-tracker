@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { PageHeader } from '../components/layout/PageHeader';
-import { SubstanceFormModal } from '../components/substances/SubstanceFormModal';
-import { SubstancesChart } from '../components/dashboard/SubstancesChart';
-import { DateRangePicker } from '../components/dashboard/DateRangePicker';
+import { SubstanceFormModal } from '../features/substances/components/SubstanceFormModal';
+import { SubstancesChart } from '../features/dashboard/components/SubstancesChart';
+import { DateRangePicker } from '../features/dashboard/components/DateRangePicker';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Cigarette, Trash2, Pencil } from 'lucide-react';
-import { useSubstanceLogs, useDeleteSubstanceLog } from '../hooks/useSubstances';
+import { useSubstanceLogs, useDeleteSubstanceLog } from '../features/substances/hooks/useSubstances';
 import { formatDateTime } from '../lib/date';
 import type { SubstanceLog } from '@health-tracker/shared';
 

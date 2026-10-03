@@ -1,6 +1,6 @@
 import { PageHeader } from '../components/layout/PageHeader';
-import { MealForm } from '../components/meals/MealForm';
-import { MealHistoryList } from '../components/meals/MealHistoryList';
+import { MealForm } from '../features/meals/components/MealForm';
+import { MealHistoryList } from '../features/meals/components/MealHistoryList';
 
 export function MealsPage() {
   return (

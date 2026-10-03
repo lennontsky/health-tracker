@@ -1,5 +1,5 @@
 import { PageHeader } from '../components/layout/PageHeader';
-import { AppointmentList } from '../components/appointments/AppointmentList';
+import { AppointmentList } from '../features/appointments/components/AppointmentList';
 
 export function AppointmentsPage() {
   return (

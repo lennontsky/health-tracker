@@ -1,0 +1,540 @@
+import { useEffect, useState } from 'react';
+import type {
+  Appointment,
+  AppointmentStatus,
+  AttachmentCategory,
+} from '@health-tracker/shared';
+import {
+  ATTACHMENT_CATEGORY_LABELS,
+  COMMON_SPECIALTIES,
+} from '@health-tracker/shared';
+import {
+  FileText,
+  Paperclip,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import {
+  useAppointmentSpecialties,
+  useCreateAppointment,
+  useDeleteAppointmentAttachment,
+  useUpdateAppointment,
+  useUploadAppointmentAttachment,
+} from '../hooks/useAppointments';
+import {
+  formatDate,
+  isoToLocalInput,
+  localInputToISO,
+  nowForLocalInput,
+} from '../../../lib/date';
+import { Modal } from '../../../components/ui/Modal';
+import { Field } from '../../../components/ui/Field';
+import { Select } from '../../../components/ui/Select';
+import { Button } from '../../../components/ui/Button';
+import { CollapsibleSection } from '../../../components/ui/CollapsibleSection';
+
+const STATUS_LABELS: Record<AppointmentStatus, string> = {
+  scheduled: 'Agendada',
+  completed: 'Realizada',
+  cancelled: 'Cancelada',
+};
+
+type DraftAttachment = {
+  id: string;
+  file: File;
+  category: AttachmentCategory;
+  has30DaysExpiry: boolean;
+  expiresAt: string; // YYYY-MM-DD
+};
+
+type AppointmentFormModalProps = {
+  open: boolean;
+  onClose: () => void;
+  appointment?: Appointment | null;
+};
+
+function calculate30DaysAhead(baseDateStr?: string): string {
+  const baseDate = baseDateStr ? new Date(baseDateStr) : new Date();
+  const validBase = isNaN(baseDate.getTime()) ? new Date() : baseDate;
+  const future = new Date(validBase);
+  future.setDate(future.getDate() + 30);
+  return future.toISOString().split('T')[0];
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function AppointmentFormModal({
+  open,
+  onClose,
+  appointment,
+}: AppointmentFormModalProps) {
+  const isEditing = Boolean(appointment);
+
+  const [specialty, setSpecialty] = useState('');
+  const [professionalName, setProfessionalName] = useState('');
+  const [appointmentAt, setAppointmentAt] = useState(nowForLocalInput());
+  const [status, setStatus] = useState<AppointmentStatus>('scheduled');
+  const [preNotes, setPreNotes] = useState('');
+  const [postNotes, setPostNotes] = useState('');
+  const [returnDate, setReturnDate] = useState('');
+
+  // Draft de novos arquivos a serem anexados
+  const [draftAttachments, setDraftAttachments] = useState<DraftAttachment[]>([]);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+
+  const { data: availableSpecialties = COMMON_SPECIALTIES } =
+    useAppointmentSpecialties();
+  const createAppointment = useCreateAppointment();
+  const updateAppointment = useUpdateAppointment();
+  const uploadAttachment = useUploadAppointmentAttachment();
+  const deleteAttachment = useDeleteAppointmentAttachment();
+
+  const isPending =
+    createAppointment.isPending ||
+    updateAppointment.isPending ||
+    uploadAttachment.isPending;
+  const error =
+    createAppointment.error ?? updateAppointment.error ?? uploadAttachment.error;
+
+  useEffect(() => {
+    if (!open) return;
+
+    if (appointment) {
+      setSpecialty(appointment.specialty);
+      setProfessionalName(appointment.professionalName);
+      setAppointmentAt(isoToLocalInput(appointment.appointmentAt));
+      setStatus(appointment.status);
+      setPreNotes(appointment.preNotes ?? '');
+      setPostNotes(appointment.postNotes ?? '');
+      setReturnDate('');
+    } else {
+      setSpecialty('');
+      setProfessionalName('');
+      setAppointmentAt(nowForLocalInput());
+      setStatus('scheduled');
+      setPreNotes('');
+      setPostNotes('');
+      setReturnDate('');
+    }
+    setDraftAttachments([]);
+    setAttachmentError(null);
+  }, [open, appointment]);
+
+  function resetAndClose() {
+    setDraftAttachments([]);
+    setAttachmentError(null);
+    onClose();
+  }
+
+  function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+
+    setAttachmentError(null);
+    const newDrafts: DraftAttachment[] = [];
+    const maxSizeBytes = 25 * 1024 * 1024; // 25MB
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      if (file.size > maxSizeBytes) {
+        setAttachmentError(`O arquivo "${file.name}" excede o limite máximo de 25MB.`);
+        continue;
+      }
+
+      newDrafts.push({
+        id: crypto.randomUUID(),
+        file,
+        category: 'prescription',
+        has30DaysExpiry: false,
+        expiresAt: '',
+      });
+    }
+
+    setDraftAttachments((prev) => [...prev, ...newDrafts]);
+    event.target.value = '';
+  }
+
+  function updateDraft(
+    id: string,
+    updates: Partial<DraftAttachment>,
+  ) {
+    setDraftAttachments((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...updates } : item)),
+    );
+  }
+
+  function toggle30DaysExpiry(id: string, checked: boolean) {
+    const defaultExpiry = checked ? calculate30DaysAhead(appointmentAt) : '';
+    updateDraft(id, {
+      has30DaysExpiry: checked,
+      expiresAt: defaultExpiry,
+    });
+  }
+
+  function removeDraft(id: string) {
+    setDraftAttachments((prev) => prev.filter((item) => item.id !== id));
+  }
+
+  async function uploadDraftFiles(appointmentId: string) {
+    for (const draft of draftAttachments) {
+      const formData = new FormData();
+      formData.append('file', draft.file);
+      formData.append('category', draft.category);
+      if (draft.expiresAt) {
+        formData.append('expiresAt', new Date(draft.expiresAt).toISOString());
+      }
+      await uploadAttachment.mutateAsync({ appointmentId, formData });
+    }
+  }
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!specialty.trim() || !professionalName.trim()) return;
+
+    const input = {
+      specialty: specialty.trim(),
+      professionalName: professionalName.trim(),
+      appointmentAt: localInputToISO(appointmentAt),
+      status,
+      preNotes: preNotes.trim() || undefined,
+      postNotes: postNotes.trim() || undefined,
+      returnDate: returnDate ? localInputToISO(returnDate) : undefined,
+    };
+
+    try {
+      if (isEditing && appointment) {
+        const result = await updateAppointment.mutateAsync({
+          id: appointment.id,
+          input,
+        });
+        if (draftAttachments.length > 0) {
+          await uploadDraftFiles(result.appointment.id);
+        }
+        resetAndClose();
+      } else {
+        const result = await createAppointment.mutateAsync(input);
+        if (draftAttachments.length > 0) {
+          await uploadDraftFiles(result.appointment.id);
+        }
+        resetAndClose();
+      }
+    } catch {
+      // Erros são tratados pelo React Query state
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={resetAndClose}
+      title={isEditing ? 'Editar consulta' : 'Nova consulta'}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Campo Especialidade com Autocomplete e Tags Sugeridas */}
+        <div>
+          <Field
+            id="appointment-specialty"
+            label="Especialidade"
+            value={specialty}
+            onChange={(event) => setSpecialty(event.target.value)}
+            placeholder="Selecione ou digite (ex: Psiquiatria)"
+            list="specialty-list"
+            required
+          />
+          <datalist id="specialty-list">
+            {availableSpecialties.map((spec) => (
+              <option key={spec} value={spec} />
+            ))}
+          </datalist>
+
+          {/* Sugestões rápidas em chips/tags */}
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs text-slate-400">Sugestões:</span>
+            {availableSpecialties.slice(0, 6).map((spec) => (
+              <button
+                key={spec}
+                type="button"
+                onClick={() => setSpecialty(spec)}
+                className={`rounded-md px-2 py-0.5 text-xs transition-colors ${
+                  specialty.toLowerCase() === spec.toLowerCase()
+                    ? 'bg-indigo-600 text-white font-medium'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {spec}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <Field
+          id="appointment-professional"
+          label="Profissional"
+          value={professionalName}
+          onChange={(event) => setProfessionalName(event.target.value)}
+          placeholder="ex: Dra. Ana Souza"
+          required
+        />
+        <Field
+          id="appointment-at"
+          label="Data e hora da consulta"
+          type="datetime-local"
+          value={appointmentAt}
+          onChange={(event) => setAppointmentAt(event.target.value)}
+          required
+        />
+        <Select
+          id="appointment-status"
+          label="Status"
+          value={status}
+          onChange={(event) => setStatus(event.target.value as AppointmentStatus)}
+        >
+          {Object.entries(STATUS_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Select>
+
+        <CollapsibleSection title="Pré-consulta (o que levar, dúvidas, sintomas)">
+          <textarea
+            id="appointment-pre-notes"
+            value={preNotes}
+            onChange={(event) => setPreNotes(event.target.value)}
+            rows={3}
+            placeholder="ex: Levar exames de sangue, relatar insônia..."
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
+          />
+        </CollapsibleSection>
+
+        <CollapsibleSection title="Pós-consulta (resumo, orientações)">
+          <textarea
+            id="appointment-post-notes"
+            value={postNotes}
+            onChange={(event) => setPostNotes(event.target.value)}
+            rows={3}
+            placeholder="ex: Ajuste de dose, orientações do médico..."
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"
+          />
+          <Field
+            id="appointment-return-date"
+            label="Agendar retorno (opcional)"
+            type="datetime-local"
+            value={returnDate}
+            onChange={(event) => setReturnDate(event.target.value)}
+          />
+          {returnDate && (
+            <p className="text-xs text-slate-500">
+              Uma nova consulta será criada automaticamente como "Agendada" para
+              essa data, com a mesma especialidade e profissional.
+            </p>
+          )}
+        </CollapsibleSection>
+
+        {/* Seção de Anexos (Receitas, Atestados, Exames) */}
+        <CollapsibleSection
+          title={`Documentos e Receitas ${
+            (appointment?.attachments?.length ?? 0) + draftAttachments.length > 0
+              ? `(${
+                  (appointment?.attachments?.length ?? 0) +
+                  draftAttachments.length
+                })`
+              : ''
+          }`}
+          defaultOpen={
+            (appointment?.attachments?.length ?? 0) > 0 ||
+            draftAttachments.length > 0
+          }
+        >
+          <div className="space-y-3">
+            {/* Anexos existentes já salvos (se estiver editando) */}
+            {appointment?.attachments && appointment.attachments.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Documentos já anexados
+                </p>
+                <div className="space-y-1.5">
+                  {appointment.attachments.map((att) => (
+                    <div
+                      key={att.id}
+                      className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <FileText className="h-4 w-4 shrink-0 text-indigo-500" />
+                        <div className="min-w-0 truncate">
+                          <a
+                            href={att.filePath}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium text-slate-700 hover:text-indigo-600 hover:underline truncate block"
+                          >
+                            {att.fileName}
+                          </a>
+                          <span className="text-slate-400">
+                            {ATTACHMENT_CATEGORY_LABELS[att.category]} ·{' '}
+                            {formatBytes(att.fileSize)}
+                            {att.expiresAt &&
+                              ` · Válido até ${formatDate(att.expiresAt)}`}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          deleteAttachment.mutate({
+                            appointmentId: appointment.id,
+                            attachmentId: att.id,
+                          })
+                        }
+                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        title="Remover anexo"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Lista de novos arquivos a serem anexados */}
+            {draftAttachments.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+                  Novos arquivos para envio ({draftAttachments.length})
+                </p>
+                <div className="space-y-2.5">
+                  {draftAttachments.map((draft) => (
+                    <div
+                      key={draft.id}
+                      className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3 space-y-2.5 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Paperclip className="h-4 w-4 shrink-0 text-indigo-500" />
+                          <span className="font-medium text-slate-700 truncate">
+                            {draft.file.name}
+                          </span>
+                          <span className="text-slate-400 shrink-0">
+                            ({formatBytes(draft.file.size)})
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeDraft(draft.id)}
+                          className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-500"
+                          title="Remover arquivo"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                            Tipo de documento
+                          </label>
+                          <select
+                            value={draft.category}
+                            onChange={(e) =>
+                              updateDraft(draft.id, {
+                                category: e.target.value as AttachmentCategory,
+                              })
+                            }
+                            className="w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-400"
+                          >
+                            {Object.entries(ATTACHMENT_CATEGORY_LABELS).map(
+                              ([catValue, catLabel]) => (
+                                <option key={catValue} value={catValue}>
+                                  {catLabel}
+                                </option>
+                              ),
+                            )}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                            Validade (opcional)
+                          </label>
+                          <input
+                            type="date"
+                            value={draft.expiresAt}
+                            onChange={(e) =>
+                              updateDraft(draft.id, {
+                                expiresAt: e.target.value,
+                                has30DaysExpiry: false,
+                              })
+                            }
+                            className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-indigo-400"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Checkbox de validade de 30 dias */}
+                      <label className="flex items-center gap-2 cursor-pointer pt-0.5">
+                        <input
+                          type="checkbox"
+                          checked={draft.has30DaysExpiry}
+                          onChange={(e) =>
+                            toggle30DaysExpiry(draft.id, e.target.checked)
+                          }
+                          className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        />
+                        <span className="text-slate-600 font-medium">
+                          Esse documento tem validade de 30 dias
+                        </span>
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Input para selecionar arquivos */}
+            <div>
+              <label className="flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-200 p-4 text-center cursor-pointer hover:border-indigo-400 hover:bg-slate-50 transition-colors">
+                <Upload className="h-5 w-5 text-slate-400" />
+                <span className="text-xs font-medium text-slate-600">
+                  Clique ou arraste para anexar receitas ou exames
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  PDF, JPG, PNG, WEBP (até 25MB cada)
+                </span>
+                <input
+                  type="file"
+                  multiple
+                  accept=".pdf,image/jpeg,image/png,image/webp"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
+              </label>
+            </div>
+
+            {attachmentError && (
+              <p className="text-xs text-red-600">{attachmentError}</p>
+            )}
+          </div>
+        </CollapsibleSection>
+
+        {error && (
+          <p className="text-sm text-red-600">Erro ao salvar: {error.message}</p>
+        )}
+
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={resetAndClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={isPending}>
+            {isPending ? 'Salvando...' : 'Salvar'}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

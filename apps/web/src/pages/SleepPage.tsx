@@ -1,6 +1,6 @@
 import { PageHeader } from '../components/layout/PageHeader';
-import { SleepForm } from '../components/sleep/SleepForm';
-import { SleepHistoryList } from '../components/sleep/SleepHistoryList';
+import { SleepForm } from '../features/sleep/components/SleepForm';
+import { SleepHistoryList } from '../features/sleep/components/SleepHistoryList';
 
 export function SleepPage() {
   return (

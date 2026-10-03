@@ -1,6 +1,6 @@
 import { PageHeader } from '../components/layout/PageHeader';
-import { MoodForm } from '../components/mood/MoodForm';
-import { MoodHistoryList } from '../components/mood/MoodHistoryList';
+import { MoodForm } from '../features/mood/components/MoodForm';
+import { MoodHistoryList } from '../features/mood/components/MoodHistoryList';
 
 export function MoodPage() {
   return (

@@ -1,0 +1,124 @@
+import { and, desc, eq } from 'drizzle-orm';
+import { unlink, writeFile } from 'node:fs/promises';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { db } from '../../db/client.js';
+import { meals } from '../../db/schema.js';
+
+export const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
+const mealUploadsDir = fileURLToPath(
+  new URL('../../data/uploads/meals', import.meta.url),
+);
+
+export type PhotoData = { buffer: Buffer; filename: string; mimetype: string };
+
+export async function savePhoto(photo: PhotoData) {
+  if (!ALLOWED_MIME_TYPES.has(photo.mimetype)) {
+    return null;
+  }
+
+  const extension = extname(photo.filename) || '.jpg';
+  const fileName = `${crypto.randomUUID()}${extension}`;
+  const filePath = join(mealUploadsDir, fileName);
+
+  await writeFile(filePath, photo.buffer);
+
+  return `/uploads/meals/${fileName}`;
+}
+
+export async function deletePhotoFile(photoPath: string | null) {
+  if (!photoPath) return;
+
+  const fileName = photoPath.replace('/uploads/meals/', '');
+  const filePath = join(mealUploadsDir, fileName);
+
+  try {
+    await unlink(filePath);
+  } catch {
+    // Arquivo já pode não existir; ignoramos silenciosamente.
+  }
+}
+
+export async function listMeals(userId: string) {
+  return db
+    .select()
+    .from(meals)
+    .where(eq(meals.userId, userId))
+    .orderBy(desc(meals.eatenAt));
+}
+
+export async function getMeal(id: string, userId: string) {
+  const [current] = await db
+    .select()
+    .from(meals)
+    .where(
+      and(
+        eq(meals.id, id),
+        eq(meals.userId, userId),
+      ),
+    )
+    .limit(1);
+  return current;
+}
+
+export async function createMeal(userId: string, data: any, photoPath: string | null) {
+  const [meal] = await db
+    .insert(meals)
+    .values({
+      id: crypto.randomUUID(),
+      userId,
+      category: data.category,
+      description: data.description,
+      photoPath,
+      eatenAt: data.eatenAt
+        ? new Date(data.eatenAt).toISOString()
+        : new Date().toISOString(),
+    })
+    .returning();
+  return meal;
+}
+
+export async function updateMeal(id: string, userId: string, data: any, photoPath?: string) {
+  const [meal] = await db
+    .update(meals)
+    .set({
+      category: data.category,
+      description: data.description,
+      eatenAt: data.eatenAt
+        ? new Date(data.eatenAt).toISOString()
+        : undefined,
+      photoPath,
+    })
+    .where(
+      and(
+        eq(meals.id, id),
+        eq(meals.userId, userId),
+      ),
+    )
+    .returning();
+  return meal;
+}
+
+export async function deleteMeal(id: string, userId: string) {
+  const [deleted] = await db
+    .delete(meals)
+    .where(
+      and(
+        eq(meals.id, id),
+        eq(meals.userId, userId),
+      ),
+    )
+    .returning();
+
+  if (deleted) {
+    await deletePhotoFile(deleted.photoPath);
+  }
+
+  return deleted;
+}
