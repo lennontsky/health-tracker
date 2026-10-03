@@ -5,11 +5,24 @@ type SubjectContextType = {
   setActiveSubjectId: (id: string | undefined) => void;
 };
 
+const STORAGE_KEY = 'health_tracker_active_subject_id';
+
 const SubjectContext = createContext<SubjectContextType | undefined>(undefined);
 
 export function SubjectProvider({ children }: { children: ReactNode }) {
-  // Inicialmente undefined significa "Mim" (usuário logado) ou sem filtro no backend
-  const [activeSubjectId, setActiveSubjectId] = useState<string | undefined>(undefined);
+  const [activeSubjectId, setActiveSubjectIdState] = useState<string | undefined>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved || undefined;
+  });
+
+  const setActiveSubjectId = (id: string | undefined) => {
+    setActiveSubjectIdState(id);
+    if (id) {
+      localStorage.setItem(STORAGE_KEY, id);
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  };
 
   return (
     <SubjectContext.Provider value={{ activeSubjectId, setActiveSubjectId }}>
