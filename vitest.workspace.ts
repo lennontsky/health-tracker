@@ -1,6 +1,6 @@
 import { defineWorkspace } from 'vitest/config';
 
-export default defineWorkspace([
+export default defineWorkspace([{ test: { coverage: { reporter: ['text', 'json-summary', 'html'], provider: 'v8' } } },
   {
     extends: './apps/api/vite.config.ts',
     test: {
