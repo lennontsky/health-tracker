@@ -38,16 +38,33 @@ Isso iniciará:
 - O Vite na porta `5173`
 - Ao final, o terminal exibirá as URLs para acessar o PWA no celular usando a mesma rede Wi-Fi ou pelo endereço mDNS dinâmico.
 
-## 🐳 Como Rodar em Produção (Docker)
+## 🌍 Ambientes de Execução: Desenvolvimento vs. Produção Local
 
-Se desejar executar o projeto em um servidor local (ex: Raspberry Pi ou home server), use o Docker Compose.
+### Ambiente de Desenvolvimento (Hot-reload)
+Ideal para programar e testar alterações rapidamente.
+- O Front-end roda na porta **5173** (com fallback caso ocupada).
+- A API roda na porta **3333**.
+- **Como iniciar:**
+  ```bash
+  pnpm dev
+  ```
+  Isso levantará os servidores e exibirá no terminal as URLs para acesso via celular ou computador.
 
-```bash
-docker-compose up -d --build
-```
+### Ambiente de Produção Local (Docker)
+Ideal para rodar a aplicação em casa de forma definitiva (ex: Raspberry Pi, NAS ou servidor doméstico), servindo a versão já compilada (mais rápida e leve).
+- A aplicação toda roda na porta **8080**.
+- O banco de dados utilizado é o **SQLite**. O SQLite é um banco de dados poderoso mas muito simples: ele é baseado em arquivo, não exigindo que você rode uma instância de banco de dados separada (como PostgreSQL ou MySQL) nem que configure usuários/senhas. 
+- **Persistência Segura:** Em produção, os dados da aplicação e o banco SQLite ficam salvos num "Volume" mapeado na sua máquina (na pasta `./data/sqlite`). Isso garante que os dados não sejam perdidos caso o container do Docker reinicie ou seja atualizado!
+- **Como iniciar:**
+  ```bash
+  pnpm prod:up
+  ```
+  O aplicativo estará disponível em `http://localhost:8080` (ou IP da máquina na rede local: `http://<ip-do-servidor>:8080`).
 
-O aplicativo estará disponível em `http://<ip-do-servidor>:4242`.
-> **Nota:** Todos os dados persistirão num volume Docker mapeado (banco SQLite e uploads).
+- **Como parar:**
+  ```bash
+  pnpm prod:down
+  ```
 
 ## 🛡️ Regras de Contribuição (Git & PRs)
 

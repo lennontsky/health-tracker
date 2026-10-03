@@ -15,7 +15,9 @@
     "db:studio": "pnpm --filter @health-tracker/api db:studio",
     "build": "pnpm --recursive build",
     "preview": "pnpm --parallel --filter \"@health-tracker/api\" dev --filter \"@health-tracker/web\" preview",
-    "start": "pnpm build && pnpm preview"
+    "start": "pnpm build && pnpm preview",
+    "prod:up": "docker compose up -d --build",
+    "prod:down": "docker compose down"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^7.0.1",
