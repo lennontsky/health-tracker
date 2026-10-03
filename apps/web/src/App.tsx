@@ -9,6 +9,7 @@ import { SleepPage } from './pages/SleepPage';
 import { MealsPage } from './pages/MealsPage';
 import { SubstancesPage } from './pages/SubstancesPage';
 import { AppointmentsPage } from './pages/AppointmentsPage';
+import { FamilySettingsPage } from './pages/FamilySettingsPage';
 import { SubjectProvider } from './contexts/SubjectContext';
 
 function App() {
@@ -26,6 +27,7 @@ function App() {
           <Route path="refeicoes" element={<MealsPage />} />
           <Route path="substancias" element={<SubstancesPage />} />
           <Route path="consultas" element={<AppointmentsPage />} />
+          <Route path="familia" element={<FamilySettingsPage />} />
         </Route>
       </Routes>
     </BrowserRouter></SubjectProvider>

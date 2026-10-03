@@ -9,6 +9,7 @@ import {
   UtensilsCrossed,
   CalendarClock,
   Cigarette,
+  Users,
 } from 'lucide-react';
 
 export type NavItem = {
@@ -27,4 +28,5 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/refeicoes', label: 'Refeições', icon: UtensilsCrossed },
   { to: '/substancias', label: 'Substâncias', icon: Cigarette },
   { to: '/consultas', label: 'Consultas', icon: CalendarClock },
+  { to: '/familia', label: 'Família', icon: Users },
 ];
