@@ -23,10 +23,11 @@ Este projeto é um monorepo usando `pnpm workspaces` contendo:
    ```
 3. Configure os perfis iniciais da sua família no arquivo `apps/api/src/db/seed.config.ts` (ex: adicionando parceiro(a), filhos, pets). Em seguida, crie e popule o banco de dados inicial (SQLite):
    ```bash
-   pnpm --filter @health-tracker/api db:generate
-   pnpm --filter @health-tracker/api db:migrate
-   pnpm --filter @health-tracker/api db:seed
+   pnpm db:generate
+   pnpm db:migrate
+   pnpm db:seed
    ```
+   > **Dica**: Estes comandos são atalhos configurados no `package.json` da raiz que redirecionam para o projeto da API (`apps/api`). Você não precisa entrar na pasta da API para rodar as migrações!
 
 ### Iniciando o Modo de Desenvolvimento
 ```bash
