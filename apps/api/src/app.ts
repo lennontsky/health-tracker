@@ -17,6 +17,7 @@ import { appointmentRoutes } from './modules/appointments/appointments.routes.js
 import { activityRoutes } from './modules/activities/activities.routes.js';
 import { substanceRoutes } from './modules/substances/substances.routes.js';
 import { dailySummaryRoutes } from './modules/daily-summary/daily-summary.routes.js';
+import { familyRoutes } from './modules/family/family.route.js';
 
 const uploadsRoot = fileURLToPath(new URL('../data/uploads', import.meta.url));
 const mealUploads = fileURLToPath(
@@ -110,6 +111,7 @@ export async function buildServer() {
   await app.register(appointmentRoutes);
   await app.register(dashboardRoutes);
   await app.register(dailySummaryRoutes);
+  await app.register(familyRoutes);
   app.get('/health', async () => ({ status: 'ok' }));
 
   const isProd = process.env.NODE_ENV === 'production';

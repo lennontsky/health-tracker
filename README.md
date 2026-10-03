@@ -21,7 +21,7 @@ Este projeto é um monorepo usando `pnpm workspaces` contendo:
    ```bash
    pnpm install
    ```
-3. Crie ou popule o banco de dados inicial (SQLite):
+3. Configure os perfis iniciais da sua família no arquivo `apps/api/src/db/seed.config.ts` (ex: adicionando parceiro(a), filhos, pets). Em seguida, crie e popule o banco de dados inicial (SQLite):
    ```bash
    pnpm --filter @health-tracker/api db:generate
    pnpm --filter @health-tracker/api db:migrate

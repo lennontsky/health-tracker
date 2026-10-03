@@ -1,0 +1,29 @@
+import { z } from 'zod';
+
+export const familySchema = z.object({
+  id: z.string().uuid(),
+  name: z.string().min(1),
+  createdAt: z.string().datetime(),
+});
+
+export type Family = z.infer<typeof familySchema>;
+
+export const memberSchema = z.object({
+  id: z.string().uuid(),
+  familyId: z.string().uuid(),
+  name: z.string().min(1),
+  role: z.enum(['admin', 'member']),
+  createdAt: z.string().datetime(),
+});
+
+export type Member = z.infer<typeof memberSchema>;
+
+export const dependentSchema = z.object({
+  id: z.string().uuid(),
+  familyId: z.string().uuid(),
+  name: z.string().min(1),
+  type: z.enum(['child', 'pet']),
+  createdAt: z.string().datetime(),
+});
+
+export type Dependent = z.infer<typeof dependentSchema>;

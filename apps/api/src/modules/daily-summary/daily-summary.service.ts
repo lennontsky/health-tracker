@@ -315,7 +315,7 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
     date: resolvedDate,
     totalLogs: timeline.length,
     pendingMedications,
-    upcomingAppointment: upcomingAppointments[0] ?? null,
+    upcomingAppointment: upcomingAppointments[0] ? { ...upcomingAppointments[0], subjectId: upcomingAppointments[0].subjectId ?? undefined, returnDate: upcomingAppointments[0].returnDate ?? null, preNotes: upcomingAppointments[0].preNotes ?? null, postNotes: upcomingAppointments[0].postNotes ?? null } : null,
     timeline,
   };
 }

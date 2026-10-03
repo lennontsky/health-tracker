@@ -5,36 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1790839610100,
-      "tag": "0000_moaning_ender_wiggin",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1790844464171,
-      "tag": "0001_dashing_cloak",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1790877226785,
-      "tag": "0002_romantic_rogue",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1790951024785,
-      "tag": "0003_mixed_typhoid_mary",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "6",
-      "when": 1790982380712,
-      "tag": "0004_glamorous_blizzard",
+      "when": 1790990091722,
+      "tag": "0000_harsh_lilith",
       "breakpoints": true
     }
   ]
