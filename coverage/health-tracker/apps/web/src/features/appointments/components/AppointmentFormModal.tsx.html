@@ -1399,7 +1399,7 @@ type AppointmentFormModalProps = {
 &nbsp;
           {/* Sugestões rápidas em chips/tags */}
 <span class="cstat-no" title="statement not covered" >          &lt;div className="mt-1.5 flex flex-wrap items-center gap-1.5"&gt;</span>
-<span class="cstat-no" title="statement not covered" >            &lt;span className="text-xs text-slate-400"&gt;Sugestões:&lt;/span&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;span className="text-xs text-slate-400 dark:text-slate-500"&gt;Sugestões:&lt;/span&gt;</span>
 <span class="cstat-no" title="statement not covered" >            {availableSpecialties.slice(0, 6).map((spec) =&gt; (</span>
 <span class="cstat-no" title="statement not covered" >              &lt;button</span>
 <span class="cstat-no" title="statement not covered" >                key={spec}</span>
@@ -1407,8 +1407,8 @@ type AppointmentFormModalProps = {
 <span class="cstat-no" title="statement not covered" >                onClick={() =&gt; setSpecialty(spec)}</span>
 <span class="cstat-no" title="statement not covered" >                className={`rounded-md px-2 py-0.5 text-xs transition-colors ${</span>
 <span class="cstat-no" title="statement not covered" >                  specialty.toLowerCase() === spec.toLowerCase()</span>
-<span class="cstat-no" title="statement not covered" >                    ? 'bg-indigo-600 text-white font-medium'</span>
-<span class="cstat-no" title="statement not covered" >                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'</span>
+<span class="cstat-no" title="statement not covered" >                    ? 'bg-indigo-600 text-white font-medium dark:bg-indigo-600'</span>
+<span class="cstat-no" title="statement not covered" >                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'</span>
 <span class="cstat-no" title="statement not covered" >                }`}</span>
               &gt;
 <span class="cstat-no" title="statement not covered" >                {spec}</span>
@@ -1453,7 +1453,7 @@ type AppointmentFormModalProps = {
 <span class="cstat-no" title="statement not covered" >            onChange={(event) =&gt; setPreNotes(event.target.value)}</span>
 <span class="cstat-no" title="statement not covered" >            rows={3}</span>
 <span class="cstat-no" title="statement not covered" >            placeholder="ex: Levar exames de sangue, relatar insônia..."</span>
-<span class="cstat-no" title="statement not covered" >            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"</span>
+<span class="cstat-no" title="statement not covered" >            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-500"</span>
 <span class="cstat-no" title="statement not covered" >          /&gt;</span>
 <span class="cstat-no" title="statement not covered" >        &lt;/CollapsibleSection&gt;</span>
 &nbsp;
@@ -1464,7 +1464,7 @@ type AppointmentFormModalProps = {
 <span class="cstat-no" title="statement not covered" >            onChange={(event) =&gt; setPostNotes(event.target.value)}</span>
 <span class="cstat-no" title="statement not covered" >            rows={3}</span>
 <span class="cstat-no" title="statement not covered" >            placeholder="ex: Ajuste de dose, orientações do médico..."</span>
-<span class="cstat-no" title="statement not covered" >            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400"</span>
+<span class="cstat-no" title="statement not covered" >            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-500"</span>
 <span class="cstat-no" title="statement not covered" >          /&gt;</span>
 <span class="cstat-no" title="statement not covered" >          &lt;Field</span>
 <span class="cstat-no" title="statement not covered" >            id="appointment-return-date"</span>
@@ -1474,7 +1474,7 @@ type AppointmentFormModalProps = {
 <span class="cstat-no" title="statement not covered" >            onChange={(event) =&gt; setReturnDate(event.target.value)}</span>
 <span class="cstat-no" title="statement not covered" >          /&gt;</span>
 <span class="cstat-no" title="statement not covered" >          {returnDate &amp;&amp; (</span>
-<span class="cstat-no" title="statement not covered" >            &lt;p className="text-xs text-slate-500"&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;p className="text-xs text-slate-500 dark:text-slate-400"&gt;</span>
               Uma nova consulta será criada automaticamente como "Agendada" para
               essa data, com a mesma especialidade e profissional.
 <span class="cstat-no" title="statement not covered" >            &lt;/p&gt;</span>
@@ -1500,27 +1500,27 @@ type AppointmentFormModalProps = {
             {/* Anexos existentes já salvos (se estiver editando) */}
 <span class="cstat-no" title="statement not covered" >            {appointment?.attachments &amp;&amp; appointment.attachments.length &gt; 0 &amp;&amp; (</span>
 <span class="cstat-no" title="statement not covered" >              &lt;div className="space-y-2"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs font-semibold uppercase tracking-wider text-slate-400"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500"&gt;</span>
                   Documentos já anexados
 <span class="cstat-no" title="statement not covered" >                &lt;/p&gt;</span>
 <span class="cstat-no" title="statement not covered" >                &lt;div className="space-y-1.5"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                  {appointment.attachments.map((att) =&gt; (</span>
 <span class="cstat-no" title="statement not covered" >                    &lt;div</span>
 <span class="cstat-no" title="statement not covered" >                      key={att.id}</span>
-<span class="cstat-no" title="statement not covered" >                      className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs"</span>
+<span class="cstat-no" title="statement not covered" >                      className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs dark:border-slate-800 dark:bg-slate-800/60"</span>
                     &gt;
 <span class="cstat-no" title="statement not covered" >                      &lt;div className="flex items-center gap-2 min-w-0"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                        &lt;FileText className="h-4 w-4 shrink-0 text-indigo-500" /&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;FileText className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" /&gt;</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;div className="min-w-0 truncate"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                          &lt;a</span>
 <span class="cstat-no" title="statement not covered" >                            href={att.filePath}</span>
 <span class="cstat-no" title="statement not covered" >                            target="_blank"</span>
 <span class="cstat-no" title="statement not covered" >                            rel="noopener noreferrer"</span>
-<span class="cstat-no" title="statement not covered" >                            className="font-medium text-slate-700 hover:text-indigo-600 hover:underline truncate block"</span>
+<span class="cstat-no" title="statement not covered" >                            className="font-medium text-slate-700 hover:text-indigo-600 hover:underline truncate block dark:text-slate-200 dark:hover:text-indigo-400"</span>
                           &gt;
 <span class="cstat-no" title="statement not covered" >                            {att.fileName}</span>
 <span class="cstat-no" title="statement not covered" >                          &lt;/a&gt;</span>
-<span class="cstat-no" title="statement not covered" >                          &lt;span className="text-slate-400"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                          &lt;span className="text-slate-400 dark:text-slate-500"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                            {ATTACHMENT_CATEGORY_LABELS[att.category]} ·{' '}</span>
 <span class="cstat-no" title="statement not covered" >                            {formatBytes(att.fileSize)}</span>
 <span class="cstat-no" title="statement not covered" >                            {att.expiresAt &amp;&amp;</span>
@@ -1536,7 +1536,7 @@ type AppointmentFormModalProps = {
 <span class="cstat-no" title="statement not covered" >                            attachmentId: att.id,</span>
 <span class="cstat-no" title="statement not covered" >                          })</span>
                         }
-<span class="cstat-no" title="statement not covered" >                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"</span>
+<span class="cstat-no" title="statement not covered" >                        className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"</span>
 <span class="cstat-no" title="statement not covered" >                        title="Remover anexo"</span>
                       &gt;
 <span class="cstat-no" title="statement not covered" >                        &lt;Trash2 className="h-3.5 w-3.5" /&gt;</span>
@@ -1550,29 +1550,29 @@ type AppointmentFormModalProps = {
             {/* Lista de novos arquivos a serem anexados */}
 <span class="cstat-no" title="statement not covered" >            {draftAttachments.length &gt; 0 &amp;&amp; (</span>
 <span class="cstat-no" title="statement not covered" >              &lt;div className="space-y-2"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs font-semibold uppercase tracking-wider text-indigo-600"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                  Novos arquivos para envio ({draftAttachments.length})</span>
 <span class="cstat-no" title="statement not covered" >                &lt;/p&gt;</span>
 <span class="cstat-no" title="statement not covered" >                &lt;div className="space-y-2.5"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                  {draftAttachments.map((draft) =&gt; (</span>
 <span class="cstat-no" title="statement not covered" >                    &lt;div</span>
 <span class="cstat-no" title="statement not covered" >                      key={draft.id}</span>
-<span class="cstat-no" title="statement not covered" >                      className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3 space-y-2.5 text-xs"</span>
+<span class="cstat-no" title="statement not covered" >                      className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3 space-y-2.5 text-xs dark:border-indigo-900/40 dark:bg-indigo-950/20"</span>
                     &gt;
 <span class="cstat-no" title="statement not covered" >                      &lt;div className="flex items-start justify-between gap-2"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;div className="flex items-center gap-2 min-w-0"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                          &lt;Paperclip className="h-4 w-4 shrink-0 text-indigo-500" /&gt;</span>
-<span class="cstat-no" title="statement not covered" >                          &lt;span className="font-medium text-slate-700 truncate"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                          &lt;Paperclip className="h-4 w-4 shrink-0 text-indigo-500 dark:text-indigo-400" /&gt;</span>
+<span class="cstat-no" title="statement not covered" >                          &lt;span className="font-medium text-slate-700 truncate dark:text-slate-200"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                            {draft.file.name}</span>
 <span class="cstat-no" title="statement not covered" >                          &lt;/span&gt;</span>
-<span class="cstat-no" title="statement not covered" >                          &lt;span className="text-slate-400 shrink-0"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                          &lt;span className="text-slate-400 shrink-0 dark:text-slate-500"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                            ({formatBytes(draft.file.size)})</span>
 <span class="cstat-no" title="statement not covered" >                          &lt;/span&gt;</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;/div&gt;</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;button</span>
 <span class="cstat-no" title="statement not covered" >                          type="button"</span>
 <span class="cstat-no" title="statement not covered" >                          onClick={() =&gt; removeDraft(draft.id)}</span>
-<span class="cstat-no" title="statement not covered" >                          className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-500"</span>
+<span class="cstat-no" title="statement not covered" >                          className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"</span>
 <span class="cstat-no" title="statement not covered" >                          title="Remover arquivo"</span>
                         &gt;
 <span class="cstat-no" title="statement not covered" >                          &lt;X className="h-3.5 w-3.5" /&gt;</span>
@@ -1581,7 +1581,7 @@ type AppointmentFormModalProps = {
 &nbsp;
 <span class="cstat-no" title="statement not covered" >                      &lt;div className="grid grid-cols-1 sm:grid-cols-2 gap-2"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;div&gt;</span>
-<span class="cstat-no" title="statement not covered" >                          &lt;label className="block text-[11px] font-medium text-slate-500 mb-1"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                          &lt;label className="block text-[11px] font-medium text-slate-500 mb-1 dark:text-slate-400"&gt;</span>
                             Tipo de documento
 <span class="cstat-no" title="statement not covered" >                          &lt;/label&gt;</span>
 <span class="cstat-no" title="statement not covered" >                          &lt;select</span>
@@ -1591,7 +1591,7 @@ type AppointmentFormModalProps = {
 <span class="cstat-no" title="statement not covered" >                                category: e.target.value as AttachmentCategory,</span>
 <span class="cstat-no" title="statement not covered" >                              })</span>
                             }
-<span class="cstat-no" title="statement not covered" >                            className="w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-400"</span>
+<span class="cstat-no" title="statement not covered" >                            className="w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-indigo-500"</span>
                           &gt;
 <span class="cstat-no" title="statement not covered" >                            {Object.entries(ATTACHMENT_CATEGORY_LABELS).map(</span>
 <span class="cstat-no" title="statement not covered" >                              ([catValue, catLabel]) =&gt; (</span>
@@ -1604,7 +1604,7 @@ type AppointmentFormModalProps = {
 <span class="cstat-no" title="statement not covered" >                        &lt;/div&gt;</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >                        &lt;div&gt;</span>
-<span class="cstat-no" title="statement not covered" >                          &lt;label className="block text-[11px] font-medium text-slate-500 mb-1"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                          &lt;label className="block text-[11px] font-medium text-slate-500 mb-1 dark:text-slate-400"&gt;</span>
                             Validade (opcional)
 <span class="cstat-no" title="statement not covered" >                          &lt;/label&gt;</span>
 <span class="cstat-no" title="statement not covered" >                          &lt;input</span>
@@ -1616,7 +1616,7 @@ type AppointmentFormModalProps = {
 <span class="cstat-no" title="statement not covered" >                                has30DaysExpiry: false,</span>
 <span class="cstat-no" title="statement not covered" >                              })</span>
                             }
-<span class="cstat-no" title="statement not covered" >                            className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-indigo-400"</span>
+<span class="cstat-no" title="statement not covered" >                            className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-indigo-500"</span>
 <span class="cstat-no" title="statement not covered" >                          /&gt;</span>
 <span class="cstat-no" title="statement not covered" >                        &lt;/div&gt;</span>
 <span class="cstat-no" title="statement not covered" >                      &lt;/div&gt;</span>
@@ -1629,9 +1629,9 @@ type AppointmentFormModalProps = {
 <span class="cstat-no" title="statement not covered" >                          onChange={(e) =&gt;</span>
 <span class="cstat-no" title="statement not covered" >                            toggle30DaysExpiry(draft.id, e.target.checked)</span>
                           }
-<span class="cstat-no" title="statement not covered" >                          className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"</span>
+<span class="cstat-no" title="statement not covered" >                          className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800"</span>
 <span class="cstat-no" title="statement not covered" >                        /&gt;</span>
-<span class="cstat-no" title="statement not covered" >                        &lt;span className="text-slate-600 font-medium"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                        &lt;span className="text-slate-600 font-medium dark:text-slate-300"&gt;</span>
                           Esse documento tem validade de 30 dias
 <span class="cstat-no" title="statement not covered" >                        &lt;/span&gt;</span>
 <span class="cstat-no" title="statement not covered" >                      &lt;/label&gt;</span>
@@ -1643,12 +1643,12 @@ type AppointmentFormModalProps = {
 &nbsp;
             {/* Input para selecionar arquivos */}
 <span class="cstat-no" title="statement not covered" >            &lt;div&gt;</span>
-<span class="cstat-no" title="statement not covered" >              &lt;label className="flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-200 p-4 text-center cursor-pointer hover:border-indigo-400 hover:bg-slate-50 transition-colors"&gt;</span>
-<span class="cstat-no" title="statement not covered" >                &lt;Upload className="h-5 w-5 text-slate-400" /&gt;</span>
-<span class="cstat-no" title="statement not covered" >                &lt;span className="text-xs font-medium text-slate-600"&gt;</span>
+<span class="cstat-no" title="statement not covered" >              &lt;label className="flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-200 p-4 text-center cursor-pointer hover:border-indigo-400 hover:bg-slate-50 transition-colors dark:border-slate-700 dark:hover:border-indigo-500 dark:hover:bg-slate-800/50"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;Upload className="h-5 w-5 text-slate-400 dark:text-slate-500" /&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;span className="text-xs font-medium text-slate-600 dark:text-slate-300"&gt;</span>
                   Clique ou arraste para anexar receitas ou exames
 <span class="cstat-no" title="statement not covered" >                &lt;/span&gt;</span>
-<span class="cstat-no" title="statement not covered" >                &lt;span className="text-[11px] text-slate-400"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;span className="text-[11px] text-slate-400 dark:text-slate-500"&gt;</span>
                   PDF, JPG, PNG, WEBP (até 25MB cada)
 <span class="cstat-no" title="statement not covered" >                &lt;/span&gt;</span>
 <span class="cstat-no" title="statement not covered" >                &lt;input</span>
@@ -1690,7 +1690,7 @@ type AppointmentFormModalProps = {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-03T03:53:58.180Z
+                at 2026-10-03T05:45:42.990Z
             </div>
         <script src="../../../../../../../prettify.js"></script>
         <script>

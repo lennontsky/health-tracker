@@ -250,15 +250,15 @@ import { MedicationLogEditModal } from './MedicationLogEditModal';
 <span class="cstat-no" title="statement not covered" >  );</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >  if (isLoading) {</span>
-<span class="cstat-no" title="statement not covered" >    return &lt;p className="text-sm text-slate-500"&gt;Carregando histórico...&lt;/p&gt;;</span>
+<span class="cstat-no" title="statement not covered" >    return &lt;p className="text-sm text-slate-500 dark:text-slate-400"&gt;Carregando histórico...&lt;/p&gt;;</span>
 <span class="cstat-no" title="statement not covered" >  }</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >  if (isError) {</span>
-<span class="cstat-no" title="statement not covered" >    return &lt;p className="text-sm text-red-600"&gt;Erro ao carregar histórico de tomadas.&lt;/p&gt;;</span>
+<span class="cstat-no" title="statement not covered" >    return &lt;p className="text-sm text-red-600 dark:text-red-400"&gt;Erro ao carregar histórico de tomadas.&lt;/p&gt;;</span>
 <span class="cstat-no" title="statement not covered" >  }</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >  if (!logs || logs.length === 0) {</span>
-<span class="cstat-no" title="statement not covered" >    return &lt;p className="text-sm text-slate-500"&gt;Nenhuma tomada registrada ainda.&lt;/p&gt;;</span>
+<span class="cstat-no" title="statement not covered" >    return &lt;p className="text-sm text-slate-500 dark:text-slate-400"&gt;Nenhuma tomada registrada ainda.&lt;/p&gt;;</span>
 <span class="cstat-no" title="statement not covered" >  }</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >  return (</span>
@@ -268,18 +268,18 @@ import { MedicationLogEditModal } from './MedicationLogEditModal';
 <span class="cstat-no" title="statement not covered" >          &lt;li key={log.id}&gt;</span>
 <span class="cstat-no" title="statement not covered" >            &lt;Card className="flex items-center justify-between gap-3"&gt;</span>
 <span class="cstat-no" title="statement not covered" >              &lt;div&gt;</span>
-<span class="cstat-no" title="statement not covered" >                &lt;p className="text-sm font-semibold text-slate-800"&gt;</span>
+<span class="cstat-no" title="statement not covered" >                &lt;p className="text-sm font-semibold text-slate-800 dark:text-slate-100"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                  {medicationNameById.get(log.medicationId) ?? 'Medicamento removido'}</span>
 <span class="cstat-no" title="statement not covered" >                &lt;/p&gt;</span>
-<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs text-slate-400"&gt;{formatDateTime(log.takenAt)}&lt;/p&gt;</span>
-<span class="cstat-no" title="statement not covered" >                {log.notes &amp;&amp; &lt;p className="mt-1 text-sm text-slate-600"&gt;{log.notes}&lt;/p&gt;}</span>
+<span class="cstat-no" title="statement not covered" >                &lt;p className="text-xs text-slate-400 dark:text-slate-500"&gt;{formatDateTime(log.takenAt)}&lt;/p&gt;</span>
+<span class="cstat-no" title="statement not covered" >                {log.notes &amp;&amp; &lt;p className="mt-1 text-sm text-slate-600 dark:text-slate-300"&gt;{log.notes}&lt;/p&gt;}</span>
 <span class="cstat-no" title="statement not covered" >              &lt;/div&gt;</span>
 &nbsp;
 <span class="cstat-no" title="statement not covered" >              &lt;div className="flex shrink-0 items-center gap-1"&gt;</span>
 <span class="cstat-no" title="statement not covered" >                &lt;button</span>
 <span class="cstat-no" title="statement not covered" >                  type="button"</span>
 <span class="cstat-no" title="statement not covered" >                  onClick={() =&gt; setEditingLog(log)}</span>
-<span class="cstat-no" title="statement not covered" >                  className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"</span>
+<span class="cstat-no" title="statement not covered" >                  className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"</span>
 <span class="cstat-no" title="statement not covered" >                  aria-label="Editar tomada de medicamento"</span>
                 &gt;
 <span class="cstat-no" title="statement not covered" >                  &lt;Pencil className="h-4 w-4" /&gt;</span>
@@ -287,7 +287,7 @@ import { MedicationLogEditModal } from './MedicationLogEditModal';
 <span class="cstat-no" title="statement not covered" >                &lt;button</span>
 <span class="cstat-no" title="statement not covered" >                  type="button"</span>
 <span class="cstat-no" title="statement not covered" >                  onClick={() =&gt; deleteMedicationLog.mutate(log.id)}</span>
-<span class="cstat-no" title="statement not covered" >                  className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"</span>
+<span class="cstat-no" title="statement not covered" >                  className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"</span>
 <span class="cstat-no" title="statement not covered" >                  aria-label="Remover tomada"</span>
                 &gt;
 <span class="cstat-no" title="statement not covered" >                  &lt;Trash2 className="h-4 w-4" /&gt;</span>
@@ -316,7 +316,7 @@ import { MedicationLogEditModal } from './MedicationLogEditModal';
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-03T03:53:58.180Z
+                at 2026-10-03T05:45:42.990Z
             </div>
         <script src="../../../../../../../prettify.js"></script>
         <script>

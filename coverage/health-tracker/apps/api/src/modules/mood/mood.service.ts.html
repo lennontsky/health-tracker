@@ -23,30 +23,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">2.08% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/48</span>
+                <span class='fraction'>1/48</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/1</span>
+                <span class='fraction'>0/0</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/1</span>
+                <span class='fraction'>0/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0% </span>
+                <span class="strong">2.08% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/48</span>
+                <span class='fraction'>1/48</span>
             </div>
         
             
@@ -121,7 +121,7 @@
 <a name='L56'></a><a href='#L56'>56</a>
 <a name='L57'></a><a href='#L57'>57</a>
 <a name='L58'></a><a href='#L58'>58</a>
-<a name='L59'></a><a href='#L59'>59</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<a name='L59'></a><a href='#L59'>59</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -179,18 +179,18 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js"><span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" ><span class="branch-0 cbranch-no" title="branch not covered" >import { and, desc, eq } from 'drizzle-orm';</span></span></span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { and, desc, eq } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { moodLogs } from '../../db/schema.js';
 &nbsp;
-<span class="cstat-no" title="statement not covered" >export async function listMoodLogs(userId: string) {</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function listMoodLogs(userId: string) {</span></span>
 <span class="cstat-no" title="statement not covered" >  return db.query.moodLogs.findMany({</span>
 <span class="cstat-no" title="statement not covered" >    where: eq(moodLogs.userId, userId),</span>
 <span class="cstat-no" title="statement not covered" >    orderBy: desc(moodLogs.loggedAt)</span>
 <span class="cstat-no" title="statement not covered" >  });</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >export async function createMoodLog(userId: string, data: any) {</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function createMoodLog(userId: string, data: any) {</span></span>
 <span class="cstat-no" title="statement not covered" >  const loggedAt = data.loggedAt</span>
 <span class="cstat-no" title="statement not covered" >    ? new Date(data.loggedAt).toISOString()</span>
 <span class="cstat-no" title="statement not covered" >    : new Date().toISOString();</span>
@@ -211,7 +211,7 @@ import { moodLogs } from '../../db/schema.js';
 <span class="cstat-no" title="statement not covered" >  return moodLog;</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >export async function updateMoodLog(id: string, userId: string, data: any) {</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function updateMoodLog(id: string, userId: string, data: any) {</span></span>
 <span class="cstat-no" title="statement not covered" >  const [updated] = await db</span>
 <span class="cstat-no" title="statement not covered" >    .update(moodLogs)</span>
 <span class="cstat-no" title="statement not covered" >    .set({</span>
@@ -229,7 +229,7 @@ import { moodLogs } from '../../db/schema.js';
 <span class="cstat-no" title="statement not covered" >  return updated;</span>
 <span class="cstat-no" title="statement not covered" >}</span>
 &nbsp;
-<span class="cstat-no" title="statement not covered" >export async function deleteMoodLog(id: string, userId: string) {</span>
+<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >export async function deleteMoodLog(id: string, userId: string) {</span></span>
 <span class="cstat-no" title="statement not covered" >  const [deleted] = await db</span>
 <span class="cstat-no" title="statement not covered" >    .delete(moodLogs)</span>
 <span class="cstat-no" title="statement not covered" >    .where(and(eq(moodLogs.id, id), eq(moodLogs.userId, userId)))</span>
@@ -244,7 +244,7 @@ import { moodLogs } from '../../db/schema.js';
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-10-03T03:53:58.180Z
+                at 2026-10-03T05:45:42.990Z
             </div>
         <script src="../../../../../../prettify.js"></script>
         <script>
