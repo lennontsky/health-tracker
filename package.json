@@ -16,7 +16,7 @@
     "build": "pnpm --recursive build",
     "preview": "pnpm --parallel --filter \"@health-tracker/api\" dev --filter \"@health-tracker/web\" preview",
     "start": "pnpm build && pnpm preview",
-    "prod:up": "docker compose up -d --build",
+    "prod:up": "docker compose up -d --build && node scripts/prod-banner.mjs",
     "prod:down": "docker compose down"
   },
   "devDependencies": {
