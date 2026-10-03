@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { MonthView } from './MonthView';
+import type { CalendarFeedItem } from '@health-tracker/shared';
+
+describe('MonthView', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  const mockMultiDayEvent: CalendarFeedItem = {
+    id: 'evt-multi-1',
+    type: 'event',
+    title: 'Viagem de Férias',
+    description: 'Viagem em família',
+    startTime: '2026-10-05T08:00:00.000Z',
+    endTime: '2026-10-09T18:00:00.000Z',
+    isAllDay: false,
+    tag: {
+      id: 'tag-1',
+      userId: 'u-1',
+      name: 'Lazer',
+      color: '#3b82f6',
+      isSystem: false,
+      createdAt: '2026-10-01T00:00:00.000Z',
+    },
+  };
+
+  const mockAcrossWeekEvent: CalendarFeedItem = {
+    id: 'evt-across-1',
+    type: 'event',
+    title: 'Congresso Internacional',
+    startTime: '2026-10-08T08:00:00.000Z', // Quinta
+    endTime: '2026-10-14T18:00:00.000Z',   // Quarta da semana seguinte
+    isAllDay: false,
+  };
+
+  const mockSingleDayEvent: CalendarFeedItem = {
+    id: 'evt-single-1',
+    type: 'event',
+    title: 'Dentista',
+    startTime: '2026-10-15T14:00:00.000Z',
+    endTime: '2026-10-15T15:00:00.000Z',
+    isAllDay: false,
+  };
+
+  const defaultProps = {
+    currentDate: new Date('2026-10-01T12:00:00.000Z'),
+    feedItems: [mockMultiDayEvent, mockSingleDayEvent],
+    onSelectDay: vi.fn(),
+    onSelectItem: vi.fn(),
+  };
+
+  it('deve renderizar o evento multi-dia como um card contínuo com título único e sem setas ou (fim)', () => {
+    render(<MonthView {...defaultProps} />);
+
+    // O título "Viagem de Férias" deve ser renderizado uma única vez para o bloco contínuo na semana
+    const eventCard = screen.getByText('Viagem de Férias');
+    expect(eventCard).toBeTruthy();
+
+    // Não deve conter setas -> ou indicador (fim)
+    expect(screen.queryByText('→')).toBeNull();
+    expect(screen.queryByText('(fim)')).toBeNull();
+
+    // Deve ter extremidades arredondadas (início e fim na mesma semana)
+    const cardContainer = eventCard.closest('div[style*="grid-column-start"]') || eventCard.parentElement;
+    expect(cardContainer?.className).toContain('rounded-l-md');
+    expect(cardContainer?.className).toContain('rounded-r-md');
+  });
+
+  it('deve aplicar borda retangular na transição de semana (sábado sem arredondamento à direita, domingo sem arredondamento à esquerda)', () => {
+    render(<MonthView {...defaultProps} feedItems={[mockAcrossWeekEvent]} />);
+
+    const congressCards = screen.getAllByText('Congresso Internacional');
+    // Deve haver 2 cards contínuos: um na semana 1 e outro na semana 2
+    expect(congressCards).toHaveLength(2);
+
+    const week1Card = congressCards[0].closest('div[style*="grid-column-start"]') || congressCards[0].parentElement;
+    const week2Card = congressCards[1].closest('div[style*="grid-column-start"]') || congressCards[1].parentElement;
+
+    // Semana 1: começa quinta (rounded-l-md), termina sábado na borda (rounded-r-none)
+    expect(week1Card?.className).toContain('rounded-l-md');
+    expect(week1Card?.className).toContain('rounded-r-none');
+
+    // Semana 2: continua domingo na borda (rounded-l-none), termina quarta (rounded-r-md)
+    expect(week2Card?.className).toContain('rounded-l-none');
+    expect(week2Card?.className).toContain('rounded-r-md');
+  });
+
+  it('deve chamar onSelectItem ao clicar na barra contínua do evento', () => {
+    render(<MonthView {...defaultProps} />);
+
+    const eventCard = screen.getByText('Viagem de Férias');
+    fireEvent.click(eventCard);
+    expect(defaultProps.onSelectItem).toHaveBeenCalledWith(mockMultiDayEvent);
+  });
+
+  it('deve chamar onSelectDay ao clicar na célula de um dia', () => {
+    render(<MonthView {...defaultProps} />);
+
+    const day20 = screen.getByText('20');
+    fireEvent.click(day20.closest('.group')!);
+    expect(defaultProps.onSelectDay).toHaveBeenCalled();
+  });
+});

@@ -8,7 +8,7 @@ import {
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { CalendarFeedItem } from '@health-tracker/shared';
-import { formatTime } from '../../lib/date';
+import { formatTime, isMultiDayInterval, layoutWeekEvents } from '../../lib/date';
 import { CalendarClock } from 'lucide-react';
 import { useRef, useEffect } from 'react';
 
@@ -100,9 +100,14 @@ export function WeekView({
     }
   }, []);
 
-  // Separa eventos de dia inteiro e eventos com horário
-  const allDayItems = feedItems.filter((i) => i.isAllDay);
-  const timedItems = feedItems.filter((i) => !i.isAllDay);
+  // Separa itens do cabeçalho (dia inteiro ou multi-dia >= 24h) e eventos de grade horária
+  const isHeaderItem = (item: CalendarFeedItem) => {
+    return item.isAllDay || isMultiDayInterval(item.startTime, item.endTime);
+  };
+
+  const headerItems = feedItems.filter(isHeaderItem);
+  const timedItems = feedItems.filter((i) => !isHeaderItem(i));
+  const headerLayout = layoutWeekEvents(days, headerItems);
 
   // Calcula posicionamento de um evento na coluna
   const getItemStyle = (item: CalendarFeedItem) => {
@@ -154,43 +159,77 @@ export function WeekView({
           })}
         </div>
 
-        {/* Seção de Dia Inteiro (All Day) se houver */}
-        {allDayItems.length > 0 && (
-          <div className="grid grid-cols-[60px_repeat(7,1fr)] border-t border-slate-200 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-900/50">
-            <div className="p-1.5 text-right text-[10px] font-medium text-slate-400 border-r border-slate-200 dark:border-slate-800">
+        {/* Seção de Dia Inteiro / Multi-dia se houver */}
+        {headerItems.length > 0 && (
+          <div className="grid grid-cols-[60px_repeat(7,1fr)] border-t border-slate-200 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-900/50 relative">
+            <div className="p-1.5 text-right text-[10px] font-medium text-slate-400 border-r border-slate-200 dark:border-slate-800 flex items-center justify-end">
               Dia todo
             </div>
 
-            {days.map((day) => {
-              const dayAllDay = allDayItems.filter((i) =>
-                isSameDay(new Date(i.startTime), day)
-              );
+            {/* Colunas dos 7 dias com divisórias */}
+            <div className="col-span-7 grid grid-cols-7 divide-x divide-slate-200 dark:divide-slate-800 h-full min-h-[34px]">
+              {days.map((day) => (
+                <div key={day.toISOString()} className="h-full" />
+              ))}
+            </div>
 
-              return (
-                <div
-                  key={day.toISOString()}
-                  className="p-1 space-y-1 border-r last:border-r-0 border-slate-200 dark:border-slate-800 min-h-[32px]"
-                >
-                  {dayAllDay.map((item) => {
-                    const tagColor = item.tag?.color || '#6366f1';
-                    return (
-                      <div
-                        key={item.id}
-                        onClick={() => onSelectItem(item)}
-                        className="rounded px-1.5 py-0.5 text-[10px] font-medium truncate cursor-pointer hover:opacity-80"
-                        style={{
-                          backgroundColor: `${tagColor}20`,
-                          color: tagColor,
-                          borderLeft: `2px solid ${tagColor}`,
-                        }}
-                      >
-                        {item.title}
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
+            {/* Camada de eventos contínuos no topo */}
+            <div
+              className="absolute left-[60px] right-0 top-0 bottom-0 grid grid-cols-7 gap-y-1 p-1 pointer-events-none"
+              style={{
+                gridTemplateRows: `repeat(${headerLayout.maxTrack + 1}, 22px)`,
+              }}
+            >
+              {headerLayout.placedEvents.map(
+                ({
+                  item,
+                  startIndex,
+                  endIndex,
+                  track,
+                  isActualStart,
+                  isActualEnd,
+                }) => {
+                  const isAppointment = item.type === 'appointment';
+                  const tagColor =
+                    item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
+
+                  return (
+                    <div
+                      key={`${item.id}-week`}
+                      onClick={() => onSelectItem(item)}
+                      style={{
+                        gridColumnStart: startIndex + 1,
+                        gridColumnEnd: endIndex + 2,
+                        gridRowStart: track + 1,
+                        backgroundColor: `${tagColor}25`,
+                        color: tagColor,
+                        borderLeft: isActualStart
+                          ? `3px solid ${tagColor}`
+                          : 'none',
+                        borderRight: isActualEnd
+                          ? `3px solid ${tagColor}`
+                          : 'none',
+                      }}
+                      className={`pointer-events-auto h-[22px] flex items-center gap-1.5 px-2 text-[10px] font-medium truncate cursor-pointer hover:opacity-85 shadow-xs transition-all ${
+                        isActualStart ? 'rounded-l-md ml-0.5' : 'rounded-l-none ml-0'
+                      } ${
+                        isActualEnd ? 'rounded-r-md mr-0.5' : 'rounded-r-none mr-0'
+                      }`}
+                      title={`${item.title} (${
+                        item.isAllDay
+                          ? 'Dia Inteiro'
+                          : `${formatTime(item.startTime)} - ${formatTime(item.endTime)}`
+                      })`}
+                    >
+                      {isAppointment && (
+                        <CalendarClock className="h-2.5 w-2.5 shrink-0" />
+                      )}
+                      <span className="truncate">{item.title}</span>
+                    </div>
+                  );
+                }
+              )}
+            </div>
           </div>
         )}
       </div>

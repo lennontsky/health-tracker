@@ -5,13 +5,12 @@ import {
   endOfWeek,
   eachDayOfInterval,
   isSameMonth,
-  isSameDay,
   isToday,
   format,
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { CalendarFeedItem } from '@health-tracker/shared';
-import { formatTime } from '../../lib/date';
+import { formatTime, formatDate, layoutWeekEvents } from '../../lib/date';
 import { CalendarClock } from 'lucide-react';
 
 type MonthViewProps = {
@@ -36,13 +35,11 @@ export function MonthView({
 
   const days = eachDayOfInterval({ start: startDate, end: endDate });
 
-  // Agrupa os itens por data YYYY-MM-DD
-  const getItemsForDay = (day: Date) => {
-    return feedItems.filter((item) => {
-      const itemDate = new Date(item.startTime);
-      return isSameDay(itemDate, day);
-    });
-  };
+  // Agrupa os dias em blocos semanais de 7 dias
+  const weeks: Date[][] = [];
+  for (let i = 0; i < days.length; i += 7) {
+    weeks.push(days.slice(i, i + 7));
+  }
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 overflow-hidden">
@@ -55,71 +52,110 @@ export function MonthView({
         ))}
       </div>
 
-      {/* Grade de dias do mês */}
-      <div className="grid grid-cols-7 divide-x divide-y divide-slate-200 dark:divide-slate-800">
-        {days.map((day) => {
-          const isCurrentMonth = isSameMonth(day, currentDate);
-          const isCurrentDay = isToday(day);
-          const dayItems = getItemsForDay(day);
+      {/* Grade de semanas do mês com barras de eventos contínuas */}
+      <div className="divide-y divide-slate-200 dark:divide-slate-800">
+        {weeks.map((weekDays, weekIndex) => {
+          const { placedEvents, maxTrack } = layoutWeekEvents(weekDays, feedItems);
 
           return (
             <div
-              key={day.toISOString()}
-              onClick={() => onSelectDay(day)}
-              className={`min-h-[105px] p-1.5 transition-colors cursor-pointer group flex flex-col justify-between ${
-                !isCurrentMonth
-                  ? 'bg-slate-50/50 text-slate-400 dark:bg-slate-950/20 dark:text-slate-600'
-                  : 'hover:bg-slate-50 dark:hover:bg-slate-800/30'
-              }`}
+              key={weekIndex}
+              className="relative min-h-[110px] flex flex-col"
             >
-              <div className="flex items-center justify-between">
-                <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
-                    isCurrentDay
-                      ? 'bg-indigo-600 text-white font-bold'
-                      : isCurrentMonth
-                      ? 'text-slate-700 dark:text-slate-300'
-                      : 'text-slate-400 dark:text-slate-600'
-                  }`}
-                >
-                  {format(day, 'd')}
-                </span>
-
-                {dayItems.length > 3 && (
-                  <span className="text-[10px] font-medium text-slate-400">
-                    +{dayItems.length - 2}
-                  </span>
-                )}
-              </div>
-
-              {/* Lista compacta de eventos/consultas do dia */}
-              <div className="mt-1 space-y-1 flex-1 overflow-hidden">
-                {dayItems.slice(0, 3).map((item) => {
-                  const isAppointment = item.type === 'appointment';
-                  const tagColor = item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
+              {/* Grade de fundo com as 7 células da semana */}
+              <div className="absolute inset-0 grid grid-cols-7 divide-x divide-slate-200 dark:divide-slate-800">
+                {weekDays.map((day) => {
+                  const isCurrentMonth = isSameMonth(day, currentDate);
+                  const isCurrentDay = isToday(day);
 
                   return (
                     <div
-                      key={item.id}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectItem(item);
-                      }}
-                      className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium truncate transition-all hover:opacity-80"
-                      style={{
-                        backgroundColor: `${tagColor}20`,
-                        color: tagColor,
-                        borderLeft: `2.5px solid ${tagColor}`,
-                      }}
-                      title={`${item.title} (${item.isAllDay ? 'Dia Inteiro' : formatTime(item.startTime)})`}
+                      key={day.toISOString()}
+                      onClick={() => onSelectDay(day)}
+                      className={`h-full p-1.5 transition-colors cursor-pointer group flex flex-col justify-start ${
+                        !isCurrentMonth
+                          ? 'bg-slate-50/50 text-slate-400 dark:bg-slate-950/20 dark:text-slate-600'
+                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/30'
+                      }`}
                     >
-                      {isAppointment && (
-                        <CalendarClock className="h-2.5 w-2.5 shrink-0" />
-                      )}
-                      <span className="truncate">{item.title}</span>
+                      <span
+                        className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
+                          isCurrentDay
+                            ? 'bg-indigo-600 text-white font-bold'
+                            : isCurrentMonth
+                            ? 'text-slate-700 dark:text-slate-300'
+                            : 'text-slate-400 dark:text-slate-600'
+                        }`}
+                      >
+                        {format(day, 'd')}
+                      </span>
                     </div>
                   );
                 })}
+              </div>
+
+              {/* Camada de eventos contínuos da semana */}
+              <div
+                className="relative z-10 grid grid-cols-7 gap-y-1 pt-8 pb-2 pointer-events-none"
+                style={{
+                  gridTemplateRows:
+                    placedEvents.length > 0
+                      ? `repeat(${maxTrack + 1}, 22px)`
+                      : '22px',
+                }}
+              >
+                {placedEvents.map(
+                  ({
+                    item,
+                    startIndex,
+                    endIndex,
+                    track,
+                    isActualStart,
+                    isActualEnd,
+                  }) => {
+                    const isAppointment = item.type === 'appointment';
+                    const tagColor =
+                      item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
+
+                    const tooltip = item.isAllDay
+                      ? `${item.title} (Dia Inteiro)`
+                      : `${item.title} (${formatDate(item.startTime)} às ${formatTime(item.startTime)} até ${formatDate(item.endTime)} às ${formatTime(item.endTime)})`;
+
+                    return (
+                      <div
+                        key={`${item.id}-w${weekIndex}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectItem(item);
+                        }}
+                        style={{
+                          gridColumnStart: startIndex + 1,
+                          gridColumnEnd: endIndex + 2,
+                          gridRowStart: track + 1,
+                          backgroundColor: `${tagColor}25`,
+                          color: tagColor,
+                          borderLeft: isActualStart
+                            ? `3px solid ${tagColor}`
+                            : 'none',
+                          borderRight: isActualEnd
+                            ? `3px solid ${tagColor}`
+                            : 'none',
+                        }}
+                        className={`pointer-events-auto h-[22px] flex items-center gap-1.5 px-2 text-[11px] font-medium truncate cursor-pointer transition-all hover:opacity-85 shadow-xs ${
+                          isActualStart ? 'rounded-l-md ml-1' : 'rounded-l-none ml-0'
+                        } ${
+                          isActualEnd ? 'rounded-r-md mr-1' : 'rounded-r-none mr-0'
+                        }`}
+                        title={tooltip}
+                      >
+                        {isAppointment && (
+                          <CalendarClock className="h-3 w-3 shrink-0" />
+                        )}
+                        <span className="truncate">{item.title}</span>
+                      </div>
+                    );
+                  }
+                )}
               </div>
             </div>
           );
