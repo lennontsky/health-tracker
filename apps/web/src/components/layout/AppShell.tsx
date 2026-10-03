@@ -2,14 +2,16 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { BottomNav } from './BottomNav';
 import { SubjectSelector } from '../SubjectSelector';
+import { EnvironmentBadge } from './EnvironmentBadge';
 
 /**
- * Shell principal da aplicaǜo: Sidebar (desktop) + BottomNav (mobile) +
- * ǭrea de conteǧdo renderizada pelas rotas filhas via <Outlet />.
+ * Shell principal da aplicação: Sidebar (desktop) + BottomNav (mobile) +
+ * Área de conteúdo renderizada pelas rotas filhas via <Outlet />.
  */
 export function AppShell() {
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+      <EnvironmentBadge />
       <Sidebar />
 
       <div className="flex flex-1 flex-col">
