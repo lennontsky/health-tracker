@@ -6,17 +6,23 @@ import * as substancesService from './substances.service.js';
 
 const idParamSchema = z.object({ id: z.string().uuid() });
 
+const listQuerySchema = z.object({
+  subjectId: z.string().optional(),
+});
+
 export const substanceRoutes: FastifyPluginAsync = async (app) => {
-  app.get(
+  app.get<{ Querystring: { subjectId?: string } }>(
     '/api/substances/log',
     {
       schema: {
         tags: ['substances'],
         summary: 'Listar registros de substâncias',
+        querystring: toJsonSchema(listQuerySchema),
       },
     },
     async (request, reply): Promise<SubstanceLog[]> => {
-      const logs = await substancesService.listSubstanceLogs(request.userId);
+      const { subjectId } = request.query;
+      const logs = await substancesService.listSubstanceLogs(request.userId, subjectId);
       return logs;
     },
   );

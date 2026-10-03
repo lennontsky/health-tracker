@@ -78,6 +78,9 @@ export async function listAppointments(userId: string, status?: string, subjectI
   if (subjectId) {
     conditions.push(eq(appointments.subjectId, subjectId));
   }
+  if (subjectId) {
+    conditions.push(eq(appointments.subjectId, subjectId));
+  }
 
   const appointmentList = await db.query.appointments.findMany({
     where: and(...conditions),

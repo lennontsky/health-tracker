@@ -20,12 +20,23 @@ const sleepLogUpdateSchema = z
     message: 'At least one sleep log field must be provided',
   });
 
+const listQuerySchema = z.object({
+  subjectId: z.string().optional(),
+});
+
 export const sleepRoutes: FastifyPluginAsync = async (app) => {
-  app.get(
+  app.get<{ Querystring: { subjectId?: string } }>(
     '/api/sleep',
-    { schema: { tags: ['sleep'], summary: 'Listar episódios de sono' } },
+    {
+      schema: {
+        tags: ['sleep'],
+        summary: 'Listar episódios de sono',
+        querystring: toJsonSchema(listQuerySchema),
+      },
+    },
     async (request) => {
-      return sleepService.listSleepLogs(request.userId);
+      const { subjectId } = request.query;
+      return sleepService.listSleepLogs(request.userId, subjectId);
     },
   );
 

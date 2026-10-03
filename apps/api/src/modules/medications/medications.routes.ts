@@ -23,10 +23,25 @@ const medicationLogUpdateSchema = medicationLogSchema
     message: 'At least one medication log field must be provided',
   });
 
+const listQuerySchema = z.object({
+  subjectId: z.string().optional(),
+});
+
 export const medicationRoutes: FastifyPluginAsync = async (app) => {
-  app.get('/api/medications', { schema: { tags: ['medications'], summary: 'Listar medicamentos' } }, async (request) => {
-    return medicationsService.listMedications(request.userId);
-  });
+  app.get<{ Querystring: { subjectId?: string } }>(
+    '/api/medications',
+    {
+      schema: {
+        tags: ['medications'],
+        summary: 'Listar medicamentos',
+        querystring: toJsonSchema(listQuerySchema),
+      },
+    },
+    async (request) => {
+      const { subjectId } = request.query;
+      return medicationsService.listMedications(request.userId, subjectId);
+    },
+  );
 
   app.post(
     '/api/medications',
@@ -127,11 +142,18 @@ export const medicationRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.get(
+  app.get<{ Querystring: { subjectId?: string } }>(
     '/api/medications/log',
-    { schema: { tags: ['medications'], summary: 'Listar tomadas de medicamentos' } },
+    {
+      schema: {
+        tags: ['medications'],
+        summary: 'Listar tomadas de medicamentos',
+        querystring: toJsonSchema(listQuerySchema),
+      },
+    },
     async (request) => {
-      return medicationsService.listMedicationLogs(request.userId);
+      const { subjectId } = request.query;
+      return medicationsService.listMedicationLogs(request.userId, subjectId);
     },
   );
 

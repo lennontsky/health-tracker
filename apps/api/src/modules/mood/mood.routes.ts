@@ -14,12 +14,23 @@ const moodLogUpdateSchema = moodLogSchema
     message: 'At least one mood log field must be provided',
   });
 
+const listQuerySchema = z.object({
+  subjectId: z.string().optional(),
+});
+
 export const moodRoutes: FastifyPluginAsync = async (app) => {
-  app.get(
+  app.get<{ Querystring: { subjectId?: string } }>(
     '/api/mood',
-    { schema: { tags: ['mood'], summary: 'Listar registros de humor' } },
+    {
+      schema: {
+        tags: ['mood'],
+        summary: 'Listar registros de humor',
+        querystring: toJsonSchema(listQuerySchema),
+      },
+    },
     async (request) => {
-      return moodService.listMoodLogs(request.userId);
+      const { subjectId } = request.query;
+      return moodService.listMoodLogs(request.userId, subjectId);
     },
   );
 

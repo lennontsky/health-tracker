@@ -23,12 +23,23 @@ const symptomLogUpdateSchema = symptomLogSchema
     message: 'At least one symptom log field must be provided',
   });
 
+const listQuerySchema = z.object({
+  subjectId: z.string().optional(),
+});
+
 export const symptomRoutes: FastifyPluginAsync = async (app) => {
-  app.get(
+  app.get<{ Querystring: { subjectId?: string } }>(
     '/api/symptoms',
-    { schema: { tags: ['symptoms'], summary: 'Listar catálogo de sintomas' } },
+    {
+      schema: {
+        tags: ['symptoms'],
+        summary: 'Listar catálogo de sintomas',
+        querystring: toJsonSchema(listQuerySchema),
+      },
+    },
     async (request) => {
-      return symptomService.listSymptoms(request.userId);
+      const { subjectId } = request.query;
+      return symptomService.listSymptoms(request.userId, subjectId);
     },
   );
 
@@ -151,11 +162,18 @@ export const symptomRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.get(
+  app.get<{ Querystring: { subjectId?: string } }>(
     '/api/symptoms/log',
-    { schema: { tags: ['symptoms'], summary: 'Listar ocorrências de sintomas' } },
+    {
+      schema: {
+        tags: ['symptoms'],
+        summary: 'Listar ocorrências de sintomas',
+        querystring: toJsonSchema(listQuerySchema),
+      },
+    },
     async (request) => {
-      return symptomService.listSymptomLogs(request.userId);
+      const { subjectId } = request.query;
+      return symptomService.listSymptomLogs(request.userId, subjectId);
     },
   );
 

@@ -45,11 +45,15 @@ export async function deletePhotoFile(photoPath: string | null) {
   }
 }
 
-export async function listMeals(userId: string) {
+export async function listMeals(userId: string, subjectId?: string) {
+  const conditions = [eq(meals.userId, userId)];
+  if (subjectId) {
+    conditions.push(eq(meals.subjectId, subjectId));
+  }
   return db
     .select()
     .from(meals)
-    .where(eq(meals.userId, userId))
+    .where(and(...conditions))
     .orderBy(desc(meals.eatenAt));
 }
 

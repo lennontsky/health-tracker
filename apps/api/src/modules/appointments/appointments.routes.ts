@@ -19,7 +19,7 @@ const attachmentParamsSchema = z.object({
 
 const listQuerySchema = z.object({
   status: appointmentStatusSchema.optional(),
-  subjectId: z.string().uuid().optional(),
+  subjectId: z.string().optional(),
 });
 
 const appointmentUpdateSchema = appointmentSchema
