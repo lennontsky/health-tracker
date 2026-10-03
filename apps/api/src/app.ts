@@ -72,6 +72,7 @@ export async function buildServer() {
         { name: 'activities', description: 'Atividades e eventos do dia' },
         { name: 'appointments', description: 'Consultas médicas' },
         { name: 'dashboard', description: 'Dados agregados para o gráfico e visão diária' },
+        { name: 'family', description: 'Gerenciamento de membros e dependentes' },
       ],
     },
   });
