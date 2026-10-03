@@ -27,9 +27,13 @@ const appointmentUploads = fileURLToPath(
   new URL('../data/uploads/appointments', import.meta.url),
 );
 
+import { ensureDatabaseSetup } from './db/setup.js';
+
 export async function buildServer() {
   mkdirSync(mealUploads, { recursive: true });
   mkdirSync(appointmentUploads, { recursive: true });
+
+  ensureDatabaseSetup();
 
   const app = Fastify({ logger: true });
 
