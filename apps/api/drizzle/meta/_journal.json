@@ -27,8 +27,9 @@
       "idx": 3,
       "version": "6",
       "when": 1791071208259,
-      "tag": "0003_cuddly_hercules",
+      "tag": "0003_add_lists_and_list_items_tables",
       "breakpoints": true
+
     }
   ]
 }
