@@ -34,7 +34,7 @@ describe('useMedications hooks', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toEqual(mockMeds);
-    expect(medicationsApi.list).toHaveBeenCalled();
+    expect(medicationsApi.list).toHaveBeenCalledWith('00000000-0000-0000-0000-000000000001');
   });
 
   it('should create medication log and invalidate queries', async () => {

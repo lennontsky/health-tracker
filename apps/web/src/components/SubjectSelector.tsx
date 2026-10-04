@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
+import { DEFAULT_USER_ID } from '@health-tracker/shared';
 import { useFamily } from '../features/family/hooks/useFamily';
 import { useSubject } from '../contexts/SubjectContext';
 import { Check, User, Users } from 'lucide-react';
-
-const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000001';
 
 export function SubjectSelector() {
   const { activeSubjectId, setActiveSubjectId } = useSubject();

@@ -1,11 +1,18 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull, or } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { medicationLogs, medications } from '../../db/schema.js';
 
 export async function listMedications(userId: string, subjectId?: string) {
   const conditions = [eq(medications.userId, userId)];
-  if (subjectId) {
-    conditions.push(eq(medications.subjectId, subjectId));
+  if (subjectId === 'all') {
+    // Retorna todos os medicamentos do tenant sem filtro de subject
+  } else {
+    const targetSubjectId = subjectId || userId;
+    conditions.push(
+      targetSubjectId === userId
+        ? or(eq(medications.subjectId, targetSubjectId), isNull(medications.subjectId))!
+        : eq(medications.subjectId, targetSubjectId),
+    );
   }
   return db
     .select()
@@ -21,6 +28,7 @@ export async function createMedication(userId: string, data: any) {
       id: crypto.randomUUID(),
       userId,
       ...data,
+      subjectId: data.subjectId || userId,
       createdAt: new Date().toISOString(),
     })
     .returning();
@@ -56,8 +64,15 @@ export async function deleteMedication(userId: string, id: string) {
 
 export async function listMedicationLogs(userId: string, subjectId?: string) {
   const conditions = [eq(medicationLogs.userId, userId)];
-  if (subjectId) {
-    conditions.push(eq(medicationLogs.subjectId, subjectId));
+  if (subjectId === 'all') {
+    // Retorna todos os logs do tenant sem filtro de subject
+  } else {
+    const targetSubjectId = subjectId || userId;
+    conditions.push(
+      targetSubjectId === userId
+        ? or(eq(medicationLogs.subjectId, targetSubjectId), isNull(medicationLogs.subjectId))!
+        : eq(medicationLogs.subjectId, targetSubjectId),
+    );
   }
   return db
     .select()
@@ -68,7 +83,7 @@ export async function listMedicationLogs(userId: string, subjectId?: string) {
 
 export async function checkMedicationExists(userId: string, medicationId: string) {
   const [medication] = await db
-    .select({ id: medications.id })
+    .select({ id: medications.id, subjectId: medications.subjectId })
     .from(medications)
     .where(
       and(
@@ -81,12 +96,19 @@ export async function checkMedicationExists(userId: string, medicationId: string
 }
 
 export async function createMedicationLog(userId: string, data: any) {
+  let logSubjectId = data.subjectId;
+  if (!logSubjectId && data.medicationId) {
+    const medication = await checkMedicationExists(userId, data.medicationId);
+    logSubjectId = medication?.subjectId;
+  }
+
   const [log] = await db
     .insert(medicationLogs)
     .values({
       id: crypto.randomUUID(),
       userId,
       medicationId: data.medicationId,
+      subjectId: logSubjectId || userId,
       takenAt: data.takenAt
         ? new Date(data.takenAt).toISOString()
         : new Date().toISOString(),

@@ -1,6 +1,6 @@
 export const seedConfig = {
   family: {
-    id: 'f0000000-0000-0000-0000-0000000000s2',
+    id: '00000000-0000-4000-e000-000000000001',
     name: 'Família Zinho',
   },
   users: [
@@ -27,12 +27,12 @@ export const seedConfig = {
       type: 'child' as const,
     },
     {
-      id: 'p0000000-0000-0000-0000-000000000001',
+      id: '00000000-0000-4000-c000-000000000001',
       name: 'Pingado Zinho (Cachorro)', 
       type: 'pet' as const,
     },
     {
-      id: 'p0000000-0000-0000-0000-000000000002',
+      id: '00000000-0000-4000-c000-000000000002',
       name: 'Pudim Zinho (Gato)',
       type: 'pet' as const,
     },
@@ -40,7 +40,7 @@ export const seedConfig = {
   generateHistoricalLogsDays: 7,
   medications: [
     {
-      id: 'm0000000-0000-0000-0000-000000000001',
+      id: '00000000-0000-4000-b000-000000000001',
       subjectId: '00000000-0000-0000-0000-000000000001', // Eu Zinho
       name: 'Vitamina C',
       dosage: '1000mg',
@@ -48,8 +48,8 @@ export const seedConfig = {
       dosesPerDay: 1,
     },
     {
-      id: 'm0000000-0000-0000-0000-000000000002',
-      subjectId: 'p0000000-0000-0000-0000-000000000001', // Pingado Zinho
+      id: '00000000-0000-4000-b000-000000000002',
+      subjectId: '00000000-0000-4000-c000-000000000001', // Pingado Zinho
       name: 'Antipulgas',
       dosage: '1 comprimido',
       scheduledTime: '12:00',
