@@ -254,3 +254,10 @@ Este projeto possui extensões (em `.agents/skills`) para governar os Agentes Au
 - **`develop-issue`**: Pega uma issue da coluna Ready, atribui ao desenvolvedor responsável, implementa seguindo o plano aprovado, valida localmente e abre o Pull Request com assignee.
 - **`address-feedback`**: Escopo focado. Pega um PR ativo, lê os feedbacks apontados pelo humano via GitHub CLI e aplica correções na branch.
 - **`validate-architecture`**: Audita a branch atual contra as premissas inegociáveis do projeto, decisões arquiteturais (ADRs) e limites do monorepo (`docs/README.md`, `docs/adrs/` e `.agents/rules/`).
+
+---
+
+## 7. 🗺️ Planejamento e Roadmap
+
+Para consultar a análise detalhada do backlog, agrupamento por domínio técnico e ordem recomendada de execução em ondas, consulte o documento persistente:
+* [Roadmap de Execução & Backlog](roadmap.md)
