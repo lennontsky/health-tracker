@@ -17,6 +17,7 @@ import {
   useDeleteAppointmentAttachment,
 } from '../hooks/useAppointments';
 import { formatDate, formatDateTime } from '../../../lib/date';
+import { formatAppointmentInterval } from '../utils/duration';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { AppointmentFormModal } from './AppointmentFormModal';
@@ -212,7 +213,10 @@ export function AppointmentList() {
                   </div>
 
                   <p className="text-xs text-slate-400 dark:text-slate-500">
-                    {formatDateTime(appointment.appointmentAt)}
+                    {formatAppointmentInterval(
+                      appointment.appointmentAt,
+                      appointment.endTime,
+                    )}
                   </p>
                 </div>
 

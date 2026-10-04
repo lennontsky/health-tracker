@@ -8,7 +8,7 @@ import {
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { CalendarFeedItem } from '@health-tracker/shared';
-import { formatTime, isMultiDayInterval, layoutWeekEvents } from '../../lib/date';
+import { formatTime, formatDurationBetween, isMultiDayInterval, layoutWeekEvents } from '../../lib/date';
 import { CalendarClock } from 'lucide-react';
 import { useRef, useEffect } from 'react';
 
@@ -289,6 +289,14 @@ export function WeekView({
                   const widthPercent = 100 / layout.totalCols;
                   const leftPercent = layout.colIndex * widthPercent;
 
+                  const durationStr =
+                    isAppointment && !item.isAllDay && item.endTime
+                      ? formatDurationBetween(item.startTime, item.endTime)
+                      : '';
+                  const displayTitle = durationStr
+                    ? `${item.title} (${durationStr})`
+                    : item.title;
+
                   return (
                     <div
                       key={item.id}
@@ -310,7 +318,7 @@ export function WeekView({
                         {isAppointment && (
                           <CalendarClock className="h-3 w-3 shrink-0" />
                         )}
-                        <span className="truncate">{item.title}</span>
+                        <span className="truncate">{displayTitle}</span>
                       </div>
                       <div className="text-[10px] opacity-80 mt-0.5">
                         {formatTime(item.startTime)} - {formatTime(item.endTime)}

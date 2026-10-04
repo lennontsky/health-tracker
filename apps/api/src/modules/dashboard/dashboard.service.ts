@@ -1,4 +1,4 @@
-import { and, asc, between, eq, gte } from 'drizzle-orm';
+import { and, asc, between, eq, gte, isNotNull, or } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import {
   activities,
@@ -148,7 +148,13 @@ export async function getDashboardData(userId: string, startISO: string, endISO:
         and(
           eq(appointments.userId, userId),
           eq(appointments.status, 'scheduled'),
-          gte(appointments.appointmentAt, new Date().toISOString()),
+          or(
+            gte(appointments.appointmentAt, new Date().toISOString()),
+            and(
+              isNotNull(appointments.endTime),
+              gte(appointments.endTime, new Date().toISOString()),
+            ),
+          ),
           subCond(appointments.subjectId),
         ),
       )

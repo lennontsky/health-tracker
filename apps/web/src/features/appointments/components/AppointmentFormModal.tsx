@@ -24,10 +24,17 @@ import {
 } from '../hooks/useAppointments';
 import {
   formatDate,
+  formatDateTime,
   isoToLocalInput,
   localInputToISO,
   nowForLocalInput,
 } from '../../../lib/date';
+import {
+  APPOINTMENT_DURATION_PRESETS,
+  DEFAULT_APPOINTMENT_DURATION,
+  calculateLocalEndTime,
+  type DurationPresetOption,
+} from '../utils/duration';
 import { Modal } from '../../../components/ui/Modal';
 import { Field } from '../../../components/ui/Field';
 import { Select } from '../../../components/ui/Select';
@@ -79,6 +86,10 @@ export function AppointmentFormModal({
   const [specialty, setSpecialty] = useState('');
   const [professionalName, setProfessionalName] = useState('');
   const [appointmentAt, setAppointmentAt] = useState(nowForLocalInput());
+  const [durationPreset, setDurationPreset] =
+    useState<DurationPresetOption>(DEFAULT_APPOINTMENT_DURATION);
+  const [customEndTime, setCustomEndTime] = useState('');
+  const [timeValidationError, setTimeValidationError] = useState<string | null>(null);
   const [status, setStatus] = useState<AppointmentStatus>('scheduled');
   const [preNotes, setPreNotes] = useState('');
   const [postNotes, setPostNotes] = useState('');
@@ -108,20 +119,50 @@ export function AppointmentFormModal({
     if (appointment) {
       setSpecialty(appointment.specialty);
       setProfessionalName(appointment.professionalName);
-      setAppointmentAt(isoToLocalInput(appointment.appointmentAt));
+      const localStart = isoToLocalInput(appointment.appointmentAt);
+      setAppointmentAt(localStart);
       setStatus(appointment.status);
       setPreNotes(appointment.preNotes ?? '');
       setPostNotes(appointment.postNotes ?? '');
       setReturnDate('');
+
+      if (appointment.endTime) {
+        const localEnd = isoToLocalInput(appointment.endTime);
+        setCustomEndTime(localEnd);
+
+        const startMs = new Date(appointment.appointmentAt).getTime();
+        const endMs = new Date(appointment.endTime).getTime();
+        const diffMinutes = Math.round((endMs - startMs) / 60000);
+
+        const matchedPreset = APPOINTMENT_DURATION_PRESETS.find(
+          (p) => p.value === diffMinutes,
+        );
+        if (matchedPreset) {
+          setDurationPreset(matchedPreset.value);
+        } else {
+          setDurationPreset('custom');
+        }
+      } else {
+        setDurationPreset(DEFAULT_APPOINTMENT_DURATION);
+        setCustomEndTime(
+          calculateLocalEndTime(localStart, DEFAULT_APPOINTMENT_DURATION),
+        );
+      }
     } else {
+      const defaultStart = nowForLocalInput();
       setSpecialty('');
       setProfessionalName('');
-      setAppointmentAt(nowForLocalInput());
+      setAppointmentAt(defaultStart);
+      setDurationPreset(DEFAULT_APPOINTMENT_DURATION);
+      setCustomEndTime(
+        calculateLocalEndTime(defaultStart, DEFAULT_APPOINTMENT_DURATION),
+      );
       setStatus('scheduled');
       setPreNotes('');
       setPostNotes('');
       setReturnDate('');
     }
+    setTimeValidationError(null);
     setDraftAttachments([]);
     setAttachmentError(null);
   }, [open, appointment]);
@@ -129,7 +170,29 @@ export function AppointmentFormModal({
   function resetAndClose() {
     setDraftAttachments([]);
     setAttachmentError(null);
+    setTimeValidationError(null);
     onClose();
+  }
+
+  function handleAppointmentAtChange(newStart: string) {
+    setAppointmentAt(newStart);
+    setTimeValidationError(null);
+    if (durationPreset !== 'custom') {
+      setCustomEndTime(calculateLocalEndTime(newStart, durationPreset));
+    }
+  }
+
+  function handlePresetSelect(preset: DurationPresetOption) {
+    setDurationPreset(preset);
+    setTimeValidationError(null);
+    if (preset !== 'custom') {
+      setCustomEndTime(calculateLocalEndTime(appointmentAt, preset));
+    }
+  }
+
+  function handleCustomEndTimeChange(newEnd: string) {
+    setCustomEndTime(newEnd);
+    setTimeValidationError(null);
   }
 
   function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
@@ -193,14 +256,45 @@ export function AppointmentFormModal({
     }
   }
 
+  const computedEndLocal =
+    durationPreset === 'custom'
+      ? customEndTime
+      : calculateLocalEndTime(appointmentAt, durationPreset);
+
+  const previewEndFormatted =
+    computedEndLocal && !isNaN(new Date(localInputToISO(computedEndLocal)).getTime())
+      ? formatDateTime(localInputToISO(computedEndLocal))
+      : '';
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!specialty.trim() || !professionalName.trim()) return;
+
+    if (!computedEndLocal) {
+      setTimeValidationError('Informe a data e horário de término.');
+      return;
+    }
+
+    const startTimestamp = new Date(localInputToISO(appointmentAt)).getTime();
+    const endTimestamp = new Date(localInputToISO(computedEndLocal)).getTime();
+
+    if (isNaN(startTimestamp) || isNaN(endTimestamp)) {
+      setTimeValidationError('Data ou horário inválido.');
+      return;
+    }
+
+    if (endTimestamp <= startTimestamp) {
+      setTimeValidationError(
+        'O horário de término deve ser posterior ao início da consulta.',
+      );
+      return;
+    }
 
     const input = {
       specialty: specialty.trim(),
       professionalName: professionalName.trim(),
       appointmentAt: localInputToISO(appointmentAt),
+      endTime: localInputToISO(computedEndLocal),
       status,
       preNotes: preNotes.trim() || undefined,
       postNotes: postNotes.trim() || undefined,
@@ -286,9 +380,75 @@ export function AppointmentFormModal({
           label="Data e hora da consulta"
           type="datetime-local"
           value={appointmentAt}
-          onChange={(event) => setAppointmentAt(event.target.value)}
+          onChange={(event) => handleAppointmentAtChange(event.target.value)}
           required
         />
+
+        {/* Campo de Duração com Presets Rápidos e Personalizado */}
+        <div className="space-y-2">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Duração <span className="text-red-500">*</span>
+          </label>
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label="Presets de duração da consulta"
+          >
+            {APPOINTMENT_DURATION_PRESETS.map((preset) => (
+              <button
+                key={preset.value}
+                type="button"
+                onClick={() => handlePresetSelect(preset.value)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  durationPreset === preset.value
+                    ? 'bg-indigo-600 text-white font-semibold shadow-sm'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => handlePresetSelect('custom')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                durationPreset === 'custom'
+                  ? 'bg-indigo-600 text-white font-semibold shadow-sm'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+              }`}
+            >
+              Personalizado
+            </button>
+          </div>
+
+          {durationPreset !== 'custom' && previewEndFormatted && (
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Término previsto:{' '}
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
+                {previewEndFormatted}
+              </span>
+            </p>
+          )}
+
+          {durationPreset === 'custom' && (
+            <div className="pt-1">
+              <Field
+                id="appointment-end-time"
+                label="Data e hora de término"
+                type="datetime-local"
+                value={customEndTime}
+                onChange={(event) => handleCustomEndTimeChange(event.target.value)}
+                required
+              />
+            </div>
+          )}
+
+          {timeValidationError && (
+            <p className="text-xs font-medium text-red-600 dark:text-red-400" role="alert">
+              {timeValidationError}
+            </p>
+          )}
+        </div>
         <Select
           id="appointment-status"
           label="Status"

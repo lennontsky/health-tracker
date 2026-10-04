@@ -2,7 +2,13 @@ import { Modal } from '../ui/Modal';
 import { useDeleteEvent, useUpdateEvent } from '../../hooks/use-calendar';
 import { useDeleteAppointment, useUpdateAppointment } from '../../features/appointments/hooks/useAppointments';
 import type { CalendarFeedItem } from '@health-tracker/shared';
-import { formatDateTime, formatTime, isoToLocalInput, localInputToISO } from '../../lib/date';
+import {
+  formatDate,
+  formatDurationBetween,
+  isoToLocalInput,
+  localInputToISO,
+} from '../../lib/date';
+import { formatAppointmentInterval } from '../../features/appointments/utils/duration';
 import {
   Clock,
   MapPin,
@@ -42,6 +48,11 @@ export function EventDetailPopover({
 
   const isAppointment = item.type === 'appointment';
   const tagColor = item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
+
+  const durationStr =
+    !item.isAllDay && item.endTime
+      ? formatDurationBetween(item.startTime, item.endTime)
+      : '';
 
   const handleDelete = async () => {
     if (!confirm('Deseja realmente excluir este item?')) return;
@@ -134,7 +145,7 @@ export function EventDetailPopover({
             </span>
 
             <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-slate-100">
-              {item.title}
+              {item.title} {durationStr ? `(${durationStr})` : ''}
             </h3>
           </div>
 
@@ -151,10 +162,10 @@ export function EventDetailPopover({
             <div className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
               <Clock className="h-4 w-4 text-slate-400" />
               {item.isAllDay ? (
-                <span>Dia Inteiro ({formatDateTime(item.startTime).slice(0, 10)})</span>
+                <span>Dia Inteiro ({formatDate(item.startTime)})</span>
               ) : (
                 <span>
-                  {formatDateTime(item.startTime)} às {formatTime(item.endTime)}
+                  {formatAppointmentInterval(item.startTime, item.endTime)}
                 </span>
               )}
             </div>

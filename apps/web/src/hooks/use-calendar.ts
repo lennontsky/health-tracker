@@ -61,13 +61,12 @@ export function useCreateEvent() {
         ...input,
         subjectId: input.subjectId ?? activeSubjectId,
       }),
-    onSuccess: (data: { event: any; draftAppointment: any | null }) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['calendar'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
-      if (data?.draftAppointment) {
-        queryClient.invalidateQueries({ queryKey: ['appointments'] });
-        queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      }
+      queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
     },
   });
 }
@@ -82,6 +81,8 @@ export function useUpdateEvent() {
       queryClient.invalidateQueries({ queryKey: ['calendar'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
     },
   });
 }
@@ -95,6 +96,8 @@ export function useDeleteEvent() {
       queryClient.invalidateQueries({ queryKey: ['calendar'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
     },
   });
 }
