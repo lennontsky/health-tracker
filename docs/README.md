@@ -69,6 +69,8 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
         * Chips com presets rápidos: `15 min`, `30 min`, `45 min`, `1h`, `1 dia` e opção `Personalizado` (com seleção manual de data e horário de término via input `datetime-local`).
         * Recálculo dinâmico do término ao alterar a data/hora da consulta e validação de formulário impedindo término anterior ou igual ao início.
         * Suporte na edição com pré-seleção automática do preset correspondente ou ativação do campo personalizado.
+        * **Validação e Fallback no Servidor**: O contrato Zod (`appointmentSchema` em `@health-tracker/shared`) valida com `.refine` que `endTime > appointmentAt`. Na ausência de `endTime` na requisição, o servidor da API aplica o fallback automático de `appointmentAt + 60 minutos`.
+
     * **Visualização Completa de Horários e Duração**:
         * Exibição do intervalo e duração nos cards de consultas (`AppointmentList`) e no destaque de Próxima Consulta do Dashboard (`HomePage`), ex: `04/10/2026 das 10:30 às 11:30 (1h)`.
     * **Especialidade como Tag / Sugestão**: Seletor inteligente de especialidade com sugestões pré-definidas (Psiquiatria, Cardiologia, etc.), inclusão automática de especialidades já utilizadas e criação de novas tags livres. Exibição com badge/tag na listagem.

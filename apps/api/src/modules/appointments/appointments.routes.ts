@@ -2,6 +2,7 @@ import {
   appointmentSchema,
   appointmentStatusSchema,
   attachmentCategorySchema,
+  updateAppointmentSchema,
 } from '@health-tracker/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
@@ -22,11 +23,11 @@ const listQuerySchema = z.object({
   subjectId: z.string().optional(),
 });
 
-const appointmentUpdateSchema = appointmentSchema
-  .partial()
+const appointmentUpdateSchema = updateAppointmentSchema
   .refine((values) => Object.keys(values).length > 0, {
     message: 'At least one appointment field must be provided',
   });
+
 
 const ALLOWED_ATTACHMENT_TYPES = new Set([
   'application/pdf',

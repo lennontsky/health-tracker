@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { moodLogSchema, medicationSchema } from '../index.js';
+import { moodLogSchema, medicationSchema, appointmentSchema, calculateAppointmentEndTime } from '../index.js';
+
 
 describe('Zod Schemas Validation', () => {
   describe('moodLogSchema', () => {
@@ -38,4 +39,45 @@ describe('Zod Schemas Validation', () => {
       expect(result.success).toBe(false);
     });
   });
+
+  describe('appointmentSchema & duration helpers', () => {
+    it('should accept valid appointmentAt and endTime (endTime > appointmentAt)', () => {
+      const data = {
+        specialty: 'Cardiologia',
+        professionalName: 'Dr. Silva',
+        appointmentAt: '2026-10-03T10:00:00.000Z',
+        endTime: '2026-10-03T11:00:00.000Z',
+      };
+      const result = appointmentSchema.safeParse(data);
+      expect(result.success).toBe(true);
+    });
+
+    it('should accept appointment without endTime', () => {
+      const data = {
+        specialty: 'Cardiologia',
+        professionalName: 'Dr. Silva',
+        appointmentAt: '2026-10-03T10:00:00.000Z',
+      };
+      const result = appointmentSchema.safeParse(data);
+      expect(result.success).toBe(true);
+    });
+
+    it('should reject when endTime is prior or equal to appointmentAt', () => {
+      const data = {
+        specialty: 'Cardiologia',
+        professionalName: 'Dr. Silva',
+        appointmentAt: '2026-10-03T10:00:00.000Z',
+        endTime: '2026-10-03T09:30:00.000Z',
+      };
+      const result = appointmentSchema.safeParse(data);
+      expect(result.success).toBe(false);
+    });
+
+    it('should calculate end time with 60min fallback default', () => {
+      const start = '2026-10-03T10:00:00.000Z';
+      const end = calculateAppointmentEndTime(start, 60);
+      expect(end).toBe('2026-10-03T11:00:00.000Z');
+    });
+  });
 });
+
