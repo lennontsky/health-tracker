@@ -45,11 +45,11 @@ export function ensureDatabaseSetup(): void {
 
   // 3. Ensure default system tags exist
   const defaultTags = [
-    { id: 't0000000-0000-0000-0000-000000000001', name: 'Saúde', color: '#10b981', isSystem: true },
-    { id: 't0000000-0000-0000-0000-000000000002', name: 'Pessoal', color: '#3b82f6', isSystem: true },
-    { id: 't0000000-0000-0000-0000-000000000003', name: 'Trabalho', color: '#8b5cf6', isSystem: true },
-    { id: 't0000000-0000-0000-0000-000000000004', name: 'Lazer', color: '#f59e0b', isSystem: false },
-    { id: 't0000000-0000-0000-0000-000000000005', name: 'Urgente', color: '#ef4444', isSystem: false },
+    { id: '00000000-0000-4000-a000-000000000001', name: 'Saúde', color: '#10b981', isSystem: true },
+    { id: '00000000-0000-4000-a000-000000000002', name: 'Pessoal', color: '#3b82f6', isSystem: true },
+    { id: '00000000-0000-4000-a000-000000000003', name: 'Trabalho', color: '#8b5cf6', isSystem: true },
+    { id: '00000000-0000-4000-a000-000000000004', name: 'Lazer', color: '#f59e0b', isSystem: false },
+    { id: '00000000-0000-4000-a000-000000000005', name: 'Urgente', color: '#ef4444', isSystem: false },
   ];
 
   for (const tag of defaultTags) {
@@ -65,6 +65,7 @@ export function ensureDatabaseSetup(): void {
       .onConflictDoNothing({ target: tags.id })
       .run();
   }
+
 
   console.info('Default tenant checked/provisioned successfully.');
 }
