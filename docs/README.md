@@ -44,6 +44,8 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
     * Cadastro de medicamentos (nome, dosagem, horário recomendado)[cite: 1].
     * Registro da confirmação de tomada com timestamp real (`taken_at`) e observações[cite: 1].
     * Permissão para edição do histórico de tomadas[cite: 1].
+    * Visão consolidada familiar de adesão medicamentosa (`GET /api/medications/family-overview`), agrupando medicamentos ativos e progresso diário por membro e dependente (crianças e pets).
+    * Suporte a escopo familiar no Resumo Diário (`GET /api/daily-summary?scope=family`), enriquecendo as pendências de medicamentos com o paciente (`subjectName` e `subjectType`).
 
 * **RF03 - Módulo Independente de Sintomas**:
     * Catálogo de sintomas recorrentes (ex: Enxaqueca, Enjoo, Tontura)[cite: 1].
