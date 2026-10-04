@@ -29,7 +29,13 @@
       "when": 1791071208259,
       "tag": "0003_add_lists_and_list_items_tables",
       "breakpoints": true
-
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1791103822796,
+      "tag": "0004_add_integrations_and_humantrack_fields",
+      "breakpoints": true
     }
   ]
 }

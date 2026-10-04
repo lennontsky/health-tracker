@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { MoodLog } from '@health-tracker/shared';
 import { getMoodScaleEntry } from '@health-tracker/shared';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2, Send } from 'lucide-react';
 import { useDeleteMoodLog, useMoodLogs } from '../hooks/useMood';
 import { formatDateTime } from '../../../lib/date';
 import { Card } from '../../../components/ui/Card';
@@ -44,7 +44,18 @@ export function MoodHistoryList() {
                     <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                       {log.label ?? scaleEntry?.label ?? 'Humor'}
                     </p>
-                    <p className="text-xs text-slate-400 dark:text-slate-500">{formatDateTime(log.loggedAt)}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-xs text-slate-400 dark:text-slate-500">{formatDateTime(log.loggedAt)}</p>
+                      {log.sentToPsychologist && (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700 border border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800"
+                          title={`Enviado para a psicóloga na HumanTrack${log.humanTrackSyncedAt ? ` em ${formatDateTime(log.humanTrackSyncedAt)}` : ''}`}
+                        >
+                          <Send className="h-2.5 w-2.5" />
+                          Enviado à psicóloga
+                        </span>
+                      )}
+                    </div>
                     {log.tags.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
                         {log.tags.map((tag) => (
@@ -58,6 +69,11 @@ export function MoodHistoryList() {
                       </div>
                     )}
                     {log.notes && <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{log.notes}</p>}
+                    {log.psychologistNote && (
+                      <p className="mt-1.5 text-xs italic text-purple-700 dark:text-purple-300">
+                        Recado p/ psicóloga: "{log.psychologistNote}"
+                      </p>
+                    )}
                   </div>
                 </div>
 

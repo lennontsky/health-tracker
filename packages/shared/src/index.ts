@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export * from './schemas/family.schema.js';
+export * from './schemas/integration.schema.js';
 
 export const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -11,7 +12,9 @@ export const moodLogSchema = z.object({
   label: z.string().optional(),
   tags: z.array(z.string()).default([]),
   notes: z.string().optional(),
-  loggedAt: z.string().datetime().optional()
+  loggedAt: z.string().datetime().optional(),
+  sendToPsychologist: z.boolean().optional(),
+  psychologistNote: z.string().optional(),
 });
 
 export type MoodLogInput = z.infer<typeof moodLogSchema>;
@@ -251,6 +254,9 @@ export type MoodLog = {
   tags: string[];
   notes: string | null;
   loggedAt: string;
+  sentToPsychologist?: boolean;
+  humanTrackSyncedAt?: string | null;
+  psychologistNote?: string | null;
 };
 
 export type Medication = {

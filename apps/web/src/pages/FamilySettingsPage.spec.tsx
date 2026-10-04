@@ -18,6 +18,13 @@ vi.mock('../features/family/hooks/useFamily', () => {
   };
 });
 
+vi.mock('../features/integrations/hooks/useHumanTrack', () => ({
+  useHumanTrackConfig: vi.fn(() => ({ data: { enabled: false }, isLoading: false })),
+  useSaveHumanTrackConfig: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
+  useTestHumanTrack: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
+}));
+
+
 describe('FamilySettingsPage', () => {
   let queryClient: QueryClient;
 
