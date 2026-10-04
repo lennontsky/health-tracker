@@ -122,7 +122,8 @@ export async function listAppointments(userId: string, status?: string, subjectI
 export async function createAppointment(userId: string, data: any) {
   const { returnDate, ...rest } = data;
   const now = new Date().toISOString();
-  const defaultTagId = rest.tagId ?? 't0000000-0000-0000-0000-000000000001';
+  const defaultTagId = rest.tagId ?? '00000000-0000-4000-a000-000000000001';
+
 
   return db.transaction((tx) => {
     const [appointment] = tx

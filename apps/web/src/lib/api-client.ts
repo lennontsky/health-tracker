@@ -46,9 +46,12 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   if (!response.ok) {
     const message =
-      typeof payload === 'object' && payload && 'error' in payload
+      typeof payload === 'object' && payload && 'message' in payload && payload.message
+        ? String((payload as { message: unknown }).message)
+        : typeof payload === 'object' && payload && 'error' in payload && payload.error
         ? String((payload as { error: unknown }).error)
         : `Request failed with status ${response.status}`;
+
     const details =
       typeof payload === 'object' && payload && 'details' in payload
         ? (payload as { details: unknown }).details
