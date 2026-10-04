@@ -22,6 +22,14 @@
       "when": 1791047493307,
       "tag": "0002_perfect_terror",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1791071208259,
+      "tag": "0003_add_lists_and_list_items_tables",
+      "breakpoints": true
+
     }
   ]
 }

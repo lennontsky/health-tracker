@@ -92,7 +92,16 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
     * Catálogo de tags coloridas (`name`, `color`, `isSystem`) com suporte a criação dinâmica durante a edição/criação de eventos.
     * **Regra de Integração com Consultas**: Ao criar um evento com a tag "Saúde", o compromisso é registrado diretamente na tabela de consultas médicas (`status: scheduled`) com a tag vinculada, garantindo presença unificada tanto no Calendário quanto na aba Consultas Médicas sem duplicação de cards.
 
+* **RF10 - Módulo de Listas Personalizadas**:
+    * Criação e gerenciamento de listas customizadas (tarefas, mala de viagem, compras, recados).
+    * Suporte a visibilidade pessoal (`personal`) ou pública (`public`), mantendo filtragem relacional por `user_id`.
+    * Conteúdo híbrido integrando **Notas Markdown** (texto formatado, negrito, itálico, listas) e **Checklist Estruturado** (`list_items`).
+    * Reordenação automática do checklist ao marcar/desmarcar itens (itens concluídos são riscados e movidos para o final da lista sem remoção).
+    * Widget interativo na página inicial (`HomePage`) para checklists de listas em destaque.
+    * Página dedicada `/listas` para CRUD completo de listas e itens.
+
 ---
+
 
 ## 4. Esquema de Banco de Dados (SQLite / Relacional)
 

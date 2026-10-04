@@ -21,6 +21,8 @@ import { familyRoutes } from './modules/family/family.route.js';
 import { tagRoutes } from './modules/tags/tags.routes.js';
 import { eventRoutes } from './modules/events/events.routes.js';
 import { calendarRoutes } from './modules/calendar/calendar.routes.js';
+import { listRoutes } from './modules/lists/lists.routes.js';
+
 
 const uploadsRoot = fileURLToPath(new URL('../data/uploads', import.meta.url));
 const mealUploads = fileURLToPath(
@@ -101,6 +103,7 @@ export async function buildServer() {
         { name: 'tags', description: 'Catálogo e categorização de tags' },
         { name: 'events', description: 'Eventos de calendário' },
         { name: 'calendar', description: 'Feed unificado do calendário' },
+        { name: 'lists', description: 'Listas personalizadas e checklists' },
       ],
     },
   });
@@ -144,7 +147,9 @@ export async function buildServer() {
   await app.register(tagRoutes);
   await app.register(eventRoutes);
   await app.register(calendarRoutes);
+  await app.register(listRoutes);
   app.get('/health', async () => ({ status: 'ok' }));
+
 
   const isProd = process.env.NODE_ENV === 'production';
   if (isProd) {

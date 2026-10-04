@@ -480,4 +480,63 @@ export type CalendarFeedItem = {
   originalItem?: CalendarEvent | Appointment;
 };
 
+// ---------------------------------------------------------------------------
+// Schemas e Tipos: Listas Personalizadas (RF10)
+// ---------------------------------------------------------------------------
+
+export const listVisibilitySchema = z.enum(['personal', 'public']);
+export type ListVisibility = z.infer<typeof listVisibilitySchema>;
+
+export const createListSchema = z.object({
+  title: z.string().min(1, 'Título é obrigatório').max(200),
+  visibility: listVisibilitySchema.default('personal'),
+  notes: z.string().optional().default(''),
+  isFeatured: z.boolean().optional().default(false),
+});
+
+export const updateListSchema = createListSchema.partial();
+
+export type CreateListInput = z.input<typeof createListSchema>;
+export type UpdateListInput = z.infer<typeof updateListSchema>;
+
+export const createListItemSchema = z.object({
+  body: z.string().min(1, 'Conteúdo do item é obrigatório').max(500),
+  checked: z.boolean().optional().default(false),
+  sortOrder: z.number().int().optional(),
+});
+
+export const updateListItemSchema = z.object({
+  body: z.string().min(1).max(500).optional(),
+  checked: z.boolean().optional(),
+  sortOrder: z.number().int().optional(),
+});
+
+export type CreateListItemInput = z.input<typeof createListItemSchema>;
+export type UpdateListItemInput = z.infer<typeof updateListItemSchema>;
+
+
+export interface ListItemResponse {
+  id: string;
+  listId: string;
+  userId: string;
+  body: string;
+  checked: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListResponse {
+  id: string;
+  userId: string;
+  title: string;
+  visibility: ListVisibility;
+  notes: string;
+  isFeatured: boolean;
+  createdAt: string;
+  updatedAt: string;
+  items?: ListItemResponse[];
+}
+
+
 

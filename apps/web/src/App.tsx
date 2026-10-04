@@ -10,6 +10,7 @@ import { MealsPage } from './pages/MealsPage';
 import { SubstancesPage } from './pages/SubstancesPage';
 import { AppointmentsPage } from './pages/AppointmentsPage';
 import { CalendarPage } from './pages/CalendarPage';
+import { ListsPage } from './pages/ListsPage';
 import { FamilySettingsPage } from './pages/FamilySettingsPage';
 import { SubjectProvider } from './contexts/SubjectContext';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -23,7 +24,9 @@ function App() {
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
           <Route path="calendario" element={<CalendarPage />} />
+          <Route path="listas" element={<ListsPage />} />
           <Route path="analytics" element={<DashboardPage />} />
+
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="humor" element={<MoodPage />} />
           <Route path="medicamentos" element={<MedicationsPage />} />
