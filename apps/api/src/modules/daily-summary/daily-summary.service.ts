@@ -1,4 +1,4 @@
-import { and, asc, between, desc, eq, gte, or } from 'drizzle-orm';
+import { and, asc, between, desc, eq, gte, isNotNull, or } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import {
   activities,
@@ -190,7 +190,13 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
         and(
           eq(appointments.userId, userId),
           eq(appointments.status, 'scheduled'),
-          gte(appointments.appointmentAt, new Date().toISOString()),
+          or(
+            gte(appointments.appointmentAt, new Date().toISOString()),
+            and(
+              isNotNull(appointments.endTime),
+              gte(appointments.endTime, new Date().toISOString()),
+            ),
+          ),
           subCond(appointments.subjectId),
         ),
       )

@@ -10,7 +10,13 @@ import {
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import type { CalendarFeedItem } from '@health-tracker/shared';
-import { formatTime, formatDate, layoutWeekEvents } from '../../lib/date';
+import {
+  formatDate,
+  formatTime,
+  formatDurationBetween,
+  layoutWeekEvents,
+} from '../../lib/date';
+import { formatAppointmentInterval } from '../../features/appointments/utils/duration';
 import { CalendarClock } from 'lucide-react';
 
 type MonthViewProps = {
@@ -117,9 +123,20 @@ export function MonthView({
                     const tagColor =
                       item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
 
+                    const durationStr =
+                      isAppointment && !item.isAllDay && item.endTime
+                        ? formatDurationBetween(item.startTime, item.endTime)
+                        : '';
+
+                    const displayTitle = durationStr
+                      ? `${item.title} (${durationStr})`
+                      : item.title;
+
                     const tooltip = item.isAllDay
                       ? `${item.title} (Dia Inteiro)`
-                      : `${item.title} (${formatDate(item.startTime)} às ${formatTime(item.startTime)} até ${formatDate(item.endTime)} às ${formatTime(item.endTime)})`;
+                      : isAppointment
+                        ? `${displayTitle} · ${formatAppointmentInterval(item.startTime, item.endTime)}`
+                        : `${item.title} (${formatDate(item.startTime)} às ${formatTime(item.startTime)} até ${formatDate(item.endTime)} às ${formatTime(item.endTime)})`;
 
                     return (
                       <div
@@ -151,7 +168,7 @@ export function MonthView({
                         {isAppointment && (
                           <CalendarClock className="h-3 w-3 shrink-0" />
                         )}
-                        <span className="truncate">{item.title}</span>
+                        <span className="truncate">{displayTitle}</span>
                       </div>
                     );
                   }

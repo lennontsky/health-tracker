@@ -16,7 +16,8 @@ import {
 import type { DailyTimelineItem, PendingMedication } from '@health-tracker/shared';
 import { useDailySummary } from '../features/daily-summary/hooks/useDailySummary';
 import { useCreateMedicationLog } from '../features/medications/hooks/useMedications';
-import { formatDateFull, formatDateTime, formatRelative, formatTime } from '../lib/date';
+import { formatDateFull, formatRelative, formatTime } from '../lib/date';
+import { formatAppointmentInterval } from '../features/appointments/utils/duration';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
@@ -395,7 +396,10 @@ export function HomePage() {
                     Dr(a). {data.upcomingAppointment.professionalName}
                   </p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    {formatDateTime(data.upcomingAppointment.appointmentAt)}
+                    {formatAppointmentInterval(
+                      data.upcomingAppointment.appointmentAt,
+                      data.upcomingAppointment.endTime,
+                    )}
                   </p>
 
                   {data.upcomingAppointment.preNotes && (

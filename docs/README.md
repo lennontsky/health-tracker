@@ -64,6 +64,13 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
 
 * **RF07 - Módulo de Consultas Médicas**:
     * Agendamento de consultas futuras (`scheduled`) ou registro de consultas já realizadas (`completed`), com possibilidade de cancelamento (`cancelled`) e rascunhos (`draft`).
+    * **Seletor de Duração e Presets Rápidos**:
+        * Definição obrigatória da duração da consulta com valor padrão de 60 minutos (1h).
+        * Chips com presets rápidos: `15 min`, `30 min`, `45 min`, `1h`, `1 dia` e opção `Personalizado` (com seleção manual de data e horário de término via input `datetime-local`).
+        * Recálculo dinâmico do término ao alterar a data/hora da consulta e validação de formulário impedindo término anterior ou igual ao início.
+        * Suporte na edição com pré-seleção automática do preset correspondente ou ativação do campo personalizado.
+    * **Visualização Completa de Horários e Duração**:
+        * Exibição do intervalo e duração nos cards de consultas (`AppointmentList`) e no destaque de Próxima Consulta do Dashboard (`HomePage`), ex: `04/10/2026 das 10:30 às 11:30 (1h)`.
     * **Especialidade como Tag / Sugestão**: Seletor inteligente de especialidade com sugestões pré-definidas (Psiquiatria, Cardiologia, etc.), inclusão automática de especialidades já utilizadas e criação de novas tags livres. Exibição com badge/tag na listagem.
     * **Armazenamento de Receitas e Múltiplos Anexos (PDFs e Imagens até 25MB)**:
         * Suporte a múltiplos arquivos anexados por consulta (receitas, atestados, pedidos de exames, laudos).
@@ -184,6 +191,7 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
  ├── specialty (TEXT)
  ├── professional_name (TEXT)
  ├── appointment_at (TIMESTAMP)
+ ├── end_time (TIMESTAMP / Opcional)
  ├── status (TEXT) ['scheduled' | 'completed' | 'cancelled' | 'draft']
  ├── pre_notes (TEXT / Opcional)
  ├── post_notes (TEXT / Opcional)
