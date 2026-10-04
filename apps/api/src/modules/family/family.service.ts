@@ -81,3 +81,52 @@ export async function deleteDependent(id: string, familyId: string) {
     .returning({ id: dependents.id });
   return deleted;
 }
+
+export async function getFamilyDirectory(userId: string) {
+  const currentUser = await db.query.users.findFirst({
+    where: eq(users.id, userId),
+  });
+
+  const familyId = currentUser?.familyId;
+  let familyUsers = currentUser ? [currentUser] : [];
+  let familyDeps: Array<{ id: string; name: string; type: 'child' | 'pet' }> = [];
+
+  if (familyId) {
+    const [dbUsers, dbDeps] = await Promise.all([
+      db.query.users.findMany({
+        where: eq(users.familyId, familyId),
+      }),
+      db.query.dependents.findMany({
+        where: eq(dependents.familyId, familyId),
+      }),
+    ]);
+    if (dbUsers.length > 0) {
+      familyUsers = dbUsers;
+    }
+    familyDeps = dbDeps;
+  }
+
+  const subjectMap = new Map<string, { id: string; name: string; type: 'member' | 'child' | 'pet' }>();
+  for (const u of familyUsers) {
+    subjectMap.set(u.id, {
+      id: u.id,
+      name: u.name || 'Membro',
+      type: 'member',
+    });
+  }
+  for (const d of familyDeps) {
+    subjectMap.set(d.id, {
+      id: d.id,
+      name: d.name,
+      type: d.type as 'child' | 'pet',
+    });
+  }
+
+  return {
+    currentUser,
+    familyId,
+    familyUsers,
+    familyDeps,
+    subjectMap,
+  };
+}

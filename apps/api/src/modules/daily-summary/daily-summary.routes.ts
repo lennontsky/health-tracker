@@ -11,6 +11,7 @@ const dailySummaryQuerySchema = z.object({
     .optional(),
   tzOffset: z.coerce.number().int().optional(),
   subjectId: z.string().optional(),
+  scope: z.enum(['mine', 'family']).optional().default('mine'),
 });
 
 export const dailySummaryRoutes: FastifyPluginAsync = async (app) => {
@@ -32,10 +33,10 @@ export const dailySummaryRoutes: FastifyPluginAsync = async (app) => {
         });
       }
 
-      const { date, tzOffset, subjectId } = parsedQuery.data;
+      const { date, tzOffset, subjectId, scope } = parsedQuery.data;
       const userId = request.userId;
 
-      return getDailySummary(userId, date, tzOffset, subjectId);
+      return getDailySummary(userId, date, tzOffset, subjectId, scope);
     },
   );
 };

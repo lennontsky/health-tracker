@@ -1,0 +1,83 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { getFamilyDirectory, listMembersAndDependents } from './family.service.js';
+import { db } from '../../db/client.js';
+
+vi.mock('../../db/client.js', () => {
+  return {
+    db: {
+      query: {
+        users: {
+          findFirst: vi.fn(),
+          findMany: vi.fn(),
+        },
+        dependents: {
+          findMany: vi.fn(),
+        },
+      },
+      insert: vi.fn().mockReturnThis(),
+      update: vi.fn().mockReturnThis(),
+      delete: vi.fn().mockReturnThis(),
+      values: vi.fn().mockReturnThis(),
+      set: vi.fn().mockReturnThis(),
+      returning: vi.fn(),
+    },
+  };
+});
+
+describe('Family Service - getFamilyDirectory', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should return family members and dependents when user has familyId', async () => {
+    vi.mocked((db.query.users.findFirst as any)).mockResolvedValueOnce({
+      id: 'user-1',
+      name: 'Alice',
+      familyId: 'fam-1',
+    });
+    vi.mocked((db.query.users.findMany as any)).mockResolvedValueOnce([
+      { id: 'user-1', name: 'Alice', familyId: 'fam-1' },
+      { id: 'user-2', name: 'Bob', familyId: 'fam-1' },
+    ]);
+    vi.mocked((db.query.dependents.findMany as any)).mockResolvedValueOnce([
+      { id: 'dep-1', name: 'Rex', type: 'pet', familyId: 'fam-1' },
+    ]);
+
+    const result = await getFamilyDirectory('user-1');
+
+    expect(result.familyId).toBe('fam-1');
+    expect(result.familyUsers).toHaveLength(2);
+    expect(result.familyDeps).toHaveLength(1);
+    expect(result.subjectMap.get('user-1')).toEqual({
+      id: 'user-1',
+      name: 'Alice',
+      type: 'member',
+    });
+    expect(result.subjectMap.get('dep-1')).toEqual({
+      id: 'dep-1',
+      name: 'Rex',
+      type: 'pet',
+    });
+  });
+
+  it('should return only current user when user has no familyId', async () => {
+    vi.mocked((db.query.users.findFirst as any)).mockResolvedValueOnce({
+      id: 'user-solo',
+      name: 'Solo User',
+      familyId: null,
+    });
+
+    const result = await getFamilyDirectory('user-solo');
+
+    expect(result.familyId).toBeNull();
+    expect(result.familyUsers).toEqual([
+      { id: 'user-solo', name: 'Solo User', familyId: null },
+    ]);
+    expect(result.familyDeps).toEqual([]);
+    expect(result.subjectMap.get('user-solo')).toEqual({
+      id: 'user-solo',
+      name: 'Solo User',
+      type: 'member',
+    });
+  });
+});

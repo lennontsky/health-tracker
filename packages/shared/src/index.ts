@@ -351,6 +351,8 @@ export type DashboardResponse = {
   upcomingAppointments: Appointment[];
 };
 
+export type SubjectType = 'member' | 'child' | 'pet';
+
 export type PendingMedication = {
   id: string;
   name: string;
@@ -358,6 +360,34 @@ export type PendingMedication = {
   scheduledTime: string;
   dosesPerDay: number;
   dosesTaken: number;
+  subjectId?: string | null;
+  subjectName?: string | null;
+  subjectType?: SubjectType | null;
+};
+
+export type FamilyMemberMedicationItem = {
+  id: string;
+  name: string;
+  dosage: string;
+  scheduledTime: string;
+  dosesPerDay: number;
+  dosesTaken: number;
+  isCompleted: boolean;
+};
+
+export type FamilyMemberMedicationStatus = {
+  subjectId: string;
+  subjectName: string;
+  subjectType: SubjectType;
+  totalDosesExpected: number;
+  totalDosesTaken: number;
+  allCompleted: boolean;
+  medications: FamilyMemberMedicationItem[];
+};
+
+export type FamilyMedicationsOverviewResponse = {
+  date: string;
+  members: FamilyMemberMedicationStatus[];
 };
 
 export type DailyTimelineItem = {
