@@ -182,7 +182,7 @@ export const COMMON_SPECIALTIES = [
   'Urologia',
 ] as const;
 
-export const appointmentSchema = z.object({
+export const baseAppointmentSchema = z.object({
   subjectId: z.string().uuid().optional(),
   tagId: z.string().uuid().optional().nullable(),
   specialty: z.string().min(1),
@@ -195,8 +195,45 @@ export const appointmentSchema = z.object({
   returnDate: z.string().datetime().optional(),
 });
 
+export const appointmentSchema = baseAppointmentSchema.refine(
+  (data) => {
+    if (!data.endTime) return true;
+    return new Date(data.endTime) > new Date(data.appointmentAt);
+  },
+  {
+    message: 'endTime deve ser estritamente posterior a appointmentAt',
+    path: ['endTime'],
+  },
+);
+
+export const updateAppointmentSchema = baseAppointmentSchema.partial().refine(
+  (data) => {
+    if (!data.endTime || !data.appointmentAt) return true;
+    return new Date(data.endTime) > new Date(data.appointmentAt);
+  },
+  {
+    message: 'endTime deve ser estritamente posterior a appointmentAt',
+    path: ['endTime'],
+  },
+);
+
 export type AppointmentInput = z.infer<typeof appointmentSchema>;
+export type UpdateAppointmentInput = z.infer<typeof updateAppointmentSchema>;
 export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
+
+
+export const APPOINTMENT_DURATION_PRESETS_MINUTES = [15, 30, 45, 60, 1440] as const;
+export const DEFAULT_APPOINTMENT_DURATION_MINUTES = 60;
+
+export function calculateAppointmentEndTime(
+  appointmentAt: string | Date,
+  minutes: number = DEFAULT_APPOINTMENT_DURATION_MINUTES,
+): string {
+  const base = typeof appointmentAt === 'string' ? new Date(appointmentAt) : appointmentAt;
+  const end = new Date(base.getTime() + minutes * 60 * 1000);
+  return end.toISOString();
+}
+
 
 // ---------------------------------------------------------------------------
 // Entidades (formato retornado pela API) — usadas pelo front-end para tipar

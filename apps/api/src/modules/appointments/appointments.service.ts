@@ -1,4 +1,9 @@
-import { COMMON_SPECIALTIES } from '@health-tracker/shared';
+import {
+  COMMON_SPECIALTIES,
+  DEFAULT_APPOINTMENT_DURATION_MINUTES,
+  calculateAppointmentEndTime,
+} from '@health-tracker/shared';
+
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { unlink, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
@@ -124,6 +129,10 @@ export async function createAppointment(userId: string, data: any) {
   const now = new Date().toISOString();
   const defaultTagId = rest.tagId ?? '00000000-0000-4000-a000-000000000001';
 
+  const appointmentAtIso = new Date(rest.appointmentAt).toISOString();
+  const endTimeIso = rest.endTime
+    ? new Date(rest.endTime).toISOString()
+    : calculateAppointmentEndTime(appointmentAtIso, DEFAULT_APPOINTMENT_DURATION_MINUTES);
 
   return db.transaction((tx) => {
     const [appointment] = tx
@@ -135,8 +144,8 @@ export async function createAppointment(userId: string, data: any) {
         tagId: defaultTagId,
         specialty: rest.specialty,
         professionalName: rest.professionalName,
-        appointmentAt: new Date(rest.appointmentAt).toISOString(),
-        endTime: rest.endTime ? new Date(rest.endTime).toISOString() : null,
+        appointmentAt: appointmentAtIso,
+        endTime: endTimeIso,
         status: rest.status,
         preNotes: rest.preNotes ?? null,
         postNotes: rest.postNotes ?? null,
@@ -148,6 +157,12 @@ export async function createAppointment(userId: string, data: any) {
 
     let returnAppointment = null;
     if (returnDate) {
+      const returnAppointmentAtIso = new Date(returnDate).toISOString();
+      const returnEndTimeIso = calculateAppointmentEndTime(
+        returnAppointmentAtIso,
+        DEFAULT_APPOINTMENT_DURATION_MINUTES,
+      );
+
       const [created] = tx
         .insert(appointments)
         .values({
@@ -157,8 +172,8 @@ export async function createAppointment(userId: string, data: any) {
           tagId: rest.tagId ?? null,
           specialty: rest.specialty,
           professionalName: rest.professionalName,
-          appointmentAt: new Date(returnDate).toISOString(),
-          endTime: null,
+          appointmentAt: returnAppointmentAtIso,
+          endTime: returnEndTimeIso,
           status: 'scheduled',
           preNotes: null,
           postNotes: null,
@@ -169,6 +184,7 @@ export async function createAppointment(userId: string, data: any) {
         .all();
       returnAppointment = created;
     }
+
 
     return { appointment: { ...appointment, attachments: [] }, returnAppointment };
   });

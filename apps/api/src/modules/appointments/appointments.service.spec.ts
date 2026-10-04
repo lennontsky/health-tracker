@@ -1,0 +1,58 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createAppointment, listSpecialties } from './appointments.service.js';
+import { db } from '../../db/client.js';
+
+vi.mock('../../db/client.js', () => {
+  const mockTx = {
+    insert: vi.fn().mockReturnThis(),
+    values: vi.fn().mockReturnThis(),
+    returning: vi.fn().mockReturnThis(),
+    all: vi.fn(),
+  };
+
+  return {
+    db: {
+      select: vi.fn().mockReturnThis(),
+      from: vi.fn().mockReturnThis(),
+      where: vi.fn().mockResolvedValue([{ specialty: 'Cardiologia' }]),
+      transaction: vi.fn((cb) => cb(mockTx)),
+    },
+  };
+});
+
+describe('Appointments Service', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should list all specialties combined with defaults', async () => {
+    const result = await listSpecialties('user-123');
+    expect(result).toContain('Cardiologia');
+    expect(result).toContain('Psiquiatria');
+  });
+
+  it('should apply 60 minutes fallback to endTime when omitted during creation', async () => {
+    const mockTx = {
+      insert: vi.fn().mockReturnThis(),
+      values: vi.fn().mockImplementation((val) => {
+        return {
+          returning: () => ({
+            all: () => [val],
+          }),
+        };
+      }),
+    };
+
+    vi.mocked(db.transaction).mockImplementationOnce((cb: any) => cb(mockTx));
+
+    const input = {
+      specialty: 'Cardiologia',
+      professionalName: 'Dr. Silva',
+      appointmentAt: '2026-10-03T10:00:00.000Z',
+    };
+
+    const result = await createAppointment('user-123', input);
+    expect(result.appointment.appointmentAt).toBe('2026-10-03T10:00:00.000Z');
+    expect(result.appointment.endTime).toBe('2026-10-03T11:00:00.000Z');
+  });
+});
