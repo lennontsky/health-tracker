@@ -496,7 +496,7 @@ export const createListSchema = z.object({
 
 export const updateListSchema = createListSchema.partial();
 
-export type CreateListInput = z.infer<typeof createListSchema>;
+export type CreateListInput = z.input<typeof createListSchema>;
 export type UpdateListInput = z.infer<typeof updateListSchema>;
 
 export const createListItemSchema = z.object({
@@ -511,8 +511,9 @@ export const updateListItemSchema = z.object({
   sortOrder: z.number().int().optional(),
 });
 
-export type CreateListItemInput = z.infer<typeof createListItemSchema>;
+export type CreateListItemInput = z.input<typeof createListItemSchema>;
 export type UpdateListItemInput = z.infer<typeof updateListItemSchema>;
+
 
 export interface ListItemResponse {
   id: string;

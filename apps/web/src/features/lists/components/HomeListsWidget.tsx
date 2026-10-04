@@ -70,8 +70,11 @@ export function HomeListsWidget() {
           <ListCheck className="h-5 w-5 text-emerald-600" />
           <h3 className="font-semibold text-base">{featuredList.title}</h3>
           {featuredList.isFeatured && (
-            <Star className="h-4 w-4 fill-amber-400 text-amber-400" title="Lista em Destaque" />
+            <span title="Lista em Destaque">
+              <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+            </span>
           )}
+
         </div>
         <Link
           to="/listas"

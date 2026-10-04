@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+
 import type { CreateListInput, ListResponse } from '@health-tracker/shared';
 import { Plus, ListCheck, Search } from 'lucide-react';
 import { ListCard } from '../features/lists/components/ListCard';
