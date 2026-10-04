@@ -53,7 +53,7 @@ describe('API Integration & Foreign Key Error Handling', () => {
       method: 'POST',
       url: '/api/medications/log',
       payload: {
-        medicationId: 'm0000000-0000-0000-0000-000000000001',
+        medicationId: 'not-a-valid-uuid',
       },
     });
 

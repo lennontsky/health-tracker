@@ -1,34 +1,37 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { MedicationInput, MedicationLogInput } from '@health-tracker/shared';
+import { DEFAULT_USER_ID, type MedicationInput, type MedicationLogInput } from '@health-tracker/shared';
 import { medicationsApi } from '../../../api';
 import { queryKeys } from '../../../lib/query-keys';
 import { useSubject } from '../../../contexts/SubjectContext';
 
 export function useMedications() {
   const { activeSubjectId } = useSubject();
+  const effectiveSubjectId = activeSubjectId || DEFAULT_USER_ID;
   return useQuery({
-    queryKey: queryKeys.medications(activeSubjectId),
-    queryFn: () => medicationsApi.list(activeSubjectId),
+    queryKey: queryKeys.medications(effectiveSubjectId),
+    queryFn: () => medicationsApi.list(effectiveSubjectId),
   });
 }
 
 export function useMedicationLogs() {
   const { activeSubjectId } = useSubject();
+  const effectiveSubjectId = activeSubjectId || DEFAULT_USER_ID;
   return useQuery({
-    queryKey: queryKeys.medicationLogs(activeSubjectId),
-    queryFn: () => medicationsApi.listLogs(activeSubjectId),
+    queryKey: queryKeys.medicationLogs(effectiveSubjectId),
+    queryFn: () => medicationsApi.listLogs(effectiveSubjectId),
   });
 }
 
 export function useCreateMedication() {
   const queryClient = useQueryClient();
   const { activeSubjectId } = useSubject();
+  const effectiveSubjectId = activeSubjectId || DEFAULT_USER_ID;
 
   return useMutation({
     mutationFn: (input: MedicationInput) =>
       medicationsApi.create({
         ...input,
-        subjectId: input.subjectId ?? activeSubjectId,
+        subjectId: input.subjectId ?? effectiveSubjectId,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['medications'] });
@@ -62,12 +65,13 @@ export function useDeleteMedication() {
 export function useCreateMedicationLog() {
   const queryClient = useQueryClient();
   const { activeSubjectId } = useSubject();
+  const effectiveSubjectId = activeSubjectId || DEFAULT_USER_ID;
 
   return useMutation({
     mutationFn: (input: MedicationLogInput) =>
       medicationsApi.createLog({
         ...input,
-        subjectId: input.subjectId ?? activeSubjectId,
+        subjectId: input.subjectId ?? effectiveSubjectId,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['medications'] });

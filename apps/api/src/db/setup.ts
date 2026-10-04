@@ -1,7 +1,7 @@
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
-import { db } from './client.js';
+import { db, sqlite } from './client.js';
 import { families, users, tags } from './schema.js';
 import { seedConfig } from './seed.config.js';
 import { DEFAULT_USER_ID } from '../middleware/tenant.js';
@@ -66,6 +66,27 @@ export function ensureDatabaseSetup(): void {
       .run();
   }
 
+
+  // 4. Migrate legacy non-UUID seeded IDs in SQLite
+  try {
+    sqlite.pragma('foreign_keys = OFF');
+    const legacyUpdates = [
+      { oldId: 'm0000000-0000-0000-0000-000000000001', newId: '00000000-0000-4000-b000-000000000001' },
+      { oldId: 'm0000000-0000-0000-0000-000000000002', newId: '00000000-0000-4000-b000-000000000002' },
+      { oldId: 'p0000000-0000-0000-0000-000000000001', newId: '00000000-0000-4000-c000-000000000001' },
+      { oldId: 'p0000000-0000-0000-0000-000000000002', newId: '00000000-0000-4000-c000-000000000002' },
+    ];
+    for (const { oldId, newId } of legacyUpdates) {
+      sqlite.prepare('UPDATE medications SET id = ? WHERE id = ?').run(newId, oldId);
+      sqlite.prepare('UPDATE medications SET subject_id = ? WHERE subject_id = ?').run(newId, oldId);
+      sqlite.prepare('UPDATE medication_logs SET medication_id = ? WHERE medication_id = ?').run(newId, oldId);
+      sqlite.prepare('UPDATE medication_logs SET subject_id = ? WHERE subject_id = ?').run(newId, oldId);
+      sqlite.prepare('UPDATE dependents SET id = ? WHERE id = ?').run(newId, oldId);
+    }
+    sqlite.pragma('foreign_keys = ON');
+  } catch (err) {
+    console.warn('Could not auto-migrate legacy seed IDs:', err);
+  }
 
   console.info('Default tenant checked/provisioned successfully.');
 }
