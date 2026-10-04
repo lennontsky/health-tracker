@@ -12,6 +12,7 @@ import {
   Sparkles,
   UtensilsCrossed,
   Cigarette,
+  User,
 } from 'lucide-react';
 import type { DailyTimelineItem, PendingMedication } from '@health-tracker/shared';
 import { useDailySummary } from '../features/daily-summary/hooks/useDailySummary';
@@ -35,8 +36,9 @@ type QuickModalType = 'mood' | 'symptom' | 'meal' | 'activity' | 'sleep' | 'subs
 export function HomePage() {
   const [activeModal, setActiveModal] = useState<QuickModalType>(null);
   const [justLoggedMedId, setJustLoggedMedId] = useState<string | null>(null);
+  const [medicationScope, setMedicationScope] = useState<'mine' | 'family'>('mine');
 
-  const { data, isLoading, isError } = useDailySummary();
+  const { data, isLoading, isError } = useDailySummary(undefined, medicationScope);
   const createMedicationLog = useCreateMedicationLog();
 
   function handleTakeMedication(med: PendingMedication) {
@@ -44,12 +46,42 @@ export function HomePage() {
     createMedicationLog.mutate(
       {
         medicationId: med.id,
+        subjectId: med.subjectId ?? undefined,
       },
       {
         onSettled: () => {
           setTimeout(() => setJustLoggedMedId(null), 1000);
         },
       },
+    );
+  }
+
+  function renderPatientBadge(med: PendingMedication) {
+    if (!med.subjectName) return null;
+
+    if (med.subjectType === 'pet') {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-300">
+          <span aria-hidden="true">🐾</span>
+          <span>{med.subjectName}</span>
+        </span>
+      );
+    }
+
+    if (med.subjectType === 'child') {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:border-sky-800/40 dark:bg-sky-950/40 dark:text-sky-300">
+          <span aria-hidden="true">👶</span>
+          <span>{med.subjectName}</span>
+        </span>
+      );
+    }
+
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:border-indigo-800/40 dark:bg-indigo-950/40 dark:text-indigo-300">
+        <User className="h-3 w-3" />
+        <span>{med.subjectName}</span>
+      </span>
     );
   }
 
@@ -103,7 +135,7 @@ export function HomePage() {
           <div className="space-y-6 lg:col-span-2">
             {/* 2. Medicamentos Pendentes do Dia */}
             <Card>
-              <div className="mb-4 flex items-center justify-between">
+              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2">
                   <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
                     <Pill className="h-4 w-4" />
@@ -119,12 +151,40 @@ export function HomePage() {
                     </p>
                   </div>
                 </div>
-                <Link
-                  to="/medicamentos"
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
-                >
-                  Gerenciar &rarr;
-                </Link>
+
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs dark:border-slate-800 dark:bg-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => setMedicationScope('mine')}
+                      className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                        medicationScope === 'mine'
+                          ? 'bg-white text-slate-800 shadow-sm dark:bg-slate-900 dark:text-slate-100'
+                          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      Apenas meus
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMedicationScope('family')}
+                      className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                        medicationScope === 'family'
+                          ? 'bg-white text-slate-800 shadow-sm dark:bg-slate-900 dark:text-slate-100'
+                          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      Toda a família
+                    </button>
+                  </div>
+
+                  <Link
+                    to="/medicamentos"
+                    className="text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 pl-1"
+                  >
+                    Gerenciar &rarr;
+                  </Link>
+                </div>
               </div>
 
               {data.pendingMedications.length === 0 ? (
@@ -135,7 +195,9 @@ export function HomePage() {
                       Parabéns! Todos os medicamentos de hoje foram tomados.
                     </p>
                     <p className="text-xs text-emerald-600 dark:text-emerald-400">
-                      Nenhuma tomada pendente para o dia atual.
+                      {medicationScope === 'family'
+                        ? 'Nenhuma tomada pendente para toda a família.'
+                        : 'Nenhuma tomada pendente para o seu perfil.'}
                     </p>
                   </div>
                 </div>
@@ -150,13 +212,16 @@ export function HomePage() {
                         className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                             <Clock className="h-5 w-5" />
                           </div>
                           <div>
-                            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                              {med.name}
-                            </p>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                                {med.name}
+                              </p>
+                              {renderPatientBadge(med)}
+                            </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
                               {med.dosage} · Horário base: {med.scheduledTime}
                               {med.dosesPerDay > 1 && (

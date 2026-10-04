@@ -8,8 +8,10 @@ export const queryKeys = {
   meals: (subjectId?: string) => ['meals', subjectId ?? 'all'] as const,
   activities: (subjectId?: string) => ['activities', subjectId ?? 'all'] as const,
   substances: (subjectId?: string) => ['substances', subjectId ?? 'all'] as const,
-  dailySummary: (date?: string, subjectId?: string) =>
-    ['daily-summary', date ?? 'today', subjectId ?? 'all'] as const,
+  dailySummary: (date?: string, subjectId?: string, scope?: 'mine' | 'family') =>
+    ['daily-summary', date ?? 'today', subjectId ?? 'all', scope ?? 'mine'] as const,
+  familyMedicationsOverview: (date?: string) =>
+    ['medications', 'family-overview', date ?? 'today'] as const,
   appointments: (status?: string, subjectId?: string) =>
     ['appointments', status ?? 'all', subjectId ?? 'all'] as const,
   appointmentSpecialties: ['appointments', 'specialties'] as const,
