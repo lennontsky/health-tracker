@@ -9,7 +9,7 @@ import {
 import { ptBR } from 'date-fns/locale';
 import type { CalendarFeedItem } from '@health-tracker/shared';
 import { formatTime, formatDurationBetween, isMultiDayInterval, layoutWeekEvents } from '../../lib/date';
-import { CalendarClock } from 'lucide-react';
+import { CalendarClock, RotateCw } from 'lucide-react';
 import { useRef, useEffect } from 'react';
 
 type WeekViewProps = {
@@ -192,6 +192,11 @@ export function WeekView({
                   const isAppointment = item.type === 'appointment';
                   const tagColor =
                     item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
+                  const isRecurring = Boolean(
+                    item.isRecurring ||
+                    item.recurringEventId ||
+                    item.recurrence
+                  );
 
                   return (
                     <div
@@ -223,6 +228,9 @@ export function WeekView({
                     >
                       {isAppointment && (
                         <CalendarClock className="h-2.5 w-2.5 shrink-0" />
+                      )}
+                      {isRecurring && (
+                        <RotateCw className="h-2.5 w-2.5 shrink-0 opacity-80" data-testid="recurring-icon" />
                       )}
                       <span className="truncate">{item.title}</span>
                     </div>
@@ -297,6 +305,12 @@ export function WeekView({
                     ? `${item.title} (${durationStr})`
                     : item.title;
 
+                  const isRecurring = Boolean(
+                    item.isRecurring ||
+                    item.recurringEventId ||
+                    item.recurrence
+                  );
+
                   return (
                     <div
                       key={item.id}
@@ -317,6 +331,9 @@ export function WeekView({
                       <div className="flex items-center gap-1 leading-tight">
                         {isAppointment && (
                           <CalendarClock className="h-3 w-3 shrink-0" />
+                        )}
+                        {isRecurring && (
+                          <RotateCw className="h-2.5 w-2.5 shrink-0 opacity-80" data-testid="recurring-icon" />
                         )}
                         <span className="truncate">{displayTitle}</span>
                       </div>
