@@ -26,6 +26,8 @@ import { MealForm } from '../features/meals/components/MealForm';
 import { SleepForm } from '../features/sleep/components/SleepForm';
 import { ActivityFormModal } from '../features/activities/components/ActivityFormModal';
 import { SubstanceFormModal } from '../features/substances/components/SubstanceFormModal';
+import { HomeListsWidget } from '../features/lists/components/HomeListsWidget';
+
 
 type QuickModalType = 'mood' | 'symptom' | 'meal' | 'activity' | 'sleep' | 'substance' | null;
 
@@ -422,9 +424,13 @@ export function HomePage() {
                 </div>
               )}
             </Card>
+
+            {/* Módulo de Listas Personalizadas */}
+            <HomeListsWidget />
           </div>
         </div>
       )}
+
 
       {/* Modais Rápidos */}
       <Modal

@@ -299,6 +299,42 @@ export const substanceLogs = sqliteTable(
   }),
 );
 
+export const lists = sqliteTable(
+  'lists',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    visibility: text('visibility', { enum: ['personal', 'public'] }).notNull().default('personal'),
+    notes: text('notes').notNull().default(''),
+    isFeatured: integer('is_featured', { mode: 'boolean' }).notNull().default(false),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => ({
+    userIdIdx: index('lists_user_id_idx').on(table.userId),
+  }),
+);
+
+export const listItems = sqliteTable(
+  'list_items',
+  {
+    id: text('id').primaryKey(),
+    listId: text('list_id').notNull().references(() => lists.id, { onDelete: 'cascade' }),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    checked: integer('checked', { mode: 'boolean' }).notNull().default(false),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => ({
+    listIdIdx: index('list_items_list_id_idx').on(table.listId),
+    userIdIdx: index('list_items_user_id_idx').on(table.userId),
+  }),
+);
+
+
 
 // ----------------------------------------------------------------------
 // RELATIONS API (PRISMA-LIKE)
@@ -415,3 +451,14 @@ export const substanceLogsRelations = relations(substanceLogs, ({ one }) => ({
   family: one(families, { fields: [substanceLogs.familyId], references: [families.id] }),
   createdBy: one(users, { fields: [substanceLogs.createdByUserId], references: [users.id] }),
 }));
+
+export const listsRelations = relations(lists, ({ one, many }) => ({
+  user: one(users, { fields: [lists.userId], references: [users.id] }),
+  items: many(listItems),
+}));
+
+export const listItemsRelations = relations(listItems, ({ one }) => ({
+  list: one(lists, { fields: [listItems.listId], references: [lists.id] }),
+  user: one(users, { fields: [listItems.userId], references: [users.id] }),
+}));
+

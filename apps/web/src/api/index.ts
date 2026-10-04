@@ -8,3 +8,5 @@ export * from '../features/appointments/api/appointments';
 export * from '../features/dashboard/api/dashboard';
 export * from '../features/daily-summary/api/daily-summary';
 export * from '../features/calendar/api/calendar';
+export * from '../features/lists/api/lists';
+

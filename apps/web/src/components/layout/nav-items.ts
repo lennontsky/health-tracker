@@ -11,6 +11,7 @@ import {
   Calendar,
   Cigarette,
   Users,
+  ListCheck,
 } from 'lucide-react';
 
 export type NavItem = {
@@ -22,7 +23,9 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Início', icon: Home },
   { to: '/calendario', label: 'Calendário', icon: Calendar },
+  { to: '/listas', label: 'Listas', icon: ListCheck },
   { to: '/analytics', label: 'Análises', icon: LineChart },
+
   { to: '/humor', label: 'Humor', icon: Smile },
   { to: '/medicamentos', label: 'Remédios', icon: Pill },
   { to: '/sintomas', label: 'Sintomas', icon: Activity },

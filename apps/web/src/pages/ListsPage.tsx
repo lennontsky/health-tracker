@@ -1,0 +1,187 @@
+import React, { useState } from 'react';
+import type { CreateListInput, ListResponse } from '@health-tracker/shared';
+import { Plus, ListCheck, Search } from 'lucide-react';
+import { ListCard } from '../features/lists/components/ListCard';
+import { ListFormModal } from '../features/lists/components/ListFormModal';
+import {
+  useLists,
+  useCreateList,
+  useUpdateList,
+  useDeleteList,
+} from '../features/lists/hooks/useLists';
+
+export function ListsPage() {
+  const { data: lists, isLoading } = useLists();
+  const createList = useCreateList();
+  const updateList = useUpdateList();
+  const deleteList = useDeleteList();
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingList, setEditingList] = useState<ListResponse | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const handleOpenCreateModal = () => {
+    setEditingList(null);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEditModal = (list: ListResponse) => {
+    setEditingList(list);
+    setIsModalOpen(true);
+  };
+
+  const handleSubmitForm = (data: CreateListInput) => {
+    if (editingList) {
+      updateList.mutate(
+        { id: editingList.id, input: data },
+        {
+          onSuccess: () => setIsModalOpen(false),
+        }
+      );
+    } else {
+      createList.mutate(data, {
+        onSuccess: () => setIsModalOpen(false),
+      });
+    }
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deletingId) return;
+    deleteList.mutate(deletingId, {
+      onSuccess: () => setDeletingId(null),
+    });
+  };
+
+  const filteredLists = (lists ?? []).filter((l) =>
+    l.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    l.notes.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  return (
+    <div className="space-y-6 pb-12">
+      {/* Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900 dark:text-gray-100">
+            <ListCheck className="h-7 w-7 text-emerald-600" />
+            Listas Personalizadas
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Gerencie suas listas de tarefas, compras, bagagens e notas rápidas.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleOpenCreateModal}
+          className="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-emerald-700 transition"
+        >
+          <Plus className="h-4 w-4" />
+          Nova Lista
+        </button>
+      </div>
+
+      {/* Filter / Search Bar */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+        <input
+          type="text"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Buscar listas por título ou anotações..."
+          className="w-full rounded-xl border border-gray-200 bg-white pl-9 pr-4 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+        />
+      </div>
+
+      {/* Loading state */}
+      {isLoading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="h-64 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800 animate-pulse"
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Empty State */}
+      {!isLoading && filteredLists.length === 0 && (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-300 p-12 text-center dark:border-gray-700">
+          <ListCheck className="h-12 w-12 text-gray-300 dark:text-gray-600 mb-3" />
+          <h3 className="text-base font-semibold text-gray-700 dark:text-gray-300">
+            {searchTerm ? 'Nenhuma lista encontrada' : 'Nenhuma lista criada'}
+          </h3>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 max-w-sm">
+            {searchTerm
+              ? 'Tente ajustar os termos de busca.'
+              : 'Crie sua primeira lista de tarefas, mala de viagem ou notas com checklist.'}
+          </p>
+          {!searchTerm && (
+            <button
+              type="button"
+              onClick={handleOpenCreateModal}
+              className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+            >
+              <Plus className="h-4 w-4" />
+              Criar Primeira Lista
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Grid of List Cards */}
+      {!isLoading && filteredLists.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
+          {filteredLists.map((list) => (
+            <ListCard
+              key={list.id}
+              list={list}
+              onEdit={handleOpenEditModal}
+              onDelete={(id) => setDeletingId(id)}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* List Form Modal */}
+      <ListFormModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleSubmitForm}
+        initialData={editingList}
+        isSubmitting={createList.isPending || updateList.isPending}
+      />
+
+      {/* Delete Confirmation Modal */}
+      {deletingId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl dark:bg-gray-800 text-gray-900 dark:text-gray-100">
+            <h3 className="text-lg font-bold">Excluir Lista?</h3>
+            <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+              Esta ação removerá a lista e todos os seus itens permanentemente.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setDeletingId(null)}
+                className="rounded-lg px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                disabled={deleteList.isPending}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {deleteList.isPending ? 'Excluindo...' : 'Excluir'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
