@@ -11,6 +11,7 @@ import { SubstancesPage } from './pages/SubstancesPage';
 import { AppointmentsPage } from './pages/AppointmentsPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { ListsPage } from './pages/ListsPage';
+import { FinancePage } from './pages/FinancePage';
 import { FamilySettingsPage } from './pages/FamilySettingsPage';
 import { SubjectProvider } from './contexts/SubjectContext';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -23,6 +24,7 @@ function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
+          <Route path="financeiro" element={<FinancePage />} />
           <Route path="calendario" element={<CalendarPage />} />
           <Route path="listas" element={<ListsPage />} />
           <Route path="analytics" element={<DashboardPage />} />

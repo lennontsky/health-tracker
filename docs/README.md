@@ -104,6 +104,14 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
     * Widget interativo na página inicial (`HomePage`) para checklists de listas em destaque.
     * Página dedicada `/listas` para CRUD completo de listas e itens.
 
+* **RF11 - Módulo Financeiro Familiar**:
+    * Gestão orçamentária e financeira 100% compartilhada entre os membros da família (Clara & Lennon), local e privada.
+    * **Lançamento Rápido**: Registro ágil de despesas e receitas com indicação automática do autor (`created_by_user_id`), forma de pagamento (*Pix, Cartão de Crédito, Cartão de Débito, VR/VA, Dinheiro*) e vínculo opcional a dependentes/pets (ADR-001).
+    * **Planejamento Orçamentário e Metas por Categoria**: Tela dedicada para definição da renda mensal familiar esperada e distribuição dos tetos por categoria (*Alimentação, Moradia, Pets, Mudança, Família, Saúde, etc.*).
+    * **Visualizações Gráficas**: Gráfico de rosquinha (Donut Chart) com a fatia percentual de cada categoria no orçamento total e gráfico de barras comparando Orçado vs. Realizado.
+    * **Contas Fixas & Recorrência**: Associação de contas fixas diretamente dentro de cada categoria, com cálculo de margem para gastos variáveis e ação de quitação com ajuste do valor real pago.
+    * **Extrato Consolidado**: Histórico com filtros instantâneos por autor (*Todos, Clara, Lennon*) e tipo (*Todos, Gastos, Entradas*).
+
 ---
 
 

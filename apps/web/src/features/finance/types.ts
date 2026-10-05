@@ -1,0 +1,42 @@
+export type PaymentMethod = 'pix' | 'credit_card' | 'debit_card' | 'meal_voucher' | 'cash';
+
+export type TransactionType = 'expense' | 'income';
+
+export type FinanceCategory = {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;
+  isDefault?: boolean;
+};
+
+export type FinanceTransaction = {
+  id: string;
+  type: TransactionType;
+  amount: number; // Em centavos
+  description: string;
+  categoryId: string;
+  author: 'Clara' | 'Lennon';
+  paymentMethod: PaymentMethod;
+  subjectName?: string; // ADR-001 (ex: '🐾 Rex', '👶 Nina')
+  transactionDate: string; // ISO-8601
+  recurringBillId?: string;
+  createdAt: string;
+};
+
+export type FinanceRecurringBill = {
+  id: string;
+  title: string;
+  categoryId: string;
+  expectedAmount: number; // Em centavos
+  dueDay: number; // 1 a 31
+  status: 'pending' | 'paid';
+  paidAmount?: number; // Em centavos quando pago
+  paidAt?: string;
+};
+
+export type FinanceBudget = {
+  monthYear: string; // '2026-10'
+  totalIncomeTarget: number; // Em centavos
+  categoryCaps: Record<string, number>; // categoryId -> cap in cents
+};
