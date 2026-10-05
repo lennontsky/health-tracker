@@ -18,6 +18,7 @@ import {
   Edit2,
   ExternalLink,
   RotateCw,
+  Copy,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -27,6 +28,7 @@ type EventDetailPopoverProps = {
   open: boolean;
   onClose: () => void;
   onEditEvent: (item: CalendarFeedItem) => void;
+  onDuplicate?: (item: CalendarFeedItem) => void;
 };
 
 export function EventDetailPopover({
@@ -34,6 +36,7 @@ export function EventDetailPopover({
   open,
   onClose,
   onEditEvent,
+  onDuplicate,
 }: EventDetailPopoverProps) {
   const navigate = useNavigate();
   const deleteEventMutation = useDeleteEvent();
@@ -340,6 +343,18 @@ export function EventDetailPopover({
           </button>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onDuplicate?.(item);
+              }}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              <span>Duplicar</span>
+            </button>
+
             {isAppointment ? (
               <button
                 type="button"
