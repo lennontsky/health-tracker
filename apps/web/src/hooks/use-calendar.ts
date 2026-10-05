@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   EventInput,
+  RecurrenceScope,
   TagInput,
   UpdateEventInput,
 } from '@health-tracker/shared';
@@ -75,8 +76,15 @@ export function useUpdateEvent() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: UpdateEventInput }) =>
-      eventsApi.update(id, input),
+    mutationFn: ({
+      id,
+      input,
+      scope,
+    }: {
+      id: string;
+      input: UpdateEventInput;
+      scope?: RecurrenceScope;
+    }) => eventsApi.update(id, input, scope),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['calendar'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
@@ -91,7 +99,11 @@ export function useDeleteEvent() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => eventsApi.remove(id),
+    mutationFn: (param: string | { id: string; scope?: RecurrenceScope }) => {
+      const id = typeof param === 'string' ? param : param.id;
+      const scope = typeof param === 'string' ? undefined : param.scope;
+      return eventsApi.remove(id, scope);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['calendar'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });

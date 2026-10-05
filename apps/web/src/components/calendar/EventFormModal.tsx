@@ -1,9 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Modal } from '../ui/Modal';
 import { TagSelector } from './TagSelector';
+import { RecurrenceSelector } from './RecurrenceSelector';
+import { RecurrenceActionDialog } from './RecurrenceActionDialog';
 import { useCreateEvent, useUpdateEvent } from '../../hooks/use-calendar';
 import { isoToLocalInput, localInputToISO } from '../../lib/date';
-import type { CalendarFeedItem, CalendarEvent } from '@health-tracker/shared';
+import type {
+  CalendarFeedItem,
+  CalendarEvent,
+  RecurrenceRule,
+  RecurrenceScope,
+  UpdateEventInput,
+} from '@health-tracker/shared';
 
 type EventFormModalProps = {
   open: boolean;
@@ -33,13 +41,18 @@ export function EventFormModal({
   const [startTimeLocal, setStartTimeLocal] = useState('');
   const [endTimeLocal, setEndTimeLocal] = useState('');
   const [tagId, setTagId] = useState<string | null>(null);
+  const [recurrence, setRecurrence] = useState<RecurrenceRule | null>(null);
 
   const [formError, setFormError] = useState<string | null>(null);
+  const [isScopeDialogOpen, setIsScopeDialogOpen] = useState(false);
+  const [pendingPayload, setPendingPayload] = useState<UpdateEventInput | null>(null);
 
   // Inicializa o formulário ao abrir
   useEffect(() => {
     if (!open) return;
     setFormError(null);
+    setIsScopeDialogOpen(false);
+    setPendingPayload(null);
 
     if (itemToEdit && itemToEdit.type === 'event') {
       const original = itemToEdit.originalItem as CalendarEvent;
@@ -48,6 +61,9 @@ export function EventFormModal({
       setLocation(original.location || '');
       setIsAllDay(Boolean(original.isAllDay));
       setTagId(original.tagId || null);
+      setRecurrence(
+        original?.recurrence || (itemToEdit.recurrence as RecurrenceRule | null) || null
+      );
 
       if (original.isAllDay) {
         setStartTimeLocal(original.startTime.slice(0, 10));
@@ -63,6 +79,7 @@ export function EventFormModal({
       setLocation('');
       setIsAllDay(false);
       setTagId(null);
+      setRecurrence(null);
 
       if (initialStartTime && initialEndTime) {
         setStartTimeLocal(isoToLocalInput(initialStartTime));
@@ -112,30 +129,53 @@ export function EventFormModal({
       }
     }
 
+    // Validações de recorrência
+    if (recurrence && recurrence.frequency === 'weekly' && (!recurrence.daysOfWeek || recurrence.daysOfWeek.length === 0)) {
+      setFormError('Selecione pelo menos um dia da semana para repetição semanal.');
+      return;
+    }
+
+    if (recurrence && recurrence.endType === 'until' && recurrence.until) {
+      const startDateStr = isAllDay ? startTimeLocal.slice(0, 10) : startISO.slice(0, 10);
+      if (recurrence.until < startDateStr) {
+        setFormError('A data limite deve ser igual ou posterior à data de início do evento.');
+        return;
+      }
+    }
+
+    const payload: UpdateEventInput = {
+      title: title.trim(),
+      description: description.trim() || null,
+      location: location.trim() || null,
+      startTime: startISO,
+      endTime: endISO,
+      isAllDay,
+      tagId,
+      recurrence,
+    };
+
+    const isOriginalRecurring = Boolean(
+      itemToEdit?.isRecurring ||
+      itemToEdit?.recurringEventId ||
+      (itemToEdit?.originalItem as CalendarEvent)?.isRecurring ||
+      (itemToEdit?.originalItem as CalendarEvent)?.recurringEventId ||
+      (itemToEdit?.originalItem as CalendarEvent)?.recurrence
+    );
+
+    if (isEditing && itemToEdit && isOriginalRecurring) {
+      setPendingPayload(payload);
+      setIsScopeDialogOpen(true);
+      return;
+    }
+
     try {
       if (isEditing && itemToEdit) {
         await updateEventMutation.mutateAsync({
           id: itemToEdit.id,
-          input: {
-            title: title.trim(),
-            description: description.trim() || null,
-            location: location.trim() || null,
-            startTime: startISO,
-            endTime: endISO,
-            isAllDay,
-            tagId,
-          },
+          input: payload,
         });
       } else {
-        await createEventMutation.mutateAsync({
-          title: title.trim(),
-          description: description.trim() || null,
-          location: location.trim() || null,
-          startTime: startISO,
-          endTime: endISO,
-          isAllDay,
-          tagId,
-        });
+        await createEventMutation.mutateAsync(payload as any);
       }
 
       onClose();
@@ -145,6 +185,27 @@ export function EventFormModal({
         ? Object.values(err.details.fieldErrors).flat().join(', ')
         : err?.message || 'Falha ao salvar evento. Tente novamente.';
       setFormError(msg);
+    }
+  };
+
+  const handleConfirmScope = async (scope: RecurrenceScope) => {
+    if (!pendingPayload || !itemToEdit) return;
+    try {
+      await updateEventMutation.mutateAsync({
+        id: itemToEdit.id,
+        input: pendingPayload,
+        scope,
+      });
+      setIsScopeDialogOpen(false);
+      setPendingPayload(null);
+      onClose();
+    } catch (err: any) {
+      console.error('Falha ao salvar evento com escopo:', err);
+      const msg = err?.details?.fieldErrors
+        ? Object.values(err.details.fieldErrors).flat().join(', ')
+        : err?.message || 'Falha ao salvar evento. Tente novamente.';
+      setFormError(msg);
+      setIsScopeDialogOpen(false);
     }
   };
 
@@ -252,6 +313,13 @@ export function EventFormModal({
           </div>
         )}
 
+        {/* Seletor de Recorrência */}
+        <RecurrenceSelector
+          value={recurrence}
+          onChange={setRecurrence}
+          startDate={isAllDay ? startTimeLocal : (startTimeLocal ? startTimeLocal.slice(0, 10) : undefined)}
+        />
+
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
             Localização
@@ -295,6 +363,16 @@ export function EventFormModal({
           </button>
         </div>
       </form>
+
+      {isScopeDialogOpen && (
+        <RecurrenceActionDialog
+          open={isScopeDialogOpen}
+          action="edit"
+          isLoading={updateEventMutation.isPending}
+          onClose={() => setIsScopeDialogOpen(false)}
+          onConfirm={handleConfirmScope}
+        />
+      )}
     </Modal>
   );
 }

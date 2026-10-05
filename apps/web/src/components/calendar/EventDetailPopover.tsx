@@ -1,7 +1,8 @@
 import { Modal } from '../ui/Modal';
+import { RecurrenceActionDialog } from './RecurrenceActionDialog';
 import { useDeleteEvent, useUpdateEvent } from '../../hooks/use-calendar';
 import { useDeleteAppointment, useUpdateAppointment } from '../../features/appointments/hooks/useAppointments';
-import type { CalendarFeedItem } from '@health-tracker/shared';
+import type { CalendarFeedItem, CalendarEvent, RecurrenceScope } from '@health-tracker/shared';
 import {
   formatDate,
   formatDurationBetween,
@@ -16,6 +17,7 @@ import {
   Trash2,
   Edit2,
   ExternalLink,
+  RotateCw,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -44,10 +46,23 @@ export function EventDetailPopover({
   const [quickEndLocal, setQuickEndLocal] = useState('');
   const [quickTimeError, setQuickTimeError] = useState<string | null>(null);
 
+  const [isDeleteScopeOpen, setIsDeleteScopeOpen] = useState(false);
+  const [isEditTimeScopeOpen, setIsEditTimeScopeOpen] = useState(false);
+  const [pendingQuickTimes, setPendingQuickTimes] = useState<{ start: string; end: string } | null>(null);
+
   if (!item || !open) return null;
 
   const isAppointment = item.type === 'appointment';
   const tagColor = item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
+
+  const isRecurring = Boolean(
+    !isAppointment &&
+      (item.isRecurring ||
+        item.recurringEventId ||
+        (item.originalItem as CalendarEvent)?.isRecurring ||
+        (item.originalItem as CalendarEvent)?.recurringEventId ||
+        (item.originalItem as CalendarEvent)?.recurrence)
+  );
 
   const durationStr =
     !item.isAllDay && item.endTime
@@ -55,6 +70,11 @@ export function EventDetailPopover({
       : '';
 
   const handleDelete = async () => {
+    if (isRecurring) {
+      setIsDeleteScopeOpen(true);
+      return;
+    }
+
     if (!confirm('Deseja realmente excluir este item?')) return;
 
     try {
@@ -66,6 +86,16 @@ export function EventDetailPopover({
       onClose();
     } catch (err) {
       console.error('Falha ao excluir item', err);
+    }
+  };
+
+  const handleConfirmDeleteScope = async (scope: RecurrenceScope) => {
+    try {
+      await deleteEventMutation.mutateAsync({ id: item.id, scope });
+      setIsDeleteScopeOpen(false);
+      onClose();
+    } catch (err) {
+      console.error('Falha ao excluir evento com escopo:', err);
     }
   };
 
@@ -86,6 +116,12 @@ export function EventDetailPopover({
 
     if (new Date(newEndISO) < new Date(newStartISO)) {
       setQuickTimeError('O término não pode ser anterior ao início.');
+      return;
+    }
+
+    if (isRecurring) {
+      setPendingQuickTimes({ start: newStartISO, end: newEndISO });
+      setIsEditTimeScopeOpen(true);
       return;
     }
 
@@ -115,6 +151,27 @@ export function EventDetailPopover({
     }
   };
 
+  const handleConfirmEditTimeScope = async (scope: RecurrenceScope) => {
+    if (!pendingQuickTimes) return;
+    try {
+      await updateEventMutation.mutateAsync({
+        id: item.id,
+        input: {
+          startTime: pendingQuickTimes.start,
+          endTime: pendingQuickTimes.end,
+        },
+        scope,
+      });
+      setIsEditTimeScopeOpen(false);
+      setIsEditingTime(false);
+      setPendingQuickTimes(null);
+      onClose();
+    } catch (err) {
+      console.error('Erro ao atualizar horário com escopo:', err);
+      setQuickTimeError('Falha ao atualizar horário.');
+    }
+  };
+
   const handleGoToAppointments = () => {
     onClose();
     navigate('/consultas');
@@ -130,19 +187,28 @@ export function EventDetailPopover({
         {/* Cabeçalho do item com tag */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-              style={{
-                backgroundColor: `${tagColor}20`,
-                color: tagColor,
-              }}
-            >
+            <div className="flex items-center gap-2 flex-wrap">
               <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: tagColor }}
-              />
-              {item.tag?.name || (isAppointment ? 'Saúde' : 'Geral')}
-            </span>
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                style={{
+                  backgroundColor: `${tagColor}20`,
+                  color: tagColor,
+                }}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: tagColor }}
+                />
+                {item.tag?.name || (isAppointment ? 'Saúde' : 'Geral')}
+              </span>
+
+              {isRecurring && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
+                  <RotateCw className="h-3 w-3" />
+                  Recorrente
+                </span>
+              )}
+            </div>
 
             <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-slate-100">
               {item.title} {durationStr ? `(${durationStr})` : ''}
@@ -289,6 +355,27 @@ export function EventDetailPopover({
           </div>
         </div>
       </div>
+
+      {isDeleteScopeOpen && (
+        <RecurrenceActionDialog
+          open={isDeleteScopeOpen}
+          action="delete"
+          isLoading={deleteEventMutation.isPending}
+          onClose={() => setIsDeleteScopeOpen(false)}
+          onConfirm={handleConfirmDeleteScope}
+        />
+      )}
+
+      {isEditTimeScopeOpen && (
+        <RecurrenceActionDialog
+          open={isEditTimeScopeOpen}
+          action="edit"
+          title="Ajustar horário do evento recorrente"
+          isLoading={updateEventMutation.isPending}
+          onClose={() => setIsEditTimeScopeOpen(false)}
+          onConfirm={handleConfirmEditTimeScope}
+        />
+      )}
     </Modal>
   );
 }

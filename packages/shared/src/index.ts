@@ -489,6 +489,24 @@ export type Tag = {
   createdAt: string;
 };
 
+export const recurrenceFrequencySchema = z.enum(['daily', 'weekly', 'monthly', 'yearly']);
+export const recurrenceScopeSchema = z.enum(['this', 'future', 'all']);
+export const recurrenceEndTypeSchema = z.enum(['never', 'after', 'until']);
+
+export const recurrenceRuleSchema = z.object({
+  frequency: recurrenceFrequencySchema,
+  interval: z.number().int().min(1).default(1),
+  daysOfWeek: z.array(z.number().int().min(0).max(6)).optional().default([]),
+  endType: recurrenceEndTypeSchema.default('never'),
+  count: z.number().int().min(1).optional().nullable(),
+  until: z.string().optional().nullable(),
+});
+
+export type RecurrenceFrequency = z.infer<typeof recurrenceFrequencySchema>;
+export type RecurrenceScope = z.infer<typeof recurrenceScopeSchema>;
+export type RecurrenceEndType = z.infer<typeof recurrenceEndTypeSchema>;
+export type RecurrenceRule = z.infer<typeof recurrenceRuleSchema>;
+
 export const eventSchema = z.object({
   id: z.string().uuid().optional(),
   title: z.string().min(1, 'Título é obrigatório'),
@@ -499,6 +517,10 @@ export const eventSchema = z.object({
   isAllDay: z.boolean().default(false),
   tagId: z.string().uuid().optional().nullable(),
   subjectId: z.string().uuid().optional().nullable(),
+  recurrence: recurrenceRuleSchema.optional().nullable(),
+  recurringEventId: z.string().uuid().optional().nullable(),
+  isRecurring: z.boolean().optional(),
+  scope: recurrenceScopeSchema.optional(),
 });
 
 export const createEventSchema = eventSchema.omit({ id: true }).refine(
@@ -529,6 +551,10 @@ export type CalendarEvent = {
   tagId: string | null;
   tag?: Tag | null;
   createdAt: string;
+  isRecurring?: boolean;
+  recurringEventId?: string | null;
+  recurrence?: RecurrenceRule | null;
+  scope?: RecurrenceScope;
 };
 
 export type CalendarEntryType = 'event' | 'appointment';
@@ -547,6 +573,9 @@ export type CalendarFeedItem = {
   subjectId?: string | null;
   status?: AppointmentStatus;
   originalItem?: CalendarEvent | Appointment;
+  isRecurring?: boolean;
+  recurringEventId?: string | null;
+  recurrence?: RecurrenceRule | null;
 };
 
 // ---------------------------------------------------------------------------

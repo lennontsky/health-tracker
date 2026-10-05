@@ -103,4 +103,28 @@ describe('MonthView', () => {
     fireEvent.click(day20.closest('.group')!);
     expect(defaultProps.onSelectDay).toHaveBeenCalled();
   });
+
+  it('deve exibir o ícone de repetição quando o evento for recorrente', () => {
+    const recurringEvent: CalendarFeedItem = {
+      id: 'evt-rec-1',
+      type: 'event',
+      title: 'Academia',
+      startTime: '2026-10-15T08:00:00.000Z',
+      endTime: '2026-10-15T09:00:00.000Z',
+      isAllDay: false,
+      isRecurring: true,
+    };
+
+    render(<MonthView {...defaultProps} feedItems={[recurringEvent]} />);
+
+    expect(screen.getByText('Academia')).toBeTruthy();
+    expect(screen.getByTestId('recurring-icon')).toBeTruthy();
+  });
+
+  it('não deve exibir o ícone de repetição para eventos não recorrentes', () => {
+    render(<MonthView {...defaultProps} feedItems={[mockSingleDayEvent]} />);
+
+    expect(screen.getByText('Dentista')).toBeTruthy();
+    expect(screen.queryByTestId('recurring-icon')).toBeNull();
+  });
 });
