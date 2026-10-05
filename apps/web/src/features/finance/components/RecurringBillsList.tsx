@@ -8,18 +8,24 @@ import { formatCentsToBRL, parseBRLInputToCents } from '../utils/currency';
 
 type RecurringBillsListProps = {
   recurringBills: FinanceRecurringBill[];
+  familyMembers?: { id: string; name: string }[];
   onPayBill: (
     billId: string,
     actualAmountInCents: number,
-    author: 'Clara' | 'Lennon',
+    author: string,
     paymentMethod: PaymentMethod,
   ) => void;
 };
 
-export function RecurringBillsList({ recurringBills, onPayBill }: RecurringBillsListProps) {
+export function RecurringBillsList({
+  recurringBills,
+  familyMembers = [],
+  onPayBill,
+}: RecurringBillsListProps) {
+  const defaultAuthor = familyMembers[0]?.name || 'Eu Zinho';
   const [selectedBill, setSelectedBill] = useState<FinanceRecurringBill | null>(null);
   const [actualAmountStr, setActualAmountStr] = useState('');
-  const [author, setAuthor] = useState<'Clara' | 'Lennon'>('Clara');
+  const [author, setAuthor] = useState<string>(defaultAuthor);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix');
 
   function handleOpenPay(bill: FinanceRecurringBill) {
@@ -147,11 +153,18 @@ export function RecurringBillsList({ recurringBills, onPayBill }: RecurringBills
                 </label>
                 <select
                   value={author}
-                  onChange={(e) => setAuthor(e.target.value as 'Clara' | 'Lennon')}
+                  onChange={(e) => setAuthor(e.target.value)}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
                 >
-                  <option value="Clara">👤 Clara</option>
-                  <option value="Lennon">👤 Lennon</option>
+                  {familyMembers.length > 0 ? (
+                    familyMembers.map((member) => (
+                      <option key={member.id} value={member.name}>
+                        👤 {member.name}
+                      </option>
+                    ))
+                  ) : (
+                    <option value={author}>👤 {author}</option>
+                  )}
                 </select>
               </div>
 

@@ -9,8 +9,11 @@ import { TransactionHistory } from '../features/finance/components/TransactionHi
 import { QuickTransactionModal } from '../features/finance/components/QuickTransactionModal';
 import { CategoryManagementModal } from '../features/finance/components/CategoryManagementModal';
 import { BudgetPlanningView } from '../features/finance/components/BudgetPlanningView';
+import { useFamily } from '../features/family/hooks/useFamily';
 
 export function FinancePage() {
+  const { data: familyData } = useFamily();
+  const familyMembers = familyData?.members || [];
   const {
     categories,
     transactions,
@@ -149,6 +152,7 @@ export function FinancePage() {
 
             <RecurringBillsList
               recurringBills={recurringBills}
+              familyMembers={familyMembers}
               onPayBill={payRecurringBill}
             />
           </div>
@@ -157,6 +161,7 @@ export function FinancePage() {
           <TransactionHistory
             transactions={transactions}
             categories={categories}
+            familyMembers={familyMembers}
             onDeleteTransaction={deleteTransaction}
           />
         </div>
@@ -181,6 +186,7 @@ export function FinancePage() {
         open={isQuickLogOpen}
         onClose={() => setIsQuickLogOpen(false)}
         categories={categories}
+        familyMembers={familyMembers}
         onSave={addTransaction}
       />
 

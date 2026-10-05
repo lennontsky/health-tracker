@@ -1,72 +1,185 @@
-import { useState, useEffect, useMemo } from 'react';
-import type { FinanceCategory, FinanceRecurringBill, FinanceTransaction, PaymentMethod, TransactionType } from '../types';
-import { INITIAL_BUDGET_CAPS, INITIAL_CATEGORIES, INITIAL_RECURRING_BILLS, INITIAL_TRANSACTIONS } from '../mockData';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  createFinanceCategory,
+  createFinanceRecurringBill,
+  createFinanceTransaction,
+  deleteFinanceRecurringBill,
+  deleteFinanceTransaction,
+  fetchFinanceBudget,
+  fetchFinanceCategories,
+  fetchFinanceRecurringBills,
+  fetchFinanceTransactions,
+  payFinanceRecurringBill,
+  saveFinanceBudget,
+} from '../api/finance';
+import {
+  INITIAL_BUDGET_CAPS,
+  INITIAL_CATEGORIES,
+  INITIAL_RECURRING_BILLS,
+  INITIAL_TRANSACTIONS,
+} from '../mockData';
+import type {
+  FinanceCategory,
+  FinanceRecurringBill,
+  FinanceTransaction,
+  PaymentMethod,
+  TransactionType,
+} from '../types';
+import { queryKeys } from '../../../lib/query-keys';
 
-const STORAGE_KEY_CATEGORIES = 'ht_finance_categories_v1';
-const STORAGE_KEY_TRANSACTIONS = 'ht_finance_transactions_v1';
-const STORAGE_KEY_BILLS = 'ht_finance_bills_v1';
-const STORAGE_KEY_CAPS = 'ht_finance_caps_v1';
-const STORAGE_KEY_PLANNED_INCOME = 'ht_finance_planned_income_v1';
+const STORAGE_KEY_CATEGORIES = 'ht_finance_categories_v3';
+const STORAGE_KEY_TRANSACTIONS = 'ht_finance_transactions_v3';
+const STORAGE_KEY_BILLS = 'ht_finance_bills_v3';
+const STORAGE_KEY_CAPS = 'ht_finance_caps_v3';
+const STORAGE_KEY_PLANNED_INCOME = 'ht_finance_planned_income_v3';
 
-const DEFAULT_PLANNED_INCOME = 940000; // R$ 9.400,00
+const DEFAULT_PLANNED_INCOME = 0;
 
-export function useFinance() {
-  const [categories, setCategories] = useState<FinanceCategory[]>(() => {
+export function useFinance(monthYear: string = '2026-10') {
+  const queryClient = useQueryClient();
+
+  // Limpeza de chaves legadas de versões anteriores
+  useEffect(() => {
+    const staleKeys = [
+      'ht_finance_categories_v1',
+      'ht_finance_transactions_v1',
+      'ht_finance_bills_v1',
+      'ht_finance_caps_v1',
+      'ht_finance_planned_income_v1',
+      'ht_finance_categories_v2',
+      'ht_finance_transactions_v2',
+      'ht_finance_bills_v2',
+      'ht_finance_caps_v2',
+      'ht_finance_planned_income_v2',
+    ];
+    for (const key of staleKeys) {
+      localStorage.removeItem(key);
+    }
+  }, []);
+
+  // ==========================================
+  // QUERIES VIA TANSTACK REACT QUERY
+  // ==========================================
+
+  const categoriesQuery = useQuery({
+    queryKey: queryKeys.finance.categories,
+    queryFn: fetchFinanceCategories,
+  });
+
+  const transactionsQuery = useQuery({
+    queryKey: queryKeys.finance.transactions({ monthYear }),
+    queryFn: () => fetchFinanceTransactions({ monthYear }),
+  });
+
+  const recurringBillsQuery = useQuery({
+    queryKey: queryKeys.finance.recurringBills(monthYear),
+    queryFn: () => fetchFinanceRecurringBills(monthYear),
+  });
+
+  const budgetQuery = useQuery({
+    queryKey: queryKeys.finance.budget(monthYear),
+    queryFn: () => fetchFinanceBudget(monthYear),
+  });
+
+  // ==========================================
+  // LOCALSTORAGE FALLBACK STATE
+  // ==========================================
+
+  const [localCategories, setLocalCategories] = useState<FinanceCategory[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_CATEGORIES);
     return saved ? JSON.parse(saved) : INITIAL_CATEGORIES;
   });
 
-  const [transactions, setTransactions] = useState<FinanceTransaction[]>(() => {
+  const [localTransactions, setLocalTransactions] = useState<FinanceTransaction[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_TRANSACTIONS);
     return saved ? JSON.parse(saved) : INITIAL_TRANSACTIONS;
   });
 
-  const [recurringBills, setRecurringBills] = useState<FinanceRecurringBill[]>(() => {
+  const [localRecurringBills, setLocalRecurringBills] = useState<FinanceRecurringBill[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_BILLS);
     return saved ? JSON.parse(saved) : INITIAL_RECURRING_BILLS;
   });
 
-  const [budgetCaps, setBudgetCaps] = useState<Record<string, number>>(() => {
+  const [localBudgetCaps, setLocalBudgetCaps] = useState<Record<string, number>>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_CAPS);
     return saved ? JSON.parse(saved) : INITIAL_BUDGET_CAPS;
   });
 
-  const [plannedIncome, setPlannedIncome] = useState<number>(() => {
+  const [localPlannedIncome, setLocalPlannedIncome] = useState<number>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_PLANNED_INCOME);
     return saved ? JSON.parse(saved) : DEFAULT_PLANNED_INCOME;
   });
 
+  // Salva no localStorage quando mudar
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(categories));
-  }, [categories]);
+    localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(localCategories));
+  }, [localCategories]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_TRANSACTIONS, JSON.stringify(transactions));
-  }, [transactions]);
+    localStorage.setItem(STORAGE_KEY_TRANSACTIONS, JSON.stringify(localTransactions));
+  }, [localTransactions]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_BILLS, JSON.stringify(recurringBills));
-  }, [recurringBills]);
+    localStorage.setItem(STORAGE_KEY_BILLS, JSON.stringify(localRecurringBills));
+  }, [localRecurringBills]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_CAPS, JSON.stringify(budgetCaps));
-  }, [budgetCaps]);
+    localStorage.setItem(STORAGE_KEY_CAPS, JSON.stringify(localBudgetCaps));
+  }, [localBudgetCaps]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY_PLANNED_INCOME, JSON.stringify(plannedIncome));
-  }, [plannedIncome]);
+    localStorage.setItem(STORAGE_KEY_PLANNED_INCOME, JSON.stringify(localPlannedIncome));
+  }, [localPlannedIncome]);
 
-  // Total de tetos orçados comprometidos
+  // Sincroniza dados retornados da API quando disponíveis
+  const categories: FinanceCategory[] = useMemo(() => {
+    if (categoriesQuery.data && categoriesQuery.data.length > 0) {
+      return categoriesQuery.data;
+    }
+    return localCategories;
+  }, [categoriesQuery.data, localCategories]);
+
+  const transactions: FinanceTransaction[] = useMemo(() => {
+    if (transactionsQuery.data && !transactionsQuery.isError) {
+      return transactionsQuery.data;
+    }
+    return localTransactions;
+  }, [transactionsQuery.data, transactionsQuery.isError, localTransactions]);
+
+  const recurringBills: FinanceRecurringBill[] = useMemo(() => {
+    if (recurringBillsQuery.data && !recurringBillsQuery.isError) {
+      return recurringBillsQuery.data;
+    }
+    return localRecurringBills;
+  }, [recurringBillsQuery.data, recurringBillsQuery.isError, localRecurringBills]);
+
+  const budgetCaps: Record<string, number> = useMemo(() => {
+    if (budgetQuery.data && !budgetQuery.isError) {
+      return budgetQuery.data.categoryCaps || {};
+    }
+    return localBudgetCaps;
+  }, [budgetQuery.data, budgetQuery.isError, localBudgetCaps]);
+
+  const plannedIncome: number = useMemo(() => {
+    if (budgetQuery.data && !budgetQuery.isError) {
+      return budgetQuery.data.totalIncomeTarget ?? 0;
+    }
+    return localPlannedIncome;
+  }, [budgetQuery.data, budgetQuery.isError, localPlannedIncome]);
+
+  // ==========================================
+  // CÁLCULOS FINANCEIROS CONSOLIDADOS
+  // ==========================================
+
   const totalBudgetCaps = useMemo(() => {
-    return Object.values(budgetCaps).reduce((sum, cap) => sum + cap, 0);
-  }, [budgetCaps]);
+    return categories.reduce((sum, cat) => sum + (budgetCaps[cat.id] || 0), 0);
+  }, [categories, budgetCaps]);
 
-  // Sobra planejada (Renda Prevista - Soma dos Tetos)
   const plannedSavings = useMemo(() => {
     return plannedIncome - totalBudgetCaps;
   }, [plannedIncome, totalBudgetCaps]);
 
-  // Cálculos financeiros consolidados
   const { totalIncome, totalExpenses, balance } = useMemo(() => {
     let income = 0;
     let expense = 0;
@@ -86,7 +199,6 @@ export function useFinance() {
     };
   }, [transactions]);
 
-  // Despesas agregadas por categoria
   const categoryExpenses = useMemo(() => {
     const map: Record<string, number> = {};
     for (const tx of transactions) {
@@ -101,13 +213,76 @@ export function useFinance() {
     return recurringBills.filter((b) => b.status === 'pending').length;
   }, [recurringBills]);
 
-  // Ações
+  // ==========================================
+  // MUTAÇÕES
+  // ==========================================
+
+  const addTransactionMutation = useMutation({
+    mutationFn: createFinanceTransaction,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
+    },
+  });
+
+  const deleteTransactionMutation = useMutation({
+    mutationFn: deleteFinanceTransaction,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
+    },
+  });
+
+  const addCategoryMutation = useMutation({
+    mutationFn: createFinanceCategory,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.finance.categories });
+    },
+  });
+
+  const saveBudgetMutation = useMutation({
+    mutationFn: (variables: { totalIncomeTarget: number; categoryCaps: Record<string, number> }) =>
+      saveFinanceBudget(monthYear, variables),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'budget'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
+    },
+  });
+
+  const addRecurringBillMutation = useMutation({
+    mutationFn: createFinanceRecurringBill,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'recurring-bills'] });
+    },
+  });
+
+  const deleteRecurringBillMutation = useMutation({
+    mutationFn: deleteFinanceRecurringBill,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'recurring-bills'] });
+    },
+  });
+
+  const payRecurringBillMutation = useMutation({
+    mutationFn: ({ id, ...data }: { id: string; actualAmount: number; authorName?: string; paymentMethod: PaymentMethod }) =>
+      payFinanceRecurringBill(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'recurring-bills'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
+    },
+  });
+
+  // ==========================================
+  // FUNÇÕES DE AÇÃO DISPONIBILIZADAS AO FRONT
+  // ==========================================
+
   function addTransaction(data: {
     type: TransactionType;
-    amount: number; // Em centavos
+    amount: number;
     description: string;
     categoryId: string;
-    author: 'Clara' | 'Lennon';
+    author: string;
     paymentMethod: PaymentMethod;
     subjectName?: string;
     transactionDate?: string;
@@ -119,18 +294,32 @@ export function useFinance() {
       description: data.description,
       categoryId: data.categoryId,
       author: data.author,
+      authorName: data.author,
       paymentMethod: data.paymentMethod,
       subjectName: data.subjectName,
       transactionDate: data.transactionDate || new Date().toISOString(),
       createdAt: new Date().toISOString(),
     };
 
-    setTransactions((prev) => [newTx, ...prev]);
+    setLocalTransactions((prev) => [newTx, ...prev]);
+
+    // Tenta persistir na API em background
+    addTransactionMutation.mutate({
+      type: data.type,
+      amount: data.amount,
+      description: data.description,
+      categoryId: data.categoryId,
+      paymentMethod: data.paymentMethod,
+      authorName: data.author,
+      transactionDate: newTx.transactionDate,
+    });
+
     return newTx;
   }
 
   function deleteTransaction(id: string) {
-    setTransactions((prev) => prev.filter((tx) => tx.id !== id));
+    setLocalTransactions((prev) => prev.filter((tx) => tx.id !== id));
+    deleteTransactionMutation.mutate(id);
   }
 
   function addCategory(name: string, color: string = 'indigo', icon: string = 'Tag') {
@@ -147,28 +336,56 @@ export function useFinance() {
       isDefault: false,
     };
 
-    setCategories((prev) => [...prev, newCat]);
+    setLocalCategories((prev) => [...prev, newCat]);
+    addCategoryMutation.mutate({
+      name,
+      color,
+      icon,
+      isDefault: false,
+    });
+
     return newCat;
   }
 
   function updateBudgetCap(categoryId: string, capInCents: number) {
-    setBudgetCaps((prev) => ({
-      ...prev,
+    const updatedCaps = {
+      ...budgetCaps,
       [categoryId]: capInCents,
-    }));
+    };
+    setLocalBudgetCaps(updatedCaps);
+    saveBudgetMutation.mutate({
+      totalIncomeTarget: plannedIncome,
+      categoryCaps: updatedCaps,
+    });
+  }
+
+  function updatePlannedBudget(newIncomeInCents: number, newCaps: Record<string, number>) {
+    setLocalPlannedIncome(newIncomeInCents);
+    setLocalBudgetCaps(newCaps);
+    saveBudgetMutation.mutate({
+      totalIncomeTarget: newIncomeInCents,
+      categoryCaps: newCaps,
+    });
+  }
+
+  function setPlannedIncome(newIncomeInCents: number) {
+    setLocalPlannedIncome(newIncomeInCents);
+    saveBudgetMutation.mutate({
+      totalIncomeTarget: newIncomeInCents,
+      categoryCaps: budgetCaps,
+    });
   }
 
   function payRecurringBill(
     billId: string,
     actualAmountInCents: number,
-    author: 'Clara' | 'Lennon' = 'Clara',
+    author: string = 'Eu Zinho',
     paymentMethod: PaymentMethod = 'pix',
   ) {
     const bill = recurringBills.find((b) => b.id === billId);
     if (!bill) return;
 
-    // Atualiza status da conta fixa
-    setRecurringBills((prev) =>
+    setLocalRecurringBills((prev) =>
       prev.map((b) =>
         b.id === billId
           ? {
@@ -181,13 +398,19 @@ export function useFinance() {
       ),
     );
 
-    // Registra a transação correspondente no extrato
     addTransaction({
       type: 'expense',
       amount: actualAmountInCents,
       description: `${bill.title} (Conta Fixa)`,
       categoryId: bill.categoryId,
       author,
+      paymentMethod,
+    });
+
+    payRecurringBillMutation.mutate({
+      id: billId,
+      actualAmount: actualAmountInCents,
+      authorName: author,
       paymentMethod,
     });
   }
@@ -207,25 +430,28 @@ export function useFinance() {
       status: 'pending',
     };
 
-    setRecurringBills((prev) => [...prev, newBill]);
+    setLocalRecurringBills((prev) => [...prev, newBill]);
+    addRecurringBillMutation.mutate({
+      title,
+      categoryId,
+      expectedAmount: expectedAmountInCents,
+      dueDay,
+    });
+
     return newBill;
   }
 
   function deleteRecurringBill(billId: string) {
-    setRecurringBills((prev) => prev.filter((b) => b.id !== billId));
-  }
-
-  function updatePlannedBudget(newIncomeInCents: number, newCaps: Record<string, number>) {
-    setPlannedIncome(newIncomeInCents);
-    setBudgetCaps(newCaps);
+    setLocalRecurringBills((prev) => prev.filter((b) => b.id !== billId));
+    deleteRecurringBillMutation.mutate(billId);
   }
 
   function resetToDefaults() {
-    setCategories(INITIAL_CATEGORIES);
-    setTransactions(INITIAL_TRANSACTIONS);
-    setRecurringBills(INITIAL_RECURRING_BILLS);
-    setBudgetCaps(INITIAL_BUDGET_CAPS);
-    setPlannedIncome(DEFAULT_PLANNED_INCOME);
+    setLocalCategories(INITIAL_CATEGORIES);
+    setLocalTransactions(INITIAL_TRANSACTIONS);
+    setLocalRecurringBills(INITIAL_RECURRING_BILLS);
+    setLocalBudgetCaps(INITIAL_BUDGET_CAPS);
+    setLocalPlannedIncome(DEFAULT_PLANNED_INCOME);
     localStorage.removeItem(STORAGE_KEY_CATEGORIES);
     localStorage.removeItem(STORAGE_KEY_TRANSACTIONS);
     localStorage.removeItem(STORAGE_KEY_BILLS);
@@ -246,6 +472,16 @@ export function useFinance() {
     balance,
     pendingBillsCount,
     categoryExpenses,
+    isLoading:
+      categoriesQuery.isLoading ||
+      transactionsQuery.isLoading ||
+      recurringBillsQuery.isLoading ||
+      budgetQuery.isLoading,
+    isError:
+      categoriesQuery.isError &&
+      transactionsQuery.isError &&
+      recurringBillsQuery.isError &&
+      budgetQuery.isError,
     addTransaction,
     deleteTransaction,
     addCategory,

@@ -8,12 +8,13 @@ type QuickTransactionModalProps = {
   open: boolean;
   onClose: () => void;
   categories: FinanceCategory[];
+  familyMembers?: { id: string; name: string }[];
   onSave: (data: {
     type: TransactionType;
     amount: number;
     description: string;
     categoryId: string;
-    author: 'Clara' | 'Lennon';
+    author: string;
     paymentMethod: PaymentMethod;
     subjectName?: string;
   }) => void;
@@ -23,13 +24,15 @@ export function QuickTransactionModal({
   open,
   onClose,
   categories,
+  familyMembers = [],
   onSave,
 }: QuickTransactionModalProps) {
+  const defaultAuthor = familyMembers[0]?.name || 'Eu Zinho';
   const [type, setType] = useState<TransactionType>('expense');
   const [amountStr, setAmountStr] = useState('');
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState<string>(categories[0]?.id || 'cat-alimentacao');
-  const [author, setAuthor] = useState<'Clara' | 'Lennon'>('Clara');
+  const [author, setAuthor] = useState<string>(defaultAuthor);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix');
   const [subjectName, setSubjectName] = useState<string>('');
 
@@ -151,11 +154,18 @@ export function QuickTransactionModal({
             </label>
             <select
               value={author}
-              onChange={(e) => setAuthor(e.target.value as 'Clara' | 'Lennon')}
+              onChange={(e) => setAuthor(e.target.value)}
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
             >
-              <option value="Clara">👤 Clara</option>
-              <option value="Lennon">👤 Lennon</option>
+              {familyMembers.length > 0 ? (
+                familyMembers.map((member) => (
+                  <option key={member.id} value={member.name}>
+                    👤 {member.name}
+                  </option>
+                ))
+              ) : (
+                <option value={author}>👤 {author}</option>
+              )}
             </select>
           </div>
 

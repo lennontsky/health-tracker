@@ -1,27 +1,41 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import React from 'react';
 import { useFinance } from './useFinance';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: false,
+    },
+  },
+});
+
+const wrapper = ({ children }: { children: React.ReactNode }) =>
+  React.createElement(QueryClientProvider, { client: queryClient }, children);
 
 describe('useFinance', () => {
   beforeEach(() => {
     localStorage.clear();
+    queryClient.clear();
     vi.restoreAllMocks();
   });
 
-  it('deve inicializar com categorias e transações padrão', () => {
-    const { result } = renderHook(() => useFinance());
+  it('deve inicializar com categorias padrão e listas vazias', () => {
+    const { result } = renderHook(() => useFinance(), { wrapper });
 
     expect(result.current.categories.length).toBeGreaterThan(0);
-    expect(result.current.transactions.length).toBeGreaterThan(0);
-    expect(result.current.totalIncome).toBeGreaterThan(0);
-    expect(result.current.totalExpenses).toBeGreaterThan(0);
-    expect(result.current.balance).toBe(result.current.totalIncome - result.current.totalExpenses);
+    expect(result.current.transactions.length).toBe(0);
+    expect(result.current.totalIncome).toBe(0);
+    expect(result.current.totalExpenses).toBe(0);
+    expect(result.current.balance).toBe(0);
+    expect(result.current.totalBudgetCaps).toBe(0);
   });
 
   it('deve adicionar uma nova despesa corretamente', () => {
-    const { result } = renderHook(() => useFinance());
-    const initialExpenses = result.current.totalExpenses;
+    const { result } = renderHook(() => useFinance(), { wrapper });
 
     act(() => {
       result.current.addTransaction({
@@ -29,19 +43,18 @@ describe('useFinance', () => {
         amount: 5000, // R$ 50,00
         description: 'Cafeteria',
         categoryId: 'cat-alimentacao',
-        author: 'Clara',
+        author: 'Eu Zinho',
         paymentMethod: 'pix',
       });
     });
 
-    expect(result.current.totalExpenses).toBe(initialExpenses + 5000);
+    expect(result.current.totalExpenses).toBe(5000);
     expect(result.current.transactions[0].description).toBe('Cafeteria');
-    expect(result.current.transactions[0].author).toBe('Clara');
+    expect(result.current.transactions[0].author).toBe('Eu Zinho');
   });
 
   it('deve adicionar uma nova receita corretamente', () => {
-    const { result } = renderHook(() => useFinance());
-    const initialIncome = result.current.totalIncome;
+    const { result } = renderHook(() => useFinance(), { wrapper });
 
     act(() => {
       result.current.addTransaction({
@@ -49,36 +62,38 @@ describe('useFinance', () => {
         amount: 100000, // R$ 1.000,00
         description: 'Bônus',
         categoryId: 'cat-familia',
-        author: 'Lennon',
+        author: 'Amor Zinho',
         paymentMethod: 'pix',
       });
     });
 
-    expect(result.current.totalIncome).toBe(initialIncome + 100000);
+    expect(result.current.totalIncome).toBe(100000);
     expect(result.current.transactions[0].description).toBe('Bônus');
   });
 
   it('deve marcar conta fixa como paga e gerar despesa no extrato', () => {
-    const { result } = renderHook(() => useFinance());
-    const pendingBill = result.current.recurringBills.find((b) => b.status === 'pending');
-    expect(pendingBill).toBeDefined();
+    const { result } = renderHook(() => useFinance(), { wrapper });
 
-    if (!pendingBill) return;
-
+    let billId = '';
     act(() => {
-      result.current.payRecurringBill(pendingBill.id, 26500, 'Lennon', 'pix');
+      const b = result.current.addRecurringBill('Internet Fibra', 'cat-moradia', 13990, 15);
+      billId = b.id;
     });
 
-    const updatedBill = result.current.recurringBills.find((b) => b.id === pendingBill.id);
+    act(() => {
+      result.current.payRecurringBill(billId, 13990, 'Eu Zinho', 'pix');
+    });
+
+    const updatedBill = result.current.recurringBills.find((b) => b.id === billId);
     expect(updatedBill?.status).toBe('paid');
-    expect(updatedBill?.paidAmount).toBe(26500);
+    expect(updatedBill?.paidAmount).toBe(13990);
 
     // Deve constar no extrato
-    expect(result.current.transactions[0].description).toContain(pendingBill.title);
+    expect(result.current.transactions[0].description).toContain('Internet Fibra');
   });
 
   it('deve cadastrar uma nova categoria personalizada', () => {
-    const { result } = renderHook(() => useFinance());
+    const { result } = renderHook(() => useFinance(), { wrapper });
 
     act(() => {
       result.current.addCategory('Cursos & Livros', 'indigo', 'Book');
@@ -90,7 +105,7 @@ describe('useFinance', () => {
   });
 
   it('deve atualizar o teto orçamentário de uma categoria', () => {
-    const { result } = renderHook(() => useFinance());
+    const { result } = renderHook(() => useFinance(), { wrapper });
 
     act(() => {
       result.current.updateBudgetCap('cat-pets', 80000); // R$ 800,00
@@ -100,7 +115,7 @@ describe('useFinance', () => {
   });
 
   it('deve atualizar o planejamento orçamentário completo (renda e tetos)', () => {
-    const { result } = renderHook(() => useFinance());
+    const { result } = renderHook(() => useFinance(), { wrapper });
 
     act(() => {
       result.current.updatePlannedBudget(1000000, {
@@ -116,7 +131,7 @@ describe('useFinance', () => {
   });
 
   it('deve adicionar e deletar uma conta fixa associada a uma categoria', () => {
-    const { result } = renderHook(() => useFinance());
+    const { result } = renderHook(() => useFinance(), { wrapper });
 
     let createdBillId = '';
     act(() => {

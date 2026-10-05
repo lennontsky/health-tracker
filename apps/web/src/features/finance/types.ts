@@ -16,11 +16,13 @@ export type FinanceTransaction = {
   amount: number; // Em centavos
   description: string;
   categoryId: string;
-  author: 'Clara' | 'Lennon';
+  author?: string;
+  authorName?: string | null;
   paymentMethod: PaymentMethod;
   subjectName?: string; // ADR-001 (ex: '🐾 Rex', '👶 Nina')
+  subjectId?: string | null;
   transactionDate: string; // ISO-8601
-  recurringBillId?: string;
+  recurringBillId?: string | null;
   createdAt: string;
 };
 
@@ -33,6 +35,8 @@ export type FinanceRecurringBill = {
   status: 'pending' | 'paid';
   paidAmount?: number; // Em centavos quando pago
   paidAt?: string;
+  paidTransactionId?: string;
+  isActive?: boolean;
 };
 
 export type FinanceBudget = {

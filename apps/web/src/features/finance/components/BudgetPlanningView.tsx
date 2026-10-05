@@ -255,9 +255,11 @@ export function BudgetPlanningView({
                       <div className="flex items-center gap-1">
                         <span className="text-xs font-semibold text-slate-500">R$</span>
                         <input
+                          key={`${cat.id}-${cap}`}
                           type="number"
                           step="50"
-                          defaultValue={cap / 100}
+                          defaultValue={cap > 0 ? cap / 100 : ''}
+                          placeholder="0"
                           onBlur={(e) => {
                             const val = parseFloat(e.target.value) || 0;
                             onUpdateCap(cat.id, Math.round(val * 100));

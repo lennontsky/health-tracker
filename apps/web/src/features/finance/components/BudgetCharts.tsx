@@ -47,7 +47,10 @@ export function BudgetDonutChart({ categories, budgetCaps }: DonutChartProps) {
     })
     .filter((d) => d.value > 0);
 
-  const totalBudgetInCents = Object.values(budgetCaps).reduce((sum, v) => sum + v, 0);
+  const totalBudgetInCents = categories.reduce(
+    (sum, cat) => sum + (budgetCaps[cat.id] || 0),
+    0,
+  );
 
   if (data.length === 0) {
     return (
