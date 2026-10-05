@@ -53,6 +53,19 @@ export async function updateMedication(userId: string, id: string, data: any) {
       ),
     )
     .returning();
+
+  if (data.subjectId && medication) {
+    await db
+      .update(medicationLogs)
+      .set({ subjectId: data.subjectId })
+      .where(
+        and(
+          eq(medicationLogs.userId, userId),
+          eq(medicationLogs.medicationId, id),
+        ),
+      );
+  }
+
   return medication;
 }
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import type { Medication } from '@health-tracker/shared';
 import {
   useCreateMedicationLog,
   useDeleteMedication,
@@ -14,6 +15,7 @@ export function MedicationList() {
   const deleteMedication = useDeleteMedication();
   const createMedicationLog = useCreateMedicationLog();
   const [formOpen, setFormOpen] = useState(false);
+  const [editingMedication, setEditingMedication] = useState<Medication | null>(null);
   const [justLoggedId, setJustLoggedId] = useState<string | null>(null);
 
   function handleLogTaken(medicationId: string) {
@@ -71,6 +73,14 @@ export function MedicationList() {
                 </Button>
                 <button
                   type="button"
+                  onClick={() => setEditingMedication(medication)}
+                  className="rounded-lg p-2 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-400"
+                  aria-label="Editar medicamento"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
                   onClick={() => deleteMedication.mutate(medication.id)}
                   className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                   aria-label="Remover medicamento"
@@ -83,7 +93,14 @@ export function MedicationList() {
         ))}
       </ul>
 
-      <MedicationFormModal open={formOpen} onClose={() => setFormOpen(false)} />
+      <MedicationFormModal
+        open={formOpen || Boolean(editingMedication)}
+        onClose={() => {
+          setFormOpen(false);
+          setEditingMedication(null);
+        }}
+        medication={editingMedication}
+      />
     </div>
   );
 }

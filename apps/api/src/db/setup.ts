@@ -83,6 +83,9 @@ export function ensureDatabaseSetup(): void {
       sqlite.prepare('UPDATE medication_logs SET subject_id = ? WHERE subject_id = ?').run(newId, oldId);
       sqlite.prepare('UPDATE dependents SET id = ? WHERE id = ?').run(newId, oldId);
     }
+    // Migrate NULL subject_ids to default admin user
+    sqlite.prepare('UPDATE medications SET subject_id = ? WHERE subject_id IS NULL').run(DEFAULT_USER_ID);
+    sqlite.prepare('UPDATE medication_logs SET subject_id = ? WHERE subject_id IS NULL').run(DEFAULT_USER_ID);
     sqlite.pragma('foreign_keys = ON');
   } catch (err) {
     console.warn('Could not auto-migrate legacy seed IDs:', err);

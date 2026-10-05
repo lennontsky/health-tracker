@@ -1,4 +1,4 @@
-import { and, asc, between, desc, eq, gte, inArray, isNotNull, or } from 'drizzle-orm';
+import { and, asc, between, desc, eq, gte, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import {
   activities,
@@ -37,6 +37,17 @@ export async function getDailySummary(
   const familyUserIds = familyUsers.map((u) => u.id);
   const familySubjectIds = Array.from(subjectMap.keys());
 
+  const effectiveTargetSubjectId = subjectId || userId;
+  const isTargetAdmin = effectiveTargetSubjectId === userId;
+
+  const targetSubjectMedicationCond = isTargetAdmin
+    ? or(eq(medications.subjectId, effectiveTargetSubjectId), isNull(medications.subjectId))
+    : eq(medications.subjectId, effectiveTargetSubjectId);
+
+  const targetSubjectMedicationLogCond = isTargetAdmin
+    ? or(eq(medicationLogs.subjectId, effectiveTargetSubjectId), isNull(medicationLogs.subjectId))
+    : eq(medicationLogs.subjectId, effectiveTargetSubjectId);
+
   const medicationWhere =
     scope === 'family' && (familyUserIds.length > 0 || familySubjectIds.length > 0)
       ? and(
@@ -46,7 +57,7 @@ export async function getDailySummary(
           ),
           subCond(medications.subjectId),
         )
-      : and(eq(medications.userId, userId), subCond(medications.subjectId));
+      : and(eq(medications.userId, userId), targetSubjectMedicationCond);
 
   const medicationLogWhere =
     scope === 'family' && (familyUserIds.length > 0 || familySubjectIds.length > 0)
@@ -61,7 +72,7 @@ export async function getDailySummary(
       : and(
           eq(medicationLogs.userId, userId),
           between(medicationLogs.takenAt, startISO, endISO),
-          subCond(medicationLogs.subjectId),
+          targetSubjectMedicationLogCond,
         );
 
   const [
