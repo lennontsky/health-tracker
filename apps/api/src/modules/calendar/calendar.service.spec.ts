@@ -69,4 +69,74 @@ describe('Calendar Service', () => {
     expect(feed[1].title).toBe('Academia');
     expect(feed[1].startTime).toBe('2026-10-03T18:00:00.000Z');
   });
+
+  it('deve expandir ocorrências de evento recorrente semanal dentro do intervalo solicitado', async () => {
+    vi.mocked(db.query.events.findMany).mockResolvedValueOnce([
+      {
+        id: 'ev-rec-1',
+        userId: 'u-1',
+        title: 'Pilates',
+        description: null,
+        location: null,
+        startTime: '2026-10-02T10:00:00.000Z', // Sexta
+        endTime: '2026-10-02T11:00:00.000Z',
+        isAllDay: false,
+        isRecurring: true,
+        recurrenceRule: JSON.stringify({
+          frequency: 'weekly',
+          daysOfWeek: [5], // Toda sexta
+          endType: 'after',
+          count: 3,
+        }),
+        createdAt: '2026-10-01T00:00:00.000Z',
+      } as any,
+    ]);
+
+    vi.mocked(db.query.appointments.findMany).mockResolvedValueOnce([]);
+
+    const feed = await getCalendarFeed('u-1', {
+      startDate: '2026-10-01T00:00:00.000Z',
+      endDate: '2026-10-31T23:59:59.999Z',
+    });
+
+    expect(feed).toHaveLength(3);
+    expect(feed[0].isRecurring).toBe(true);
+    expect(feed[0].startTime).toBe('2026-10-02T10:00:00.000Z');
+    expect(feed[1].startTime).toBe('2026-10-09T10:00:00.000Z');
+    expect(feed[2].startTime).toBe('2026-10-16T10:00:00.000Z');
+  });
+
+  it('não deve incluir ocorrências presentes em exceptions', async () => {
+    vi.mocked(db.query.events.findMany).mockResolvedValueOnce([
+      {
+        id: 'ev-rec-2',
+        userId: 'u-1',
+        title: 'Academia',
+        startTime: '2026-10-02T10:00:00.000Z',
+        endTime: '2026-10-02T11:00:00.000Z',
+        isAllDay: false,
+        isRecurring: true,
+        recurrenceRule: JSON.stringify({
+          frequency: 'weekly',
+          daysOfWeek: [5],
+          endType: 'after',
+          count: 3,
+          exceptions: ['2026-10-09'],
+        }),
+        createdAt: '2026-10-01T00:00:00.000Z',
+      } as any,
+    ]);
+
+    vi.mocked(db.query.appointments.findMany).mockResolvedValueOnce([]);
+
+    const feed = await getCalendarFeed('u-1', {
+      startDate: '2026-10-01T00:00:00.000Z',
+      endDate: '2026-10-31T23:59:59.999Z',
+    });
+
+    // Ocorrência de 2026-10-09 foi pulada
+    expect(feed).toHaveLength(2);
+    expect(feed[0].startTime).toBe('2026-10-02T10:00:00.000Z');
+    expect(feed[1].startTime).toBe('2026-10-16T10:00:00.000Z');
+  });
 });

@@ -31,7 +31,11 @@ export function RecurrenceSelector({
   const isEnabled = Boolean(value);
 
   // Determina o dia da semana padrão baseado em startDate (se fornecido)
-  const defaultDayOfWeek = startDate ? new Date(startDate).getDay() : new Date().getDay();
+  const defaultDayOfWeek = startDate
+    ? (startDate.length === 10
+        ? new Date(`${startDate}T12:00:00`).getDay()
+        : new Date(startDate).getDay())
+    : new Date().getDay();
 
   const handleToggle = (checked: boolean) => {
     if (!checked) {

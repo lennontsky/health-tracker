@@ -66,8 +66,8 @@ export function EventFormModal({
       );
 
       if (original.isAllDay) {
-        setStartTimeLocal(original.startTime.slice(0, 10));
-        setEndTimeLocal(original.endTime.slice(0, 10));
+        setStartTimeLocal(isoToLocalInput(original.startTime).slice(0, 10));
+        setEndTimeLocal(isoToLocalInput(original.endTime).slice(0, 10));
       } else {
         setStartTimeLocal(isoToLocalInput(original.startTime));
         setEndTimeLocal(isoToLocalInput(original.endTime));
@@ -113,8 +113,10 @@ export function EventFormModal({
         return;
       }
       const dateStr = startTimeLocal.slice(0, 10);
-      startISO = new Date(`${dateStr}T00:00:00.000Z`).toISOString();
-      endISO = new Date(`${dateStr}T23:59:59.999Z`).toISOString();
+      const localStart = new Date(`${dateStr}T00:00:00`);
+      const localEnd = new Date(`${dateStr}T23:59:59.999`);
+      startISO = localStart.toISOString();
+      endISO = localEnd.toISOString();
     } else {
       if (!startTimeLocal || !endTimeLocal) {
         setFormError('Informe os horários de início e fim.');
@@ -170,8 +172,14 @@ export function EventFormModal({
 
     try {
       if (isEditing && itemToEdit) {
+        const targetId = (
+          itemToEdit.recurringEventId ||
+          (itemToEdit.originalItem as CalendarEvent)?.recurringEventId ||
+          itemToEdit.id
+        ).replace(/_occ_\d+$/, '');
+
         await updateEventMutation.mutateAsync({
-          id: itemToEdit.id,
+          id: targetId,
           input: payload,
         });
       } else {
@@ -191,8 +199,14 @@ export function EventFormModal({
   const handleConfirmScope = async (scope: RecurrenceScope) => {
     if (!pendingPayload || !itemToEdit) return;
     try {
+      const targetId = (
+        itemToEdit.recurringEventId ||
+        (itemToEdit.originalItem as CalendarEvent)?.recurringEventId ||
+        itemToEdit.id
+      ).replace(/_occ_\d+$/, '');
+
       await updateEventMutation.mutateAsync({
-        id: itemToEdit.id,
+        id: targetId,
         input: pendingPayload,
         scope,
       });
