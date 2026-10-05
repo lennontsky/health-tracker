@@ -24,5 +24,12 @@ export const queryKeys = {
     ['calendar', filters ?? {}] as const,
   lists: ['lists'] as const,
   listDetail: (id: string) => ['lists', id] as const,
+  finance: {
+    categories: ['finance', 'categories'] as const,
+    transactions: (filters?: Record<string, unknown>) => ['finance', 'transactions', filters ?? {}] as const,
+    recurringBills: (monthYear?: string) => ['finance', 'recurring-bills', monthYear ?? 'current'] as const,
+    budget: (monthYear: string) => ['finance', 'budget', monthYear] as const,
+    summary: (monthYear: string) => ['finance', 'summary', monthYear] as const,
+  },
 };
 
