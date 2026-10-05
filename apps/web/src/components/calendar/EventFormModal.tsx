@@ -20,6 +20,7 @@ type EventFormModalProps = {
   initialStartTime?: string;
   initialEndTime?: string;
   itemToEdit?: CalendarFeedItem | null;
+  duplicateItem?: CalendarFeedItem | null;
 };
 
 export function EventFormModal({
@@ -29,6 +30,7 @@ export function EventFormModal({
   initialStartTime,
   initialEndTime,
   itemToEdit,
+  duplicateItem,
 }: EventFormModalProps) {
   const isEditing = Boolean(itemToEdit && itemToEdit.type === 'event');
   const createEventMutation = useCreateEvent();
@@ -72,6 +74,39 @@ export function EventFormModal({
         setStartTimeLocal(isoToLocalInput(original.startTime));
         setEndTimeLocal(isoToLocalInput(original.endTime));
       }
+    } else if (duplicateItem) {
+      setTitle(`Cópia de ${duplicateItem.title}`);
+
+      let desc = duplicateItem.description || '';
+      if (duplicateItem.type === 'appointment' && duplicateItem.originalItem) {
+        const apt = duplicateItem.originalItem as any;
+        const notes = [apt.preNotes, apt.postNotes].filter(Boolean).join('\n\n');
+        desc = notes || duplicateItem.description || '';
+      }
+      setDescription(desc);
+
+      setLocation(duplicateItem.location || '');
+      setIsAllDay(Boolean(duplicateItem.isAllDay));
+
+      const validTagId =
+        duplicateItem.tagId && !duplicateItem.tagId.startsWith('t-')
+          ? duplicateItem.tagId
+          : null;
+      setTagId(validTagId);
+
+      setRecurrence(
+        duplicateItem.recurrence ||
+          (duplicateItem.originalItem as CalendarEvent)?.recurrence ||
+          null
+      );
+
+      if (duplicateItem.isAllDay) {
+        setStartTimeLocal(isoToLocalInput(duplicateItem.startTime).slice(0, 10));
+        setEndTimeLocal(isoToLocalInput(duplicateItem.endTime).slice(0, 10));
+      } else {
+        setStartTimeLocal(isoToLocalInput(duplicateItem.startTime));
+        setEndTimeLocal(isoToLocalInput(duplicateItem.endTime));
+      }
     } else {
       const baseDate = initialDate || new Date();
       setTitle('');
@@ -93,7 +128,7 @@ export function EventFormModal({
         setEndTimeLocal(isoToLocalInput(end.toISOString()));
       }
     }
-  }, [open, itemToEdit, initialDate, initialStartTime, initialEndTime]);
+  }, [open, itemToEdit, duplicateItem, initialDate, initialStartTime, initialEndTime]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -229,7 +264,13 @@ export function EventFormModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={isEditing ? 'Editar Evento' : 'Novo Evento no Calendário'}
+      title={
+        isEditing
+          ? 'Editar Evento'
+          : duplicateItem
+          ? 'Duplicar Evento'
+          : 'Novo Evento no Calendário'
+      }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {formError && (

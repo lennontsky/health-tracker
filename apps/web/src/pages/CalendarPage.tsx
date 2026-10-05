@@ -26,6 +26,7 @@ export function CalendarPage() {
   // Modal de formulário
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [itemToEdit, setItemToEdit] = useState<CalendarFeedItem | null>(null);
+  const [duplicateItem, setDuplicateItem] = useState<CalendarFeedItem | null>(null);
   const [initialSlotStart, setInitialSlotStart] = useState<string | undefined>(undefined);
   const [initialSlotEnd, setInitialSlotEnd] = useState<string | undefined>(undefined);
   const [initialSlotDate, setInitialSlotDate] = useState<Date | undefined>(undefined);
@@ -84,6 +85,7 @@ export function CalendarPage() {
     setInitialSlotStart(undefined);
     setInitialSlotEnd(undefined);
     setItemToEdit(null);
+    setDuplicateItem(null);
     setFormModalOpen(true);
   };
 
@@ -98,6 +100,7 @@ export function CalendarPage() {
     setInitialSlotStart(start.toISOString());
     setInitialSlotEnd(end.toISOString());
     setItemToEdit(null);
+    setDuplicateItem(null);
     setFormModalOpen(true);
   };
 
@@ -107,6 +110,7 @@ export function CalendarPage() {
     setInitialSlotStart(undefined);
     setInitialSlotEnd(undefined);
     setItemToEdit(null);
+    setDuplicateItem(null);
     setFormModalOpen(true);
   };
 
@@ -118,7 +122,15 @@ export function CalendarPage() {
 
   // Transição de Detalhes -> Edição
   const handleEditFromDetail = (item: CalendarFeedItem) => {
+    setDuplicateItem(null);
     setItemToEdit(item);
+    setFormModalOpen(true);
+  };
+
+  // Transição de Detalhes -> Duplicação
+  const handleDuplicateFromDetail = (item: CalendarFeedItem) => {
+    setItemToEdit(null);
+    setDuplicateItem(item);
     setFormModalOpen(true);
   };
 
@@ -162,11 +174,16 @@ export function CalendarPage() {
       {/* Modal de criação e edição */}
       <EventFormModal
         open={formModalOpen}
-        onClose={() => setFormModalOpen(false)}
+        onClose={() => {
+          setFormModalOpen(false);
+          setDuplicateItem(null);
+          setItemToEdit(null);
+        }}
         initialDate={initialSlotDate}
         initialStartTime={initialSlotStart}
         initialEndTime={initialSlotEnd}
         itemToEdit={itemToEdit}
+        duplicateItem={duplicateItem}
       />
 
       {/* Popover / Modal de detalhes */}
@@ -175,6 +192,7 @@ export function CalendarPage() {
         open={detailOpen}
         onClose={() => setDetailOpen(false)}
         onEditEvent={handleEditFromDetail}
+        onDuplicate={handleDuplicateFromDetail}
       />
     </div>
   );
