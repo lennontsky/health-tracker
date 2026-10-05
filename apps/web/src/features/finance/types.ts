@@ -40,3 +40,14 @@ export type FinanceBudget = {
   totalIncomeTarget: number; // Em centavos
   categoryCaps: Record<string, number>; // categoryId -> cap in cents
 };
+
+export type FinanceSummary = {
+  monthYear: string;
+  totalIncome: number;
+  totalExpenses: number;
+  balance: number;
+  plannedIncome: number;
+  budgetCaps: Record<string, number>;
+  categoryExpenses: Record<string, number>;
+  pendingBillsCount: number;
+};

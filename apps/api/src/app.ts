@@ -22,6 +22,7 @@ import { tagRoutes } from './modules/tags/tags.routes.js';
 import { eventRoutes } from './modules/events/events.routes.js';
 import { calendarRoutes } from './modules/calendar/calendar.routes.js';
 import { listRoutes } from './modules/lists/lists.routes.js';
+import { financeRoutes } from './modules/finance/finance.routes.js';
 
 
 const uploadsRoot = fileURLToPath(new URL('../data/uploads', import.meta.url));
@@ -104,6 +105,7 @@ export async function buildServer() {
         { name: 'events', description: 'Eventos de calendário' },
         { name: 'calendar', description: 'Feed unificado do calendário' },
         { name: 'lists', description: 'Listas personalizadas e checklists' },
+        { name: 'finance', description: 'Módulo financeiro: receitas, despesas, contas fixas e orçamento' },
       ],
     },
   });
@@ -148,6 +150,7 @@ export async function buildServer() {
   await app.register(eventRoutes);
   await app.register(calendarRoutes);
   await app.register(listRoutes);
+  await app.register(financeRoutes);
   app.get('/health', async () => ({ status: 'ok' }));
 
 
