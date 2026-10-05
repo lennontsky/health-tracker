@@ -27,6 +27,7 @@ export function FinancePage() {
     totalExpenses,
     balance,
     pendingBillsCount,
+    pendingBillsAmount,
     categoryExpenses,
     addTransaction,
     deleteTransaction,
@@ -136,6 +137,8 @@ export function FinancePage() {
             totalExpenses={totalExpenses}
             balance={balance}
             pendingBillsCount={pendingBillsCount}
+            pendingBillsAmount={pendingBillsAmount}
+            plannedIncome={plannedIncome}
           />
 
           {/* Grid Principal: Orçado x Realizado & Contas Fixas */}

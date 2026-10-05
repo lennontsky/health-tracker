@@ -147,4 +147,32 @@ describe('useFinance', () => {
 
     expect(result.current.recurringBills.some((b) => b.id === createdBillId)).toBe(false);
   });
+
+  it('deve calcular Saldo Disponível deduzindo despesas e contas a vencer da renda prevista', () => {
+    const { result } = renderHook(() => useFinance(), { wrapper });
+
+    act(() => {
+      // Define renda prevista de R$ 5.000,00
+      result.current.setPlannedIncome(500000);
+      // Adiciona conta fixa a vencer de R$ 1.500,00
+      result.current.addRecurringBill('Aluguel', 'cat-moradia', 150000, 10);
+      // Adiciona despesa realizada de R$ 500,00
+      result.current.addTransaction({
+        type: 'expense',
+        amount: 50000,
+        description: 'Supermercado',
+        categoryId: 'cat-alimentacao',
+        author: 'Eu Zinho',
+        paymentMethod: 'pix',
+      });
+    });
+
+    expect(result.current.plannedIncome).toBe(500000);
+    expect(result.current.totalExpenses).toBe(50000);
+    expect(result.current.pendingBillsAmount).toBe(150000);
+    // Saldo Disponível = 500.000 - 50.000 - 150.000 = 300.000 (R$ 3.000,00)
+    expect(result.current.balance).toBe(300000);
+    // Fluxo de caixa estrito em conta = 0 - 50.000 = -50.000
+    expect(result.current.cashFlowBalance).toBe(-50000);
+  });
 });

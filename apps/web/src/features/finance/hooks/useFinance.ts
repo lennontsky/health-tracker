@@ -180,7 +180,19 @@ export function useFinance(monthYear: string = '2026-10') {
     return plannedIncome - totalBudgetCaps;
   }, [plannedIncome, totalBudgetCaps]);
 
-  const { totalIncome, totalExpenses, balance } = useMemo(() => {
+  const pendingBills = useMemo(() => {
+    return recurringBills.filter((b) => b.status === 'pending');
+  }, [recurringBills]);
+
+  const pendingBillsCount = useMemo(() => {
+    return pendingBills.length;
+  }, [pendingBills]);
+
+  const pendingBillsAmount = useMemo(() => {
+    return pendingBills.reduce((sum, b) => sum + b.expectedAmount, 0);
+  }, [pendingBills]);
+
+  const { totalIncome, totalExpenses, cashFlowBalance } = useMemo(() => {
     let income = 0;
     let expense = 0;
 
@@ -195,9 +207,15 @@ export function useFinance(monthYear: string = '2026-10') {
     return {
       totalIncome: income,
       totalExpenses: expense,
-      balance: income - expense,
+      cashFlowBalance: income - expense,
     };
   }, [transactions]);
+
+  // Saldo Disponível: Renda Prevista (ou receitas realizadas) - Despesas realizadas - Contas a vencer
+  const balance = useMemo(() => {
+    const effectiveIncome = Math.max(plannedIncome, totalIncome);
+    return effectiveIncome - totalExpenses - pendingBillsAmount;
+  }, [plannedIncome, totalIncome, totalExpenses, pendingBillsAmount]);
 
   const categoryExpenses = useMemo(() => {
     const map: Record<string, number> = {};
@@ -208,10 +226,6 @@ export function useFinance(monthYear: string = '2026-10') {
     }
     return map;
   }, [transactions]);
-
-  const pendingBillsCount = useMemo(() => {
-    return recurringBills.filter((b) => b.status === 'pending').length;
-  }, [recurringBills]);
 
   // ==========================================
   // MUTAÇÕES
@@ -473,7 +487,9 @@ export function useFinance(monthYear: string = '2026-10') {
     totalIncome,
     totalExpenses,
     balance,
+    cashFlowBalance,
     pendingBillsCount,
+    pendingBillsAmount,
     categoryExpenses,
     isLoading:
       categoriesQuery.isLoading ||
