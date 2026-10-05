@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   Moon,
+  Pencil,
   Pill,
   Smile,
   Sparkles,
@@ -28,15 +29,33 @@ import { MealForm } from '../features/meals/components/MealForm';
 import { SleepForm } from '../features/sleep/components/SleepForm';
 import { ActivityFormModal } from '../features/activities/components/ActivityFormModal';
 import { SubstanceFormModal } from '../features/substances/components/SubstanceFormModal';
+import { MedicationFormModal } from '../features/medications/components/MedicationFormModal';
+import { AppointmentFormModal } from '../features/appointments/components/AppointmentFormModal';
+import { EventFormModal } from '../components/calendar/EventFormModal';
+import { CustomizeShortcutsModal } from '../components/dashboard/CustomizeShortcutsModal';
+import { useQuickShortcuts } from '../features/dashboard/hooks/useQuickShortcuts';
 import { HomeListsWidget } from '../features/lists/components/HomeListsWidget';
 
 
-type QuickModalType = 'mood' | 'symptom' | 'meal' | 'activity' | 'sleep' | 'substance' | null;
+type QuickModalType =
+  | 'mood'
+  | 'symptom'
+  | 'meal'
+  | 'activity'
+  | 'sleep'
+  | 'substance'
+  | 'medication'
+  | 'appointment'
+  | 'event'
+  | null;
 
 export function HomePage() {
   const [activeModal, setActiveModal] = useState<QuickModalType>(null);
+  const [isCustomizeShortcutsOpen, setIsCustomizeShortcutsOpen] = useState(false);
   const [justLoggedMedId, setJustLoggedMedId] = useState<string | null>(null);
   const [medicationScope, setMedicationScope] = useState<'mine' | 'family'>('mine');
+
+  const { activeShortcutIds, activeShortcuts, saveShortcuts } = useQuickShortcuts();
 
   const { data, isLoading, isError } = useDailySummary(undefined, medicationScope);
   const createMedicationLog = useCreateMedicationLog();
@@ -332,105 +351,46 @@ export function HomePage() {
           <div className="space-y-6">
             {/* Atalhos Rápidos */}
             <Card>
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Atalhos Rápidos
-              </h2>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Atalhos Rápidos
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setIsCustomizeShortcutsOpen(true)}
+                  title="Personalizar atalhos rápidos"
+                  aria-label="Personalizar atalhos rápidos"
+                  className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+              </div>
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-1">
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('mood')}
-                  className="flex items-center gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 text-left transition hover:border-indigo-300 hover:bg-indigo-50 dark:border-indigo-900/40 dark:bg-indigo-950/20 dark:hover:border-indigo-800 dark:hover:bg-indigo-950/40"
-                >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white dark:bg-indigo-600">
-                    <Smile className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <span className="text-sm font-semibold text-indigo-950 dark:text-indigo-200">
-                      + Humor
-                    </span>
-                    <p className="text-[11px] text-indigo-600 dark:text-indigo-400">Escala clínica</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('symptom')}
-                  className="flex items-center gap-3 rounded-xl border border-rose-100 bg-rose-50/50 p-3 text-left transition hover:border-rose-300 hover:bg-rose-50 dark:border-rose-900/40 dark:bg-rose-950/20 dark:hover:border-rose-800 dark:hover:bg-rose-950/40"
-                >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-600 text-white dark:bg-rose-600">
-                    <ActivityIcon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <span className="text-sm font-semibold text-rose-950 dark:text-rose-200">
-                      + Sintoma
-                    </span>
-                    <p className="text-[11px] text-rose-600 dark:text-rose-400">Intensidade 1 a 5</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('meal')}
-                  className="flex items-center gap-3 rounded-xl border border-amber-100 bg-amber-50/50 p-3 text-left transition hover:border-amber-300 hover:bg-amber-50 dark:border-amber-900/40 dark:bg-amber-950/20 dark:hover:border-amber-800 dark:hover:bg-amber-950/40"
-                >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-600 text-white dark:bg-amber-600">
-                    <UtensilsCrossed className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <span className="text-sm font-semibold text-amber-950 dark:text-amber-200">
-                      + Refeição
-                    </span>
-                    <p className="text-[11px] text-amber-600 dark:text-amber-400">Foto e descrição</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('activity')}
-                  className="flex items-center gap-3 rounded-xl border border-purple-100 bg-purple-50/50 p-3 text-left transition hover:border-purple-300 hover:bg-purple-50 dark:border-purple-900/40 dark:bg-purple-950/20 dark:hover:border-purple-800 dark:hover:bg-purple-950/40"
-                >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-purple-600 text-white dark:bg-purple-600">
-                    <Sparkles className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <span className="text-sm font-semibold text-purple-950 dark:text-purple-200">
-                      + Atividade
-                    </span>
-                    <p className="text-[11px] text-purple-600 dark:text-purple-400">Evento e impacto</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('sleep')}
-                  className="flex items-center gap-3 rounded-xl border border-sky-100 bg-sky-50/50 p-3 text-left transition hover:border-sky-300 hover:bg-sky-50 dark:border-sky-900/40 dark:bg-sky-950/20 dark:hover:border-sky-800 dark:hover:bg-sky-950/40"
-                >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-600 text-white dark:bg-sky-600">
-                    <Moon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <span className="text-sm font-semibold text-sky-950 dark:text-sky-200">
-                      + Sono
-                    </span>
-                    <p className="text-[11px] text-sky-600 dark:text-sky-400">Início e qualidade</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('substance')}
-                  className="flex items-center gap-3 rounded-xl border border-violet-100 bg-violet-50/50 p-3 text-left transition hover:border-violet-300 hover:bg-violet-50 dark:border-violet-900/40 dark:bg-violet-950/20 dark:hover:border-violet-800 dark:hover:bg-violet-950/40"
-                >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-white dark:bg-violet-600">
-                    <Cigarette className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <span className="text-sm font-semibold text-violet-950 dark:text-violet-200">
-                      + Substância
-                    </span>
-                    <p className="text-[11px] text-violet-600 dark:text-violet-400">Café, álcool, etc</p>
-                  </div>
-                </button>
+                {activeShortcuts.map((shortcut) => {
+                  const Icon = shortcut.icon;
+                  return (
+                    <button
+                      key={shortcut.id}
+                      type="button"
+                      onClick={() => setActiveModal(shortcut.id)}
+                      className={`flex items-center gap-3 rounded-xl border p-3 text-left transition ${shortcut.theme.card}`}
+                    >
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${shortcut.theme.iconBg}`}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <span className={`text-sm font-semibold ${shortcut.theme.textLabel}`}>
+                          {shortcut.label}
+                        </span>
+                        <p className={`text-[11px] ${shortcut.theme.textDesc}`}>
+                          {shortcut.description}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </Card>
 
@@ -542,6 +502,28 @@ export function HomePage() {
       <SubstanceFormModal
         open={activeModal === 'substance'}
         onClose={() => setActiveModal(null)}
+      />
+
+      <MedicationFormModal
+        open={activeModal === 'medication'}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <AppointmentFormModal
+        open={activeModal === 'appointment'}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <EventFormModal
+        open={activeModal === 'event'}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <CustomizeShortcutsModal
+        open={isCustomizeShortcutsOpen}
+        onClose={() => setIsCustomizeShortcutsOpen(false)}
+        currentShortcuts={activeShortcutIds}
+        onSave={saveShortcuts}
       />
     </div>
   );
