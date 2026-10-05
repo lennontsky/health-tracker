@@ -47,6 +47,8 @@ export function useUpdateMedication() {
       medicationsApi.update(id, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['medications'] });
+      queryClient.invalidateQueries({ queryKey: ['dailySummary'] });
+      queryClient.invalidateQueries({ queryKey: ['familyMedicationsOverview'] });
     },
   });
 }
