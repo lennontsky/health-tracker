@@ -69,6 +69,12 @@ export function EventDetailPopover({
       ? formatDurationBetween(item.startTime, item.endTime)
       : '';
 
+  const targetEventId = (
+    item.recurringEventId ||
+    (item.originalItem as any)?.recurringEventId ||
+    item.id
+  ).replace(/_occ_\d+$/, '');
+
   const handleDelete = async () => {
     if (isRecurring) {
       setIsDeleteScopeOpen(true);
@@ -81,7 +87,7 @@ export function EventDetailPopover({
       if (isAppointment) {
         await deleteAppointmentMutation.mutateAsync(item.id);
       } else {
-        await deleteEventMutation.mutateAsync(item.id);
+        await deleteEventMutation.mutateAsync(targetEventId);
       }
       onClose();
     } catch (err) {
@@ -91,7 +97,11 @@ export function EventDetailPopover({
 
   const handleConfirmDeleteScope = async (scope: RecurrenceScope) => {
     try {
-      await deleteEventMutation.mutateAsync({ id: item.id, scope });
+      await deleteEventMutation.mutateAsync({
+        id: targetEventId,
+        scope,
+        from: item.startTime,
+      });
       setIsDeleteScopeOpen(false);
       onClose();
     } catch (err) {
@@ -136,7 +146,7 @@ export function EventDetailPopover({
         });
       } else {
         await updateEventMutation.mutateAsync({
-          id: item.id,
+          id: targetEventId,
           input: {
             startTime: newStartISO,
             endTime: newEndISO,
@@ -155,7 +165,7 @@ export function EventDetailPopover({
     if (!pendingQuickTimes) return;
     try {
       await updateEventMutation.mutateAsync({
-        id: item.id,
+        id: targetEventId,
         input: {
           startTime: pendingQuickTimes.start,
           endTime: pendingQuickTimes.end,

@@ -35,9 +35,12 @@ export const eventsApi = {
       ...(scope ? { scope } : {}),
     });
   },
-  remove: (id: string, scope?: RecurrenceScope) => {
-    const qs = scope ? `?scope=${scope}` : '';
-    return api.delete<void>(`/api/events/${id}${qs}`);
+  remove: (id: string, scope?: RecurrenceScope, from?: string) => {
+    const params = new URLSearchParams();
+    if (scope) params.set('scope', scope);
+    if (from) params.set('from', from);
+    const qs = params.toString();
+    return api.delete<void>(qs ? `/api/events/${id}?${qs}` : `/api/events/${id}`);
   },
 };
 

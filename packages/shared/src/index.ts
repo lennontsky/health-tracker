@@ -500,6 +500,7 @@ export const recurrenceRuleSchema = z.object({
   endType: recurrenceEndTypeSchema.default('never'),
   count: z.number().int().min(1).optional().nullable(),
   until: z.string().optional().nullable(),
+  exceptions: z.array(z.string()).optional(),
 });
 
 export type RecurrenceFrequency = z.infer<typeof recurrenceFrequencySchema>;

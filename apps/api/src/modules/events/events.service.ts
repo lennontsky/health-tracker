@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, or } from 'drizzle-orm';
 import crypto from 'node:crypto';
 import { db } from '../../db/client.js';
 import { appointments, events, tags, users } from '../../db/schema.js';
@@ -44,7 +44,13 @@ export async function getEventById(userId: string, id: string) {
     },
   });
 
-  return event || null;
+  if (!event) return null;
+
+  return {
+    ...event,
+    isRecurring: Boolean(event.isRecurring),
+    recurrence: event.recurrenceRule ? JSON.parse(event.recurrenceRule) : null,
+  };
 }
 
 export async function createEvent(userId: string, data: EventInput) {
@@ -107,6 +113,9 @@ export async function createEvent(userId: string, data: EventInput) {
     };
   }
 
+  const isRecur = Boolean(data.recurrence);
+  const recurrenceRule = data.recurrence ? JSON.stringify(data.recurrence) : null;
+
   // Para eventos comuns (outras tags ou sem tag): cria normalmente na tabela events
   const [event] = db
     .insert(events)
@@ -123,6 +132,9 @@ export async function createEvent(userId: string, data: EventInput) {
       startTime: new Date(data.startTime).toISOString(),
       endTime: new Date(data.endTime).toISOString(),
       isAllDay: data.isAllDay ?? false,
+      recurrenceRule,
+      isRecurring: isRecur,
+      recurringEventId: data.recurringEventId ?? null,
       createdAt: now,
     })
     .returning()
@@ -131,39 +143,131 @@ export async function createEvent(userId: string, data: EventInput) {
   return {
     event: {
       ...event,
+      isRecurring: Boolean(event.isRecurring),
+      recurrence: event.recurrenceRule ? JSON.parse(event.recurrenceRule) : null,
       tag: selectedTag,
     },
   };
 }
 
 export async function updateEvent(userId: string, id: string, data: UpdateEventInput) {
-  const existing = await getEventById(userId, id);
+  const cleanId = id.replace(/_occ_\d+$/, '');
+  const existing = await getEventById(userId, cleanId);
   if (!existing) return null;
+
+  const targetId = (data.scope === 'all' || !data.scope)
+    ? (existing.recurringEventId || existing.id)
+    : cleanId;
+
+  const updateValues: Record<string, any> = {
+    title: data.title !== undefined ? data.title.trim() : undefined,
+    description: data.description !== undefined ? data.description : undefined,
+    location: data.location !== undefined ? data.location : undefined,
+    startTime: data.startTime ? new Date(data.startTime).toISOString() : undefined,
+    endTime: data.endTime ? new Date(data.endTime).toISOString() : undefined,
+    isAllDay: data.isAllDay !== undefined ? data.isAllDay : undefined,
+    tagId: data.tagId !== undefined ? data.tagId : undefined,
+    subjectId: data.subjectId !== undefined ? data.subjectId : undefined,
+  };
+
+  if (data.recurrence !== undefined) {
+    updateValues.recurrenceRule = data.recurrence ? JSON.stringify(data.recurrence) : null;
+    updateValues.isRecurring = Boolean(data.recurrence);
+  }
 
   const [updated] = await db
     .update(events)
-    .set({
-      title: data.title !== undefined ? data.title.trim() : undefined,
-      description: data.description !== undefined ? data.description : undefined,
-      location: data.location !== undefined ? data.location : undefined,
-      startTime: data.startTime ? new Date(data.startTime).toISOString() : undefined,
-      endTime: data.endTime ? new Date(data.endTime).toISOString() : undefined,
-      isAllDay: data.isAllDay !== undefined ? data.isAllDay : undefined,
-      tagId: data.tagId !== undefined ? data.tagId : undefined,
-      subjectId: data.subjectId !== undefined ? data.subjectId : undefined,
-    })
-    .where(and(eq(events.id, id), eq(events.userId, userId)))
+    .set(updateValues)
+    .where(and(eq(events.id, targetId), eq(events.userId, userId)))
     .returning();
 
   if (!updated) return null;
 
-  return getEventById(userId, id);
+  return getEventById(userId, targetId);
 }
 
-export async function deleteEvent(userId: string, id: string) {
+export async function deleteEvent(userId: string, id: string, scope?: string, from?: string) {
+  const cleanId = id.replace(/_occ_\d+$/, '');
+  const existing = await db.query.events.findFirst({
+    where: and(eq(events.id, cleanId), eq(events.userId, userId)),
+  });
+  if (!existing) return null;
+
+  const masterId = existing.recurringEventId || existing.id;
+
+  if (scope === 'all' || !scope) {
+    await db
+      .delete(events)
+      .where(and(eq(events.userId, userId), or(eq(events.id, masterId), eq(events.recurringEventId, masterId))));
+    return { id: cleanId };
+  }
+
+  if (scope === 'future' && from) {
+    const fromDateStr = from.slice(0, 10);
+    const masterDateStr = existing.startTime.slice(0, 10);
+
+    // Se excluindo da data inicial do master ou antes, exclui toda a série
+    if (fromDateStr <= masterDateStr) {
+      await db
+        .delete(events)
+        .where(and(eq(events.userId, userId), or(eq(events.id, masterId), eq(events.recurringEventId, masterId))));
+      return { id: cleanId };
+    }
+
+    // Caso contrário, trunca o evento recorrente até o dia anterior à ocorrência excluída
+    if (existing.recurrenceRule) {
+      try {
+        const rule = JSON.parse(existing.recurrenceRule);
+        const [y, m, d] = fromDateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        dt.setUTCDate(dt.getUTCDate() - 1);
+        const untilStr = dt.toISOString().slice(0, 10);
+
+        rule.endType = 'until';
+        rule.until = untilStr;
+
+        await db
+          .update(events)
+          .set({
+            recurrenceRule: JSON.stringify(rule),
+          })
+          .where(and(eq(events.id, masterId), eq(events.userId, userId)));
+
+        return { id: cleanId };
+      } catch (err) {
+        console.error('Falha ao processar recurrenceRule ao excluir escopo future:', err);
+      }
+    }
+  }
+
+  if (scope === 'this' && from) {
+    const fromDateStr = from.slice(0, 10);
+    if (existing.recurrenceRule) {
+      try {
+        const rule = JSON.parse(existing.recurrenceRule);
+        const exceptions = Array.isArray(rule.exceptions) ? rule.exceptions : [];
+        if (!exceptions.includes(fromDateStr)) {
+          exceptions.push(fromDateStr);
+        }
+        rule.exceptions = exceptions;
+
+        await db
+          .update(events)
+          .set({
+            recurrenceRule: JSON.stringify(rule),
+          })
+          .where(and(eq(events.id, masterId), eq(events.userId, userId)));
+
+        return { id: cleanId };
+      } catch (err) {
+        console.error('Falha ao registrar exceção de recorrência ao excluir escopo this:', err);
+      }
+    }
+  }
+
   const [deleted] = await db
     .delete(events)
-    .where(and(eq(events.id, id), eq(events.userId, userId)))
+    .where(and(eq(events.id, cleanId), eq(events.userId, userId)))
     .returning({ id: events.id });
 
   return deleted || null;

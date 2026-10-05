@@ -99,10 +99,11 @@ export function useDeleteEvent() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (param: string | { id: string; scope?: RecurrenceScope }) => {
+    mutationFn: (param: string | { id: string; scope?: RecurrenceScope; from?: string }) => {
       const id = typeof param === 'string' ? param : param.id;
       const scope = typeof param === 'string' ? undefined : param.scope;
-      return eventsApi.remove(id, scope);
+      const from = typeof param === 'string' ? undefined : param.from;
+      return eventsApi.remove(id, scope, from);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['calendar'] });

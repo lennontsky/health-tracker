@@ -60,6 +60,9 @@ export const events = sqliteTable(
     startTime: text('start_time').notNull(),
     endTime: text('end_time').notNull(),
     isAllDay: integer('is_all_day', { mode: 'boolean' }).notNull().default(false),
+    recurrenceRule: text('recurrence_rule'),
+    isRecurring: integer('is_recurring', { mode: 'boolean' }).notNull().default(false),
+    recurringEventId: text('recurring_event_id'),
     createdAt: text('created_at').notNull(),
   },
   (table) => ({
@@ -67,6 +70,7 @@ export const events = sqliteTable(
     userEndTimeIdx: index('events_user_end_time_idx').on(table.userId, table.endTime),
     subjectIdIdx: index('events_subject_id_idx').on(table.subjectId),
     tagIdIdx: index('events_tag_id_idx').on(table.tagId),
+    recurringEventIdIdx: index('events_recurring_event_id_idx').on(table.recurringEventId),
   }),
 );
 
