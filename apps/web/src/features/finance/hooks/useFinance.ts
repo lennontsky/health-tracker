@@ -285,6 +285,7 @@ export function useFinance(monthYear: string = '2026-10') {
     author: string;
     paymentMethod: PaymentMethod;
     subjectName?: string;
+    subjectId?: string;
     transactionDate?: string;
   }) {
     const newTx: FinanceTransaction = {
@@ -297,6 +298,7 @@ export function useFinance(monthYear: string = '2026-10') {
       authorName: data.author,
       paymentMethod: data.paymentMethod,
       subjectName: data.subjectName,
+      subjectId: data.subjectId,
       transactionDate: data.transactionDate || new Date().toISOString(),
       createdAt: new Date().toISOString(),
     };
@@ -311,6 +313,7 @@ export function useFinance(monthYear: string = '2026-10') {
       categoryId: data.categoryId,
       paymentMethod: data.paymentMethod,
       authorName: data.author,
+      subjectId: data.subjectId,
       transactionDate: newTx.transactionDate,
     });
 

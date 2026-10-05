@@ -14,6 +14,7 @@ import { useFamily } from '../features/family/hooks/useFamily';
 export function FinancePage() {
   const { data: familyData } = useFamily();
   const familyMembers = familyData?.members || [];
+  const familyDependents = familyData?.dependents || [];
   const {
     categories,
     transactions,
@@ -92,7 +93,7 @@ export function FinancePage() {
             className="h-9 px-3.5 text-xs font-semibold shadow-sm"
           >
             <Plus className="h-4 w-4" />
-            <span>+ Lançar</span>
+            <span>Lançar</span>
           </Button>
         </div>
       </div>
@@ -162,6 +163,7 @@ export function FinancePage() {
             transactions={transactions}
             categories={categories}
             familyMembers={familyMembers}
+            familyDependents={familyDependents}
             onDeleteTransaction={deleteTransaction}
           />
         </div>
@@ -187,6 +189,7 @@ export function FinancePage() {
         onClose={() => setIsQuickLogOpen(false)}
         categories={categories}
         familyMembers={familyMembers}
+        familyDependents={familyDependents}
         onSave={addTransaction}
       />
 

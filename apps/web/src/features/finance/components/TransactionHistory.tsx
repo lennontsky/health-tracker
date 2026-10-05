@@ -8,6 +8,7 @@ type TransactionHistoryProps = {
   transactions: FinanceTransaction[];
   categories: FinanceCategory[];
   familyMembers?: { id: string; name: string }[];
+  familyDependents?: { id: string; name: string; type: 'child' | 'pet' }[];
   onDeleteTransaction: (id: string) => void;
 };
 
@@ -15,6 +16,7 @@ export function TransactionHistory({
   transactions,
   categories,
   familyMembers = [],
+  familyDependents = [],
   onDeleteTransaction,
 }: TransactionHistoryProps) {
   const [filterAuthor, setFilterAuthor] = useState<string>('all');
@@ -137,22 +139,29 @@ export function TransactionHistory({
               month: '2-digit',
             });
 
-            return (
-              <div
-                key={tx.id}
-                className="group flex items-center justify-between py-2.5 transition hover:bg-slate-50/50 dark:hover:bg-slate-950/30"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                      {tx.description}
-                    </span>
-                    {tx.subjectName && (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                        {tx.subjectName}
+              const dep = tx.subjectId ? familyDependents.find((d) => d.id === tx.subjectId) : null;
+              const member = tx.subjectId ? familyMembers.find((m) => m.id === tx.subjectId) : null;
+              const subjectDisplay =
+                tx.subjectName ||
+                (dep ? (dep.type === 'pet' ? `🐾 ${dep.name}` : `👶 ${dep.name}`) : null) ||
+                (member ? `👤 ${member.name}` : null);
+
+              return (
+                <div
+                  key={tx.id}
+                  className="group flex items-center justify-between py-2.5 transition hover:bg-slate-50/50 dark:hover:bg-slate-950/30"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                        {tx.description}
                       </span>
-                    )}
-                  </div>
+                      {subjectDisplay && (
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          {subjectDisplay}
+                        </span>
+                      )}
+                    </div>
 
                   <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
                     <span>{dateFormatted}</span>
