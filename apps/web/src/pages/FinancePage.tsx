@@ -9,8 +9,12 @@ import { TransactionHistory } from '../features/finance/components/TransactionHi
 import { QuickTransactionModal } from '../features/finance/components/QuickTransactionModal';
 import { CategoryManagementModal } from '../features/finance/components/CategoryManagementModal';
 import { BudgetPlanningView } from '../features/finance/components/BudgetPlanningView';
+import { useFamily } from '../features/family/hooks/useFamily';
 
 export function FinancePage() {
+  const { data: familyData } = useFamily();
+  const familyMembers = familyData?.members || [];
+  const familyDependents = familyData?.dependents || [];
   const {
     categories,
     transactions,
@@ -23,6 +27,7 @@ export function FinancePage() {
     totalExpenses,
     balance,
     pendingBillsCount,
+    pendingBillsAmount,
     categoryExpenses,
     addTransaction,
     deleteTransaction,
@@ -89,7 +94,7 @@ export function FinancePage() {
             className="h-9 px-3.5 text-xs font-semibold shadow-sm"
           >
             <Plus className="h-4 w-4" />
-            <span>+ Lançar</span>
+            <span>Lançar</span>
           </Button>
         </div>
       </div>
@@ -132,6 +137,8 @@ export function FinancePage() {
             totalExpenses={totalExpenses}
             balance={balance}
             pendingBillsCount={pendingBillsCount}
+            pendingBillsAmount={pendingBillsAmount}
+            plannedIncome={plannedIncome}
           />
 
           {/* Grid Principal: Orçado x Realizado & Contas Fixas */}
@@ -149,6 +156,7 @@ export function FinancePage() {
 
             <RecurringBillsList
               recurringBills={recurringBills}
+              familyMembers={familyMembers}
               onPayBill={payRecurringBill}
             />
           </div>
@@ -157,6 +165,8 @@ export function FinancePage() {
           <TransactionHistory
             transactions={transactions}
             categories={categories}
+            familyMembers={familyMembers}
+            familyDependents={familyDependents}
             onDeleteTransaction={deleteTransaction}
           />
         </div>
@@ -181,6 +191,8 @@ export function FinancePage() {
         open={isQuickLogOpen}
         onClose={() => setIsQuickLogOpen(false)}
         categories={categories}
+        familyMembers={familyMembers}
+        familyDependents={familyDependents}
         onSave={addTransaction}
       />
 

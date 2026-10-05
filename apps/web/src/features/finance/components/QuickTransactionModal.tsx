@@ -8,14 +8,17 @@ type QuickTransactionModalProps = {
   open: boolean;
   onClose: () => void;
   categories: FinanceCategory[];
+  familyMembers?: { id: string; name: string }[];
+  familyDependents?: { id: string; name: string; type: 'child' | 'pet' }[];
   onSave: (data: {
     type: TransactionType;
     amount: number;
     description: string;
     categoryId: string;
-    author: 'Clara' | 'Lennon';
+    author: string;
     paymentMethod: PaymentMethod;
     subjectName?: string;
+    subjectId?: string;
   }) => void;
 };
 
@@ -23,20 +26,42 @@ export function QuickTransactionModal({
   open,
   onClose,
   categories,
+  familyMembers = [],
+  familyDependents = [],
   onSave,
 }: QuickTransactionModalProps) {
+  const defaultAuthor = familyMembers[0]?.name || 'Eu Zinho';
   const [type, setType] = useState<TransactionType>('expense');
   const [amountStr, setAmountStr] = useState('');
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState<string>(categories[0]?.id || 'cat-alimentacao');
-  const [author, setAuthor] = useState<'Clara' | 'Lennon'>('Clara');
+  const [author, setAuthor] = useState<string>(defaultAuthor);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix');
-  const [subjectName, setSubjectName] = useState<string>('');
+  const [selectedSubjectKey, setSelectedSubjectKey] = useState<string>('');
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const amountInCents = parseBRLInputToCents(amountStr);
     if (amountInCents <= 0) return;
+
+    let resolvedSubjectId: string | undefined;
+    let resolvedSubjectName: string | undefined;
+
+    if (selectedSubjectKey.startsWith('dep:')) {
+      const depId = selectedSubjectKey.replace('dep:', '');
+      const dep = familyDependents.find((d) => d.id === depId);
+      if (dep) {
+        resolvedSubjectId = dep.id;
+        resolvedSubjectName = dep.type === 'pet' ? `🐾 ${dep.name}` : `👶 ${dep.name}`;
+      }
+    } else if (selectedSubjectKey.startsWith('member:')) {
+      const memberId = selectedSubjectKey.replace('member:', '');
+      const member = familyMembers.find((m) => m.id === memberId);
+      if (member) {
+        resolvedSubjectId = member.id;
+        resolvedSubjectName = `👤 ${member.name}`;
+      }
+    }
 
     onSave({
       type,
@@ -45,13 +70,14 @@ export function QuickTransactionModal({
       categoryId,
       author,
       paymentMethod,
-      subjectName: subjectName ? subjectName : undefined,
+      subjectId: resolvedSubjectId,
+      subjectName: resolvedSubjectName,
     });
 
     // Reset form
     setAmountStr('');
     setDescription('');
-    setSubjectName('');
+    setSelectedSubjectKey('');
     onClose();
   }
 
@@ -151,11 +177,18 @@ export function QuickTransactionModal({
             </label>
             <select
               value={author}
-              onChange={(e) => setAuthor(e.target.value as 'Clara' | 'Lennon')}
+              onChange={(e) => setAuthor(e.target.value)}
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
             >
-              <option value="Clara">👤 Clara</option>
-              <option value="Lennon">👤 Lennon</option>
+              {familyMembers.length > 0 ? (
+                familyMembers.map((member) => (
+                  <option key={member.id} value={member.name}>
+                    👤 {member.name}
+                  </option>
+                ))
+              ) : (
+                <option value={author}>👤 {author}</option>
+              )}
             </select>
           </div>
 
@@ -183,14 +216,29 @@ export function QuickTransactionModal({
             Vínculo Específico (Opcional)
           </label>
           <select
-            value={subjectName}
-            onChange={(e) => setSubjectName(e.target.value)}
+            value={selectedSubjectKey}
+            onChange={(e) => setSelectedSubjectKey(e.target.value)}
             className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
           >
             <option value="">🏠 Despesa Geral da Família</option>
-            <option value="🐾 Rex">🐾 Rex (Pet)</option>
-            <option value="Clara">👤 Clara (Pessoal)</option>
-            <option value="Lennon">👤 Lennon (Pessoal)</option>
+            {familyDependents.length > 0 && (
+              <optgroup label="Dependentes (Filhos e Pets)">
+                {familyDependents.map((dep) => (
+                  <option key={dep.id} value={`dep:${dep.id}`}>
+                    {dep.type === 'pet' ? `🐾 ${dep.name} (Pet)` : `👶 ${dep.name} (Filho)`}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {familyMembers.length > 0 && (
+              <optgroup label="Gastos Pessoais">
+                {familyMembers.map((member) => (
+                  <option key={member.id} value={`member:${member.id}`}>
+                    👤 {member.name} (Pessoal)
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </div>
 

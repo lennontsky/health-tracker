@@ -7,21 +7,34 @@ import { formatCentsToBRL } from '../utils/currency';
 type TransactionHistoryProps = {
   transactions: FinanceTransaction[];
   categories: FinanceCategory[];
+  familyMembers?: { id: string; name: string }[];
+  familyDependents?: { id: string; name: string; type: 'child' | 'pet' }[];
   onDeleteTransaction: (id: string) => void;
 };
 
 export function TransactionHistory({
   transactions,
   categories,
+  familyMembers = [],
+  familyDependents = [],
   onDeleteTransaction,
 }: TransactionHistoryProps) {
-  const [filterAuthor, setFilterAuthor] = useState<'all' | 'Clara' | 'Lennon'>('all');
+  const [filterAuthor, setFilterAuthor] = useState<string>('all');
   const [filterType, setFilterType] = useState<'all' | 'expense' | 'income'>('all');
 
   const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
 
+  // Extrai lista dinâmica de autores disponíveis combinando membros cadastrados e lançamentos existentes
+  const availableAuthors = Array.from(
+    new Set([
+      ...familyMembers.map((m) => m.name),
+      ...transactions.map((tx) => tx.author || tx.authorName).filter(Boolean),
+    ]),
+  ).filter(Boolean) as string[];
+
   const filtered = transactions.filter((tx) => {
-    if (filterAuthor !== 'all' && tx.author !== filterAuthor) return false;
+    const author = tx.author || tx.authorName;
+    if (filterAuthor !== 'all' && author !== filterAuthor) return false;
     if (filterType !== 'all' && tx.type !== filterType) return false;
     return true;
   });
@@ -42,41 +55,35 @@ export function TransactionHistory({
         {/* Filtros em Pílulas */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Filtro por Autor */}
-          <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-slate-800/60">
-            <button
-              type="button"
-              onClick={() => setFilterAuthor('all')}
-              className={`rounded-md px-2.5 py-1 transition ${
-                filterAuthor === 'all'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-              }`}
-            >
-              Todos
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterAuthor('Clara')}
-              className={`rounded-md px-2.5 py-1 transition ${
-                filterAuthor === 'Clara'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-              }`}
-            >
-              Clara
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilterAuthor('Lennon')}
-              className={`rounded-md px-2.5 py-1 transition ${
-                filterAuthor === 'Lennon'
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
-                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
-              }`}
-            >
-              Lennon
-            </button>
-          </div>
+          {availableAuthors.length > 0 && (
+            <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-slate-800/60">
+              <button
+                type="button"
+                onClick={() => setFilterAuthor('all')}
+                className={`rounded-md px-2.5 py-1 transition ${
+                  filterAuthor === 'all'
+                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                }`}
+              >
+                Todos
+              </button>
+              {availableAuthors.map((authorName) => (
+                <button
+                  key={authorName}
+                  type="button"
+                  onClick={() => setFilterAuthor(authorName)}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    filterAuthor === authorName
+                      ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
+                      : 'text-slate-500 hover:text-slate-900 dark:text-slate-400'
+                  }`}
+                >
+                  {authorName}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Filtro por Tipo */}
           <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium dark:border-slate-800 dark:bg-slate-800/60">
@@ -132,22 +139,29 @@ export function TransactionHistory({
               month: '2-digit',
             });
 
-            return (
-              <div
-                key={tx.id}
-                className="group flex items-center justify-between py-2.5 transition hover:bg-slate-50/50 dark:hover:bg-slate-950/30"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                      {tx.description}
-                    </span>
-                    {tx.subjectName && (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                        {tx.subjectName}
+              const dep = tx.subjectId ? familyDependents.find((d) => d.id === tx.subjectId) : null;
+              const member = tx.subjectId ? familyMembers.find((m) => m.id === tx.subjectId) : null;
+              const subjectDisplay =
+                tx.subjectName ||
+                (dep ? (dep.type === 'pet' ? `🐾 ${dep.name}` : `👶 ${dep.name}`) : null) ||
+                (member ? `👤 ${member.name}` : null);
+
+              return (
+                <div
+                  key={tx.id}
+                  className="group flex items-center justify-between py-2.5 transition hover:bg-slate-50/50 dark:hover:bg-slate-950/30"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                        {tx.description}
                       </span>
-                    )}
-                  </div>
+                      {subjectDisplay && (
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          {subjectDisplay}
+                        </span>
+                      )}
+                    </div>
 
                   <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
                     <span>{dateFormatted}</span>
@@ -157,8 +171,12 @@ export function TransactionHistory({
                     </span>
                     <span>&bull;</span>
                     <span className="capitalize">{tx.paymentMethod.replace('_', ' ')}</span>
-                    <span>&bull;</span>
-                    <span>por {tx.author}</span>
+                    {(tx.author || tx.authorName) && (
+                      <>
+                        <span>&bull;</span>
+                        <span>por {tx.author || tx.authorName}</span>
+                      </>
+                    )}
                   </div>
                 </div>
 
