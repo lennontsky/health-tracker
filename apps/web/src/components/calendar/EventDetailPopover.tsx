@@ -10,6 +10,7 @@ import {
   localInputToISO,
 } from '../../lib/date';
 import { formatAppointmentInterval } from '../../features/appointments/utils/duration';
+import { formatSentenceCase } from '../../lib/string';
 import {
   Clock,
   MapPin,
@@ -209,7 +210,7 @@ export function EventDetailPopover({
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: tagColor }}
                 />
-                {item.tag?.name || (isAppointment ? 'Saúde' : 'Geral')}
+                {formatSentenceCase(item.tag?.name || (isAppointment ? 'Saúde' : 'Geral'))}
               </span>
 
               {isRecurring && (
