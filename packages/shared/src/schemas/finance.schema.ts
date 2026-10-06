@@ -19,6 +19,7 @@ export const createFinanceCategorySchema = z.object({
   name: z.string().min(1, 'Nome da categoria é obrigatório'),
   color: z.string().default('indigo'),
   icon: z.string().default('Tag'),
+  type: transactionTypeSchema.default('expense'),
   isDefault: z.boolean().default(false),
 });
 

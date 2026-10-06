@@ -20,14 +20,22 @@ import type {
 } from '@health-tracker/shared';
 
 export const DEFAULT_FINANCE_CATEGORIES = [
-  { name: 'Moradia', color: 'indigo', icon: 'Home', isDefault: true },
-  { name: 'Alimentação', color: 'amber', icon: 'Utensils', isDefault: true },
-  { name: 'Pets', color: 'emerald', icon: 'HeartHandshake', isDefault: true },
-  { name: 'Mudança', color: 'sky', icon: 'Package', isDefault: true },
-  { name: 'Família', color: 'purple', icon: 'Users', isDefault: true },
-  { name: 'Saúde', color: 'rose', icon: 'Activity', isDefault: true },
-  { name: 'Transporte', color: 'blue', icon: 'Car', isDefault: true },
-  { name: 'Lazer', color: 'orange', icon: 'Smile', isDefault: true },
+  // Despesas
+  { name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense' as const, isDefault: true },
+  { name: 'Alimentação', color: 'amber', icon: 'Utensils', type: 'expense' as const, isDefault: true },
+  { name: 'Pets', color: 'emerald', icon: 'HeartHandshake', type: 'expense' as const, isDefault: true },
+  { name: 'Mudança', color: 'sky', icon: 'Package', type: 'expense' as const, isDefault: true },
+  { name: 'Família', color: 'purple', icon: 'Users', type: 'expense' as const, isDefault: true },
+  { name: 'Saúde', color: 'rose', icon: 'Activity', type: 'expense' as const, isDefault: true },
+  { name: 'Transporte', color: 'blue', icon: 'Car', type: 'expense' as const, isDefault: true },
+  { name: 'Lazer', color: 'orange', icon: 'Smile', type: 'expense' as const, isDefault: true },
+
+  // Receitas (Issue #133)
+  { name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income' as const, isDefault: true },
+  { name: 'Freelance / Extra', color: 'sky', icon: 'Laptop', type: 'income' as const, isDefault: true },
+  { name: 'Investimentos', color: 'indigo', icon: 'TrendingUp', type: 'income' as const, isDefault: true },
+  { name: 'Reembolsos / Benefícios', color: 'amber', icon: 'Receipt', type: 'income' as const, isDefault: true },
+  { name: 'Outros (Receita)', color: 'purple', icon: 'PlusCircle', type: 'income' as const, isDefault: true },
 ];
 
 async function getUserFamilyId(userId: string) {
@@ -41,18 +49,24 @@ async function getUserFamilyId(userId: string) {
 // CATEGORIAS
 // ==========================================
 
-export async function listFinanceCategories(userId: string) {
+export async function listFinanceCategories(userId: string, filterType?: 'expense' | 'income') {
   let categories = await db.query.financeCategories.findMany({
     where: eq(financeCategories.userId, userId),
     orderBy: [asc(financeCategories.createdAt)],
   });
 
-  // Se o usuário não possui categorias cadastradas, semeia as padrão
-  if (categories.length === 0) {
+  // Se o usuário não possui categorias cadastradas ou faltam categorias de receita, semeia
+  const hasIncome = categories.some((c) => c.type === 'income');
+  if (categories.length === 0 || !hasIncome) {
     const familyId = await getUserFamilyId(userId);
     const now = new Date().toISOString();
 
-    for (const def of DEFAULT_FINANCE_CATEGORIES) {
+    const toInsert =
+      categories.length === 0
+        ? DEFAULT_FINANCE_CATEGORIES
+        : DEFAULT_FINANCE_CATEGORIES.filter((c) => c.type === 'income');
+
+    for (const def of toInsert) {
       await db.insert(financeCategories).values({
         id: crypto.randomUUID(),
         userId,
@@ -60,6 +74,7 @@ export async function listFinanceCategories(userId: string) {
         name: def.name,
         color: def.color,
         icon: def.icon,
+        type: def.type,
         isDefault: def.isDefault,
         createdAt: now,
       });
@@ -71,10 +86,16 @@ export async function listFinanceCategories(userId: string) {
     });
   }
 
-  return categories.map((c) => ({
+  let result = categories.map((c) => ({
     ...c,
     isDefault: Boolean(c.isDefault),
   }));
+
+  if (filterType) {
+    result = result.filter((c) => c.type === filterType);
+  }
+
+  return result;
 }
 
 export async function createFinanceCategory(
@@ -92,6 +113,7 @@ export async function createFinanceCategory(
     name: data.name,
     color: data.color || 'indigo',
     icon: data.icon || 'Tag',
+    type: data.type || 'expense',
     isDefault: Boolean(data.isDefault),
     createdAt: now,
   });

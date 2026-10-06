@@ -88,12 +88,50 @@ export function useFinance(monthYear: string = '2026-10') {
 
   const [localCategories, setLocalCategories] = useState<FinanceCategory[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_CATEGORIES);
-    return saved ? JSON.parse(saved) : INITIAL_CATEGORIES;
+    if (!saved) return INITIAL_CATEGORIES;
+    try {
+      const parsed: FinanceCategory[] = JSON.parse(saved);
+      const hasIncome = parsed.some((c) => c.type === 'income');
+      if (!hasIncome) {
+        const normalized = parsed.map((c) => ({
+          ...c,
+          type: c.type || ('expense' as const),
+        }));
+        const incomeDefaults = INITIAL_CATEGORIES.filter((c) => c.type === 'income');
+        const merged = [...normalized, ...incomeDefaults];
+        localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(merged));
+        return merged;
+      }
+      return parsed;
+    } catch {
+      return INITIAL_CATEGORIES;
+    }
   });
 
   const [localTransactions, setLocalTransactions] = useState<FinanceTransaction[]>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_TRANSACTIONS);
-    return saved ? JSON.parse(saved) : INITIAL_TRANSACTIONS;
+    if (!saved) return INITIAL_TRANSACTIONS;
+    try {
+      const parsed: FinanceTransaction[] = JSON.parse(saved);
+      return parsed.map((tx) => {
+        if (tx.type === 'income') {
+          return {
+            ...tx,
+            author: undefined,
+            authorName: undefined,
+            subjectId: undefined,
+            subjectName: undefined,
+            categoryId:
+              tx.categoryId === 'cat-moradia' || tx.categoryId === 'cat-alimentacao'
+                ? 'cat-salario'
+                : tx.categoryId,
+          };
+        }
+        return tx;
+      });
+    } catch {
+      return INITIAL_TRANSACTIONS;
+    }
   });
 
   const [localRecurringBills, setLocalRecurringBills] = useState<FinanceRecurringBill[]>(() => {
@@ -132,7 +170,6 @@ export function useFinance(monthYear: string = '2026-10') {
     localStorage.setItem(STORAGE_KEY_PLANNED_INCOME, JSON.stringify(localPlannedIncome));
   }, [localPlannedIncome]);
 
-  // Sincroniza dados retornados da API quando disponíveis
   const categories: FinanceCategory[] = useMemo(() => {
     if (categoriesQuery.data && categoriesQuery.data.length > 0) {
       return categoriesQuery.data;
@@ -140,9 +177,19 @@ export function useFinance(monthYear: string = '2026-10') {
     return localCategories;
   }, [categoriesQuery.data, localCategories]);
 
+  const expenseCategories: FinanceCategory[] = useMemo(() => {
+    return categories.filter((cat) => (cat.type || 'expense') === 'expense');
+  }, [categories]);
+
+  const incomeCategories: FinanceCategory[] = useMemo(() => {
+    return categories.filter((cat) => cat.type === 'income');
+  }, [categories]);
+
   const transactions: FinanceTransaction[] = useMemo(() => {
     if (transactionsQuery.data && !transactionsQuery.isError) {
-      return transactionsQuery.data;
+      const apiTxIds = new Set(transactionsQuery.data.map((tx) => tx.id));
+      const localOnly = localTransactions.filter((tx) => !apiTxIds.has(tx.id));
+      return [...localOnly, ...transactionsQuery.data];
     }
     return localTransactions;
   }, [transactionsQuery.data, transactionsQuery.isError, localTransactions]);
@@ -319,17 +366,26 @@ export function useFinance(monthYear: string = '2026-10') {
 
     setLocalTransactions((prev) => [newTx, ...prev]);
 
-    // Tenta persistir na API em background
-    addTransactionMutation.mutate({
-      type: data.type,
-      amount: data.amount,
-      description: data.description,
-      categoryId: data.categoryId,
-      paymentMethod: data.paymentMethod,
-      authorName: data.author,
-      subjectId: data.subjectId,
-      transactionDate: newTx.transactionDate,
-    });
+    // Atualiza optimisticamente o cache do React Query
+    queryClient.setQueryData<FinanceTransaction[]>(
+      queryKeys.finance.transactions({ monthYear }),
+      (old) => [newTx, ...(old || [])],
+    );
+
+    // Tenta persistir na API em background se for um UUID válido
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.categoryId);
+    if (isUuid) {
+      addTransactionMutation.mutate({
+        type: data.type,
+        amount: data.amount,
+        description: data.description,
+        categoryId: data.categoryId,
+        paymentMethod: data.paymentMethod,
+        authorName: data.author || undefined,
+        subjectId: data.subjectId,
+        transactionDate: newTx.transactionDate,
+      });
+    }
 
     return newTx;
   }
@@ -339,7 +395,12 @@ export function useFinance(monthYear: string = '2026-10') {
     deleteTransactionMutation.mutate(id);
   }
 
-  function addCategory(name: string, color: string = 'indigo', icon: string = 'Tag') {
+  function addCategory(
+    name: string,
+    color: string = 'indigo',
+    icon: string = 'Tag',
+    type: TransactionType = 'expense',
+  ) {
     const slug = name
       .toLowerCase()
       .normalize('NFD')
@@ -350,6 +411,7 @@ export function useFinance(monthYear: string = '2026-10') {
       name,
       color,
       icon,
+      type,
       isDefault: false,
     };
 
@@ -358,6 +420,7 @@ export function useFinance(monthYear: string = '2026-10') {
       name,
       color,
       icon,
+      type,
       isDefault: false,
     });
 
@@ -478,6 +541,8 @@ export function useFinance(monthYear: string = '2026-10') {
 
   return {
     categories,
+    expenseCategories,
+    incomeCategories,
     transactions,
     recurringBills,
     budgetCaps,

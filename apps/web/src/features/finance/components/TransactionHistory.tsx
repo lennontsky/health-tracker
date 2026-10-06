@@ -133,51 +133,66 @@ export function TransactionHistory({
         <div className="divide-y divide-slate-100 dark:divide-slate-800/60 max-h-96 overflow-y-auto pr-1">
           {filtered.map((tx) => {
             const isExpense = tx.type === 'expense';
-            const catName = categoryMap.get(tx.categoryId) || 'Geral';
+            const cat = categories.find((c) => c.id === tx.categoryId);
+            const catName = cat?.name || categoryMap.get(tx.categoryId) || 'Geral';
             const dateFormatted = new Date(tx.transactionDate).toLocaleDateString('pt-BR', {
               day: '2-digit',
               month: '2-digit',
             });
 
-              const dep = tx.subjectId ? familyDependents.find((d) => d.id === tx.subjectId) : null;
-              const member = tx.subjectId ? familyMembers.find((m) => m.id === tx.subjectId) : null;
-              const subjectDisplay =
-                tx.subjectName ||
-                (dep ? (dep.type === 'pet' ? `🐾 ${dep.name}` : `👶 ${dep.name}`) : null) ||
-                (member ? `👤 ${member.name}` : null);
+            const dep = tx.subjectId ? familyDependents.find((d) => d.id === tx.subjectId) : null;
+            const member = tx.subjectId ? familyMembers.find((m) => m.id === tx.subjectId) : null;
+            const subjectDisplay =
+              tx.subjectName ||
+              (dep ? (dep.type === 'pet' ? `🐾 ${dep.name}` : `👶 ${dep.name}`) : null) ||
+              (member ? `👤 ${member.name}` : null);
 
-              return (
-                <div
-                  key={tx.id}
-                  className="group flex items-center justify-between py-2.5 transition hover:bg-slate-50/50 dark:hover:bg-slate-950/30"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                        {tx.description}
-                      </span>
-                      {subjectDisplay && (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                          {subjectDisplay}
-                        </span>
-                      )}
-                    </div>
-
-                  <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
-                    <span>{dateFormatted}</span>
-                    <span>&bull;</span>
-                    <span className="font-medium text-slate-600 dark:text-slate-300">
-                      {catName}
+            return (
+              <div
+                key={tx.id}
+                className="group flex items-center justify-between py-2.5 transition hover:bg-slate-50/50 dark:hover:bg-slate-950/30"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      {tx.description}
                     </span>
-                    <span>&bull;</span>
-                    <span className="capitalize">{tx.paymentMethod.replace('_', ' ')}</span>
-                    {(tx.author || tx.authorName) && (
-                      <>
-                        <span>&bull;</span>
-                        <span>por {tx.author || tx.authorName}</span>
-                      </>
+                    {isExpense && subjectDisplay && (
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {subjectDisplay}
+                      </span>
                     )}
                   </div>
+
+                  {isExpense ? (
+                    <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
+                      <span>{dateFormatted}</span>
+                      <span>&bull;</span>
+                      <span className="font-medium text-slate-600 dark:text-slate-300">
+                        {catName}
+                      </span>
+                      <span>&bull;</span>
+                      <span className="capitalize">{tx.paymentMethod.replace('_', ' ')}</span>
+                      {(tx.author || tx.authorName) && (
+                        <>
+                          <span>&bull;</span>
+                          <span>por {tx.author || tx.authorName}</span>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-400 dark:text-slate-500">
+                      <span>{dateFormatted}</span>
+                      {cat?.type === 'income' && catName.toLowerCase() !== tx.description.toLowerCase() && (
+                        <>
+                          <span>&bull;</span>
+                          <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                            {catName}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3">
