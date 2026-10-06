@@ -86,7 +86,7 @@ export async function listFinanceCategories(userId: string, filterType?: 'expens
     });
   }
 
-  let result = categories.map((c) => ({
+  let result = (categories || []).map((c) => ({
     ...c,
     isDefault: Boolean(c.isDefault),
   }));

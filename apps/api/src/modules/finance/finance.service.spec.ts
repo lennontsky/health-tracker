@@ -62,13 +62,28 @@ describe('Finance Service', () => {
   describe('Categories', () => {
     it('should list existing categories', async () => {
       const mockCategories = [
-        { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', isDefault: 1 },
+        { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: 1 },
+        { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: 1 },
       ];
       vi.mocked(db.query.financeCategories.findMany).mockResolvedValueOnce(mockCategories as any);
 
       const result = await listFinanceCategories(userId);
       expect(result).toEqual([
-        { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', isDefault: true },
+        { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: true },
+        { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: true },
+      ]);
+    });
+
+    it('should filter categories by type', async () => {
+      const mockCategories = [
+        { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: 1 },
+        { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: 1 },
+      ];
+      vi.mocked(db.query.financeCategories.findMany).mockResolvedValueOnce(mockCategories as any);
+
+      const result = await listFinanceCategories(userId, 'income');
+      expect(result).toEqual([
+        { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: true },
       ]);
     });
 
@@ -76,7 +91,7 @@ describe('Finance Service', () => {
       vi.mocked(db.query.financeCategories.findMany)
         .mockResolvedValueOnce([]) // Primeira chamada vazia
         .mockResolvedValueOnce([
-          { id: 'seeded-1', name: 'Moradia', color: 'indigo', icon: 'Home', isDefault: 1 },
+          { id: 'seeded-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: 1 },
         ] as any);
       vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({ id: userId, familyId: 'fam-1' } as any);
 

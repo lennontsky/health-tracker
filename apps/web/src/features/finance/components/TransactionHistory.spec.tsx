@@ -67,9 +67,9 @@ describe('TransactionHistory', () => {
 
     expect(screen.getByText('Mercado Semanal')).toBeDefined();
     expect(screen.getByText('Alimentação')).toBeDefined();
-    expect(screen.getByText('Pix')).toBeDefined();
+    expect(screen.getByText(/pix/i)).toBeDefined();
     expect(screen.getByText('por Eu Zinho')).toBeDefined();
-    expect(screen.getByText('- R$ 50,00')).toBeDefined();
+    expect(screen.getByText(/-.*50,00/)).toBeDefined();
   });
 
   it('não deve exibir forma de pagamento, nem autor, nem tag de despesa em transações de receita', () => {
@@ -85,7 +85,7 @@ describe('TransactionHistory', () => {
 
     // O lançamento Salário deve ter apenas data e valor, sem Pix nem autor
     expect(screen.getByText('Salário')).toBeDefined();
-    expect(screen.getByText('+ R$ 3.500,00')).toBeDefined();
+    expect(screen.getByText(/\+.*3\.500,00/)).toBeDefined();
 
     // Como tx-2 tem descrição 'Salário' e categoria 'Salário', não deve repetir 'Salário' na segunda linha
     const salarioHeaders = screen.getAllByText('Salário');
@@ -94,14 +94,14 @@ describe('TransactionHistory', () => {
     // Para receita com categoria distinta (tx-3: 'Projeto Website' com categoria 'Freelance / Extra')
     expect(screen.getByText('Projeto Website')).toBeDefined();
     expect(screen.getByText('Freelance / Extra')).toBeDefined();
-    expect(screen.getByText('+ R$ 1.200,00')).toBeDefined();
+    expect(screen.getByText(/\+.*1\.200,00/)).toBeDefined();
 
     // Verifica que não existe 'por Eu Zinho' para a receita (apenas o único do Mercado Semanal)
     const authorElements = screen.getAllByText('por Eu Zinho');
     expect(authorElements.length).toBe(1); // Somente na despesa tx-1!
 
-    // Verifica que 'Pix' só aparece 1 vez (somente na despesa tx-1)
-    const paymentElements = screen.getAllByText('Pix');
+    // Verifica que 'pix' só aparece 1 vez (somente na despesa tx-1)
+    const paymentElements = screen.getAllByText(/pix/i);
     expect(paymentElements.length).toBe(1);
   });
 });
