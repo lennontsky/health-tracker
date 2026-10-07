@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useCreateTag, useTags } from '../../hooks/use-calendar';
 import type { Tag } from '@health-tracker/shared';
 import { Plus, Tag as TagIcon } from 'lucide-react';
+import { formatSentenceCase } from '../../lib/string';
 
 type TagSelectorProps = {
   selectedTagId: string | null | undefined;
@@ -30,14 +31,22 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
   const [newTagColor, setNewTagColor] = useState(PRESET_COLORS[3]);
   const [createError, setCreateError] = useState<string | null>(null);
 
+  const trimmedNewTagName = newTagName.trim();
+  const isDuplicateTag = Boolean(
+    trimmedNewTagName &&
+      tags.some(
+        (tag: Tag) => tag.name.trim().toLowerCase() === trimmedNewTagName.toLowerCase()
+      )
+  );
+
   const handleCreateTag = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!newTagName.trim()) return;
+    if (!trimmedNewTagName || isDuplicateTag) return;
     setCreateError(null);
 
     try {
       const created = (await createTagMutation.mutateAsync({
-        name: newTagName.trim(),
+        name: trimmedNewTagName,
         color: newTagColor,
         isSystem: false,
       })) as Tag;
@@ -63,7 +72,10 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
         </label>
         <button
           type="button"
-          onClick={() => setIsCreating(!isCreating)}
+          onClick={() => {
+            setIsCreating(!isCreating);
+            setCreateError(null);
+          }}
           className="flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
         >
           <Plus className="h-3 w-3" />
@@ -105,7 +117,7 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
                 className="h-2 w-2 rounded-full shrink-0"
                 style={{ backgroundColor: tag.color }}
               />
-              <span>{tag.name}</span>
+              <span>{formatSentenceCase(tag.name)}</span>
             </button>
           );
         })}
@@ -119,7 +131,10 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
               type="text"
               placeholder="Nome da nova tag..."
               value={newTagName}
-              onChange={(e) => setNewTagName(e.target.value)}
+              onChange={(e) => {
+                setNewTagName(e.target.value);
+                if (createError) setCreateError(null);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
@@ -132,7 +147,13 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
             />
           </div>
 
-          {createError && (
+          {isDuplicateTag && (
+            <div className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+              Esta tag já existe
+            </div>
+          )}
+
+          {createError && !isDuplicateTag && (
             <div className="text-[11px] text-red-600 dark:text-red-400">
               {createError}
             </div>
@@ -161,7 +182,7 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
                 e.stopPropagation();
                 handleCreateTag();
               }}
-              disabled={createTagMutation.isPending || !newTagName.trim()}
+              disabled={createTagMutation.isPending || !trimmedNewTagName || isDuplicateTag}
               className="rounded-md bg-indigo-600 px-3 py-1 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
             >
               {createTagMutation.isPending ? 'Salvando...' : 'Criar'}
