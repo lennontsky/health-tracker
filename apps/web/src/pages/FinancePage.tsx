@@ -17,6 +17,7 @@ export function FinancePage() {
   const familyDependents = familyData?.dependents || [];
   const {
     categories,
+    expenseCategories,
     transactions,
     recurringBills,
     budgetCaps,
@@ -144,7 +145,7 @@ export function FinancePage() {
           {/* Grid Principal: Orçado x Realizado & Contas Fixas */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <BudgetProgressList
-              categories={categories}
+              categories={expenseCategories}
               categoryExpenses={categoryExpenses}
               budgetCaps={budgetCaps}
               plannedIncome={plannedIncome}
@@ -172,7 +173,7 @@ export function FinancePage() {
         </div>
       ) : (
         <BudgetPlanningView
-          categories={categories}
+          categories={expenseCategories}
           budgetCaps={budgetCaps}
           categoryExpenses={categoryExpenses}
           recurringBills={recurringBills}
@@ -200,7 +201,7 @@ export function FinancePage() {
         open={isCategoryModalOpen}
         onClose={() => setIsCategoryModalOpen(false)}
         categories={categories}
-        onAddCategory={addCategory}
+        onAddCategory={(name, color, type) => addCategory(name, color, 'Tag', type)}
       />
     </div>
   );

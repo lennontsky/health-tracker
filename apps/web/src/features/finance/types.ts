@@ -7,6 +7,7 @@ export type FinanceCategory = {
   name: string;
   color: string;
   icon: string;
+  type?: TransactionType;
   isDefault?: boolean;
 };
 

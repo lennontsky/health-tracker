@@ -55,7 +55,11 @@ export const financeRoutes: FastifyPluginAsync = async (app) => {
   // CATEGORIAS
   // ==========================================
 
-  app.get(
+  const categoryQuerySchema = z.object({
+    type: z.enum(['expense', 'income']).optional(),
+  });
+
+  app.get<{ Querystring: z.infer<typeof categoryQuerySchema> }>(
     '/api/finance/categories',
     {
       schema: {
@@ -64,7 +68,11 @@ export const financeRoutes: FastifyPluginAsync = async (app) => {
       },
     },
     async (request) => {
-      return listFinanceCategories(request.userId);
+      const queryParsed = categoryQuerySchema.safeParse(request.query);
+      return listFinanceCategories(
+        request.userId,
+        queryParsed.success ? queryParsed.data.type : undefined,
+      );
     },
   );
 

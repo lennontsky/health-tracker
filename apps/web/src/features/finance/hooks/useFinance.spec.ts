@@ -27,6 +27,10 @@ describe('useFinance', () => {
     const { result } = renderHook(() => useFinance(), { wrapper });
 
     expect(result.current.categories.length).toBeGreaterThan(0);
+    expect(result.current.expenseCategories.length).toBeGreaterThan(0);
+    expect(result.current.incomeCategories.length).toBeGreaterThan(0);
+    expect(result.current.expenseCategories.every((c) => (c.type || 'expense') === 'expense')).toBe(true);
+    expect(result.current.incomeCategories.every((c) => c.type === 'income')).toBe(true);
     expect(result.current.transactions.length).toBe(0);
     expect(result.current.totalIncome).toBe(0);
     expect(result.current.totalExpenses).toBe(0);
@@ -96,12 +100,21 @@ describe('useFinance', () => {
     const { result } = renderHook(() => useFinance(), { wrapper });
 
     act(() => {
-      result.current.addCategory('Cursos & Livros', 'indigo', 'Book');
+      result.current.addCategory('Cursos & Livros', 'indigo', 'Book', 'expense');
+      result.current.addCategory('Dividendos FIIs', 'emerald', 'TrendingUp', 'income');
     });
 
-    const nova = result.current.categories.find((c) => c.name === 'Cursos & Livros');
-    expect(nova).toBeDefined();
-    expect(nova?.color).toBe('indigo');
+    const novaDespesa = result.current.categories.find((c) => c.name === 'Cursos & Livros');
+    expect(novaDespesa).toBeDefined();
+    expect(novaDespesa?.color).toBe('indigo');
+    expect(novaDespesa?.type).toBe('expense');
+    expect(result.current.expenseCategories.some((c) => c.name === 'Cursos & Livros')).toBe(true);
+
+    const novaReceita = result.current.categories.find((c) => c.name === 'Dividendos FIIs');
+    expect(novaReceita).toBeDefined();
+    expect(novaReceita?.color).toBe('emerald');
+    expect(novaReceita?.type).toBe('income');
+    expect(result.current.incomeCategories.some((c) => c.name === 'Dividendos FIIs')).toBe(true);
   });
 
   it('deve atualizar o teto orçamentário de uma categoria', () => {

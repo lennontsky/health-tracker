@@ -43,6 +43,13 @@
       "when": 1791175469167,
       "tag": "0005_add_finance_module_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1791239600834,
+      "tag": "0006_add_type_column_to_finance_categories",
+      "breakpoints": true
     }
   ]
 }

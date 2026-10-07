@@ -477,6 +477,7 @@ export const financeCategories = sqliteTable('finance_categories', {
   name: text('name').notNull(),
   color: text('color').notNull().default('indigo'),
   icon: text('icon').notNull().default('Tag'),
+  type: text('type', { enum: ['expense', 'income'] }).notNull().default('expense'),
   isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false),
   createdAt: text('created_at').notNull(),
 });
