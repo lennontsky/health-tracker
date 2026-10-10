@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   Activity as ActivityIcon,
   Calendar,
-  Check,
-  CheckCircle2,
   Clock,
   Moon,
   Pencil,
@@ -13,15 +11,13 @@ import {
   Sparkles,
   UtensilsCrossed,
   Cigarette,
-  User,
 } from 'lucide-react';
-import type { DailyTimelineItem, PendingMedication } from '@health-tracker/shared';
+import type { DailyTimelineItem } from '@health-tracker/shared';
 import { useDailySummary } from '../features/daily-summary/hooks/useDailySummary';
-import { useCreateMedicationLog } from '../features/medications/hooks/useMedications';
+import { HomeMedicationsCard } from '../features/daily-summary/components/HomeMedicationsCard';
 import { formatDateFull, formatRelative, formatTime } from '../lib/date';
 import { formatAppointmentInterval } from '../features/appointments/utils/duration';
 import { Card } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { MoodForm } from '../features/mood/components/MoodForm';
 import { SymptomLogForm } from '../features/symptoms/components/SymptomLogForm';
@@ -52,57 +48,11 @@ type QuickModalType =
 export function HomePage() {
   const [activeModal, setActiveModal] = useState<QuickModalType>(null);
   const [isCustomizeShortcutsOpen, setIsCustomizeShortcutsOpen] = useState(false);
-  const [justLoggedMedId, setJustLoggedMedId] = useState<string | null>(null);
   const [medicationScope, setMedicationScope] = useState<'mine' | 'family'>('mine');
 
   const { activeShortcutIds, activeShortcuts, saveShortcuts } = useQuickShortcuts();
 
   const { data, isLoading, isError } = useDailySummary(undefined, medicationScope);
-  const createMedicationLog = useCreateMedicationLog();
-
-  function handleTakeMedication(med: PendingMedication) {
-    setJustLoggedMedId(med.id);
-    createMedicationLog.mutate(
-      {
-        medicationId: med.id,
-        subjectId: med.subjectId ?? undefined,
-      },
-      {
-        onSettled: () => {
-          setTimeout(() => setJustLoggedMedId(null), 1000);
-        },
-      },
-    );
-  }
-
-  function renderPatientBadge(med: PendingMedication) {
-    if (!med.subjectName) return null;
-
-    if (med.subjectType === 'pet') {
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-300">
-          <span aria-hidden="true">🐾</span>
-          <span>{med.subjectName}</span>
-        </span>
-      );
-    }
-
-    if (med.subjectType === 'child') {
-      return (
-        <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:border-sky-800/40 dark:bg-sky-950/40 dark:text-sky-300">
-          <span aria-hidden="true">👶</span>
-          <span>{med.subjectName}</span>
-        </span>
-      );
-    }
-
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:border-indigo-800/40 dark:bg-indigo-950/40 dark:text-indigo-300">
-        <User className="h-3 w-3" />
-        <span>{med.subjectName}</span>
-      </span>
-    );
-  }
 
   const timelineIconMap: Record<
     DailyTimelineItem['type'],
@@ -152,120 +102,12 @@ export function HomePage() {
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Coluna Principal: Medicamentos Pendentes & Timeline (2 colunas) */}
           <div className="space-y-6 lg:col-span-2">
-            {/* 2. Medicamentos Pendentes do Dia */}
-            <Card>
-              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-                    <Pill className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">
-                      Medicamentos do Dia
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {data.pendingMedications.length === 0
-                        ? 'Todos os horários foram cumpridos'
-                        : `${data.pendingMedications.length} pendente(s) para hoje`}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 self-start sm:self-auto">
-                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs dark:border-slate-800 dark:bg-slate-800">
-                    <button
-                      type="button"
-                      onClick={() => setMedicationScope('mine')}
-                      className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
-                        medicationScope === 'mine'
-                          ? 'bg-white text-slate-800 shadow-sm dark:bg-slate-900 dark:text-slate-100'
-                          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      Apenas meus
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMedicationScope('family')}
-                      className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
-                        medicationScope === 'family'
-                          ? 'bg-white text-slate-800 shadow-sm dark:bg-slate-900 dark:text-slate-100'
-                          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      Toda a família
-                    </button>
-                  </div>
-
-                  <Link
-                    to="/medicamentos"
-                    className="text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 pl-1"
-                  >
-                    Gerenciar &rarr;
-                  </Link>
-                </div>
-              </div>
-
-              {data.pendingMedications.length === 0 ? (
-                <div className="flex items-center gap-3 rounded-lg border border-emerald-100 bg-emerald-50/60 p-4 text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-300">
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <div>
-                    <p className="text-sm font-medium">
-                      Parabéns! Todos os medicamentos de hoje foram tomados.
-                    </p>
-                    <p className="text-xs text-emerald-600 dark:text-emerald-400">
-                      {medicationScope === 'family'
-                        ? 'Nenhuma tomada pendente para toda a família.'
-                        : 'Nenhuma tomada pendente para o seu perfil.'}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {data.pendingMedications.map((med) => {
-                    const isLogging =
-                      createMedicationLog.isPending && justLoggedMedId === med.id;
-                    return (
-                      <div
-                        key={med.id}
-                        className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                            <Clock className="h-5 w-5" />
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                                {med.name}
-                              </p>
-                              {renderPatientBadge(med)}
-                            </div>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
-                              {med.dosage} · Horário base: {med.scheduledTime}
-                              {med.dosesPerDay > 1 && (
-                                <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                                  {med.dosesTaken}/{med.dosesPerDay} doses
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                        </div>
-
-                        <Button
-                          onClick={() => handleTakeMedication(med)}
-                          disabled={createMedicationLog.isPending}
-                          className="flex items-center gap-1.5 px-3 py-1.5 text-xs"
-                        >
-                          <Check className="h-3.5 w-3.5" />
-                          {isLogging ? 'Salvando...' : 'Tomar'}
-                        </Button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </Card>
+            {/* 2. Medicamentos do Dia */}
+            <HomeMedicationsCard
+              summary={data}
+              scope={medicationScope}
+              onScopeChange={setMedicationScope}
+            />
 
             {/* 3. Feed do Dia (Timeline Cronológica) */}
             <Card>
