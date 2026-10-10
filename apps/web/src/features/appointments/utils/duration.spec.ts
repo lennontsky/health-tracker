@@ -54,12 +54,25 @@ describe('duration utilities for appointments', () => {
       expect(formatDurationLabel(120)).toBe('2h');
     });
 
-    it('deve formatar 1440min como 1 dia', () => {
-      expect(formatDurationLabel(1440)).toBe('1 dia');
+    it('deve formatar múltiplos exatos de 1440min em formato compacto (1d, 2d)', () => {
+      expect(formatDurationLabel(1440)).toBe('1d');
+      expect(formatDurationLabel(2880)).toBe('2d');
     });
 
-    it('deve formatar durações compostas (ex: 90min -> 1h 30min)', () => {
+    it('deve formatar durações compostas menores que 24h (ex: 90min -> 1h 30min)', () => {
       expect(formatDurationLabel(90)).toBe('1h 30min');
+    });
+
+    it('deve decompor durações >= 24h no padrão compacto (1d 1h, 1d 15min, 1d 1h 30min)', () => {
+      expect(formatDurationLabel(1500)).toBe('1d 1h');
+      expect(formatDurationLabel(1455)).toBe('1d 15min');
+      expect(formatDurationLabel(1530)).toBe('1d 1h 30min');
+      expect(formatDurationLabel(2940)).toBe('2d 1h');
+    });
+
+    it('deve retornar string vazia para valores menores ou iguais a zero', () => {
+      expect(formatDurationLabel(0)).toBe('');
+      expect(formatDurationLabel(-10)).toBe('');
     });
   });
 
@@ -82,7 +95,8 @@ describe('duration utilities for appointments', () => {
       const start = '2026-10-04T13:30:00.000Z';
       const end = '2026-10-05T13:30:00.000Z';
       const formatted = formatAppointmentInterval(start, end);
-      expect(formatted).toMatch(/04\/10\/2026 às \d{2}:\d{2} até 05\/10\/2026 às \d{2}:\d{2} \(1 dia\)/);
+      expect(formatted).toMatch(/04\/10\/2026 às \d{2}:\d{2} até 05\/10\/2026 às \d{2}:\d{2} \(1d\)/);
     });
   });
 });
+

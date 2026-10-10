@@ -49,16 +49,22 @@ export function nowForLocalInput(): string {
   return isoToLocalInput(new Date().toISOString());
 }
 
-/** Calcula a duração entre dois ISO strings e formata como "7h 30min". */
+/** Calcula a duração entre dois ISO strings e formata no padrão compacto (ex: "15min", "1h", "7h 30min", "1d 1h"). */
 export function formatDurationBetween(startISO: string, endISO: string): string {
   const diffMs = parseISO(endISO).getTime() - parseISO(startISO).getTime();
   const totalMinutes = Math.round(diffMs / 60_000);
-  const hours = Math.floor(totalMinutes / 60);
+  if (totalMinutes <= 0) return '0min';
+
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
   const minutes = totalMinutes % 60;
 
-  if (hours === 0) return `${minutes}min`;
-  if (minutes === 0) return `${hours}h`;
-  return `${hours}h ${minutes}min`;
+  const parts: string[] = [];
+  if (days > 0) parts.push(`${days}d`);
+  if (hours > 0) parts.push(`${hours}h`);
+  if (minutes > 0) parts.push(`${minutes}min`);
+
+  return parts.length > 0 ? parts.join(' ') : '0min';
 }
 
 export type EventDayPosition = 'single' | 'start' | 'middle' | 'end';

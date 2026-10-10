@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  formatDurationBetween,
   isDayInInterval,
   isMultiDayInterval,
   getEventDayPosition,
@@ -186,4 +187,57 @@ describe('date utils - multi-day helpers', () => {
       expect(placedWeek2.isActualEnd).toBe(true);   // Termina nessa semana!
     });
   });
+
+  describe('formatDurationBetween', () => {
+    it('deve formatar durações menores que 1 hora como minutos', () => {
+      const start = '2026-10-10T10:00:00.000Z';
+      const end = '2026-10-10T10:15:00.000Z';
+      expect(formatDurationBetween(start, end)).toBe('15min');
+    });
+
+    it('deve formatar durações exatas em horas', () => {
+      const start = '2026-10-10T10:00:00.000Z';
+      const end = '2026-10-10T12:00:00.000Z';
+      expect(formatDurationBetween(start, end)).toBe('2h');
+    });
+
+    it('deve formatar horas e minutos para durações < 24h', () => {
+      const start = '2026-10-10T10:00:00.000Z';
+      const end = '2026-10-10T11:30:00.000Z';
+      expect(formatDurationBetween(start, end)).toBe('1h 30min');
+    });
+
+    it('deve formatar dias exatos no padrão compacto (1d, 2d)', () => {
+      const start = '2026-10-10T10:00:00.000Z';
+      const end1d = '2026-10-11T10:00:00.000Z';
+      const end2d = '2026-10-12T10:00:00.000Z';
+      expect(formatDurationBetween(start, end1d)).toBe('1d');
+      expect(formatDurationBetween(start, end2d)).toBe('2d');
+    });
+
+    it('deve decompor durações >= 24h com dias e horas (ex: 25h -> 1d 1h)', () => {
+      const start = '2026-10-10T11:43:00.000Z';
+      const end = '2026-10-11T12:43:00.000Z'; // 25 horas
+      expect(formatDurationBetween(start, end)).toBe('1d 1h');
+    });
+
+    it('deve decompor durações >= 24h com dias e minutos (ex: 1d 15min)', () => {
+      const start = '2026-10-10T10:00:00.000Z';
+      const end = '2026-10-11T10:15:00.000Z';
+      expect(formatDurationBetween(start, end)).toBe('1d 15min');
+    });
+
+    it('deve decompor durações completas com dias, horas e minutos (ex: 1d 2h 30min)', () => {
+      const start = '2026-10-10T10:00:00.000Z';
+      const end = '2026-10-11T12:30:00.000Z';
+      expect(formatDurationBetween(start, end)).toBe('1d 2h 30min');
+    });
+
+    it('deve retornar 0min para intervalos zerados ou negativos', () => {
+      const start = '2026-10-10T10:00:00.000Z';
+      expect(formatDurationBetween(start, start)).toBe('0min');
+      expect(formatDurationBetween(start, '2026-10-10T09:00:00.000Z')).toBe('0min');
+    });
+  });
 });
+
