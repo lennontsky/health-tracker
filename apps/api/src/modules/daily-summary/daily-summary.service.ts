@@ -224,8 +224,7 @@ export async function getDailySummary(
     return acc;
   }, {} as Record<string, number>);
 
-  const pendingMedications: PendingMedication[] = userMedications
-    .filter((med) => (takenDosesById[med.id] || 0) < med.dosesPerDay)
+  const enrichedMedications: PendingMedication[] = userMedications
     .map((med) => {
       const subject =
         (med.subjectId && subjectMap.get(med.subjectId)) ||
@@ -246,6 +245,9 @@ export async function getDailySummary(
         subjectType: subject?.type ?? null,
       };
     });
+
+  const pendingMedications = enrichedMedications.filter((med) => med.dosesTaken < med.dosesPerDay);
+  const completedMedications = enrichedMedications.filter((med) => med.dosesTaken >= med.dosesPerDay);
 
   const timeline: DailyTimelineItem[] = [];
 
@@ -358,6 +360,7 @@ export async function getDailySummary(
     date: resolvedDate,
     totalLogs: timeline.length,
     pendingMedications,
+    completedMedications,
     upcomingAppointment: upcomingAppointments[0] ? { ...upcomingAppointments[0], subjectId: upcomingAppointments[0].subjectId ?? undefined, returnDate: upcomingAppointments[0].returnDate ?? null, preNotes: upcomingAppointments[0].preNotes ?? null, postNotes: upcomingAppointments[0].postNotes ?? null } : null,
     timeline,
   };
