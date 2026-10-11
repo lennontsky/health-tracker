@@ -9,13 +9,13 @@ import {
 export async function integrationRoutes(app: FastifyInstance) {
   // Obter configurações ativas da integração HumanTrack
   app.get('/api/integrations/humantrack', async (req) => {
-    const userId = req.user.id;
+    const userId = req.userId;
     return getHumanTrackConfig(userId);
   });
 
   // Salvar/atualizar configurações da integração HumanTrack
   app.put('/api/integrations/humantrack', async (req, reply) => {
-    const userId = req.user.id;
+    const userId = req.userId;
     const parsed = humanTrackConfigSchema.safeParse(req.body);
     if (!parsed.success) {
       return reply.code(400).send({
