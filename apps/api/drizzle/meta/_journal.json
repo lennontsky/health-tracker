@@ -54,15 +54,15 @@
     {
       "idx": 7,
       "version": "6",
-      "when": 1791689909685,
-      "tag": "0007_add_avatar_url_to_users",
+      "when": 1791687715867,
+      "tag": "0007_add_integrations_and_humantrack_fields",
       "breakpoints": true
     },
     {
       "idx": 8,
       "version": "6",
-      "when": 1791692064755,
-      "tag": "0008_add_avatar_url_to_dependents",
+      "when": 1791693265778,
+      "tag": "0008_add_avatar_url_to_users_and_dependents",
       "breakpoints": true
     }
   ]

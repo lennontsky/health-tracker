@@ -1,1 +1,0 @@
-ALTER TABLE `dependents` ADD `avatar_url` text;

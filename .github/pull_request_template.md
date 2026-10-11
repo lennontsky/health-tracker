@@ -1,5 +1,6 @@
 ## 📌 Contexto & Motivação
 <!-- Breve resumo do que este PR resolve e por que a mudança foi necessária -->
+<!-- Dica: As branches remotas são excluídas automaticamente após o merge na main. Se precisar manter a branch remota ativa, adicione [keep-branch] no título do PR -->
 Issues vinculadas: Closes #
 
 ---
