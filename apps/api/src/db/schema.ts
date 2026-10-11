@@ -313,6 +313,7 @@ export const lists = sqliteTable(
   {
     id: text('id').primaryKey(),
     userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    subjectId: text('subject_id'),
     title: text('title').notNull(),
     visibility: text('visibility', { enum: ['personal', 'public'] }).notNull().default('personal'),
     notes: text('notes').notNull().default(''),
@@ -322,6 +323,7 @@ export const lists = sqliteTable(
   },
   (table) => ({
     userIdIdx: index('lists_user_id_idx').on(table.userId),
+    subjectIdIdx: index('lists_subject_id_idx').on(table.subjectId),
   }),
 );
 
