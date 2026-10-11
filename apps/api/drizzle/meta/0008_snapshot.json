@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "5ce5308d-c788-48ef-8e02-2c6ddc3f9203",
+  "id": "4851d028-6fb7-467c-9763-97e257e311fd",
   "prevId": "d2f6d674-1bd6-454c-8ad6-6210b240e8a2",
   "tables": {
     "activities": {
@@ -512,6 +512,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false
+        },
+        "avatar_url": {
+          "name": "avatar_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
           "autoincrement": false
         },
         "created_at": {
@@ -1465,13 +1472,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "subject_id": {
-          "name": "subject_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "title": {
           "name": "title",
           "type": "text",
@@ -1523,13 +1523,6 @@
           "name": "lists_user_id_idx",
           "columns": [
             "user_id"
-          ],
-          "isUnique": false
-        },
-        "lists_subject_id_idx": {
-          "name": "lists_subject_id_idx",
-          "columns": [
-            "subject_id"
           ],
           "isUnique": false
         }
@@ -2741,6 +2734,13 @@
           "notNull": true,
           "autoincrement": false,
           "default": "'member'"
+        },
+        "avatar_url": {
+          "name": "avatar_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "created_at": {
           "name": "created_at",

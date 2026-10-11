@@ -30,11 +30,23 @@ export function SubjectSelector() {
 
   const currentActiveLabel = activeName();
 
+  const activeMember = activeSubjectId ? data.members.find((m) => m.id === activeSubjectId) : null;
+  const activeDep = activeSubjectId ? data.dependents.find((d) => d.id === activeSubjectId) : null;
+  const activeAvatarUrl = activeMember?.avatarUrl || activeDep?.avatarUrl;
+
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
       {currentActiveLabel && (
         <div className="flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-800/50 dark:bg-indigo-950/50 dark:text-indigo-300">
-          <User className="h-3.5 w-3.5 text-indigo-500" />
+          {activeAvatarUrl ? (
+            <img
+              src={activeAvatarUrl}
+              alt={currentActiveLabel}
+              className="h-4 w-4 rounded-full object-cover"
+            />
+          ) : (
+            <User className="h-3.5 w-3.5 text-indigo-500" />
+          )}
           <span>Exibindo: <strong>{currentActiveLabel}</strong></span>
         </div>
       )}

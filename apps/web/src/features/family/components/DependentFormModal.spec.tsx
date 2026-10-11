@@ -8,12 +8,16 @@ import * as familyHooks from '../hooks/useFamily';
 vi.mock('../hooks/useFamily', () => ({
   useCreateDependent: vi.fn(),
   useUpdateDependent: vi.fn(),
+  useUploadDependentAvatar: vi.fn(),
+  useRemoveDependentAvatar: vi.fn(),
 }));
 
 describe('DependentFormModal', () => {
   let queryClient: QueryClient;
   const mockMutateAsyncCreate = vi.fn();
   const mockMutateAsyncUpdate = vi.fn();
+  const mockMutateAsyncUploadAvatar = vi.fn();
+  const mockMutateAsyncRemoveAvatar = vi.fn();
   const mockOnClose = vi.fn();
 
   beforeEach(() => {
@@ -31,6 +35,19 @@ describe('DependentFormModal', () => {
       mutateAsync: mockMutateAsyncUpdate,
       isPending: false,
     } as any);
+
+    vi.mocked(familyHooks.useUploadDependentAvatar).mockReturnValue({
+      mutateAsync: mockMutateAsyncUploadAvatar,
+      isPending: false,
+    } as any);
+
+    vi.mocked(familyHooks.useRemoveDependentAvatar).mockReturnValue({
+      mutateAsync: mockMutateAsyncRemoveAvatar,
+      isPending: false,
+    } as any);
+
+    global.URL.createObjectURL = vi.fn(() => 'blob:mock-dep-url');
+    global.URL.revokeObjectURL = vi.fn();
   });
 
   afterEach(() => {

@@ -69,7 +69,7 @@ flowchart TD
         O6_2["#39 Login com PIN/Senha (Backlog)"]
         O6_3["#38 Recuperação de Acesso (Backlog)"]
         O6_4["#36 Permissões por Papel (Backlog)"]
-        O6_5["#37 Upload/Corte Foto Perfil (Backlog)"]
+        O6_5["#37 Upload/Foto Perfil (Done)"]
     end
 
     Onda1 --> Onda2 --> Onda3 --> Onda4 --> Onda5 --> Onda6
@@ -152,7 +152,7 @@ flowchart TD
    - **[#39](https://github.com/lennontsky/health-tracker/issues/39)** `feat(auth): login individualizado por PIN ou senha por membro da família`
    - **[#38](https://github.com/lennontsky/health-tracker/issues/38)** `feat(auth): recuperação de acesso do administrador e troca de PIN/senha`
    - **[#36](https://github.com/lennontsky/health-tracker/issues/36)** `feat(family): sistema de permissões por perfil (admin, adulto, criança, pet)`
-   - **[#37](https://github.com/lennontsky/health-tracker/issues/37)** `feat(family): upload e corte de foto de perfil com preview local`
+   - **[#37](https://github.com/lennontsky/health-tracker/issues/37)** ~~`feat(family): upload e corte de foto de perfil com preview local`~~ *(Concluído / Duplicado com #158)*
 
 ---
 
