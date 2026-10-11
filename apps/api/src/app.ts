@@ -22,6 +22,7 @@ import { tagRoutes } from './modules/tags/tags.routes.js';
 import { eventRoutes } from './modules/events/events.routes.js';
 import { calendarRoutes } from './modules/calendar/calendar.routes.js';
 import { listRoutes } from './modules/lists/lists.routes.js';
+import { integrationRoutes } from './modules/integrations/integrations.routes.js';
 import { financeRoutes } from './modules/finance/finance.routes.js';
 
 
@@ -150,6 +151,7 @@ export async function buildServer() {
   await app.register(eventRoutes);
   await app.register(calendarRoutes);
   await app.register(listRoutes);
+  await app.register(integrationRoutes);
   await app.register(financeRoutes);
   app.get('/health', async () => ({ status: 'ok' }));
 

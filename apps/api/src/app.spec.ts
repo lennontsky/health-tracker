@@ -62,4 +62,16 @@ describe('API Integration & Foreign Key Error Handling', () => {
     expect(body.error).toBe('Bad Request');
     expect(body.message).toContain('must match format "uuid"');
   });
+
+  it('should return 200 OK for GET /api/integrations/humantrack', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/integrations/humantrack',
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body).toHaveProperty('enabled');
+    expect(body).toHaveProperty('formToken');
+  });
 });

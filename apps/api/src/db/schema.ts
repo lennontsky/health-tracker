@@ -160,6 +160,9 @@ export const moodLogs = sqliteTable(
     tags: text('tags', { mode: 'json' }).$type<string[]>().notNull().default([]),
     notes: text('notes'),
     loggedAt: text('logged_at').notNull(),
+    sentToPsychologist: integer('sent_to_psychologist', { mode: 'boolean' }).notNull().default(false),
+    humanTrackSyncedAt: text('humantrack_synced_at'),
+    psychologistNote: text('psychologist_note'),
   },
   (table) => ({
     scoreRange: check('mood_logs_score_range', sql`${table.score} BETWEEN -5 AND 5`),
@@ -338,7 +341,21 @@ export const listItems = sqliteTable(
   }),
 );
 
-
+export const integrations = sqliteTable(
+  'integrations',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(false),
+    config: text('config', { mode: 'json' }).$type<Record<string, any>>().notNull().default({}),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => ({
+    userIdProviderIdx: index('integrations_user_id_provider_idx').on(table.userId, table.provider),
+  }),
+);
 
 // ----------------------------------------------------------------------
 // RELATIONS API (PRISMA-LIKE)
@@ -366,6 +383,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   meals: many(meals),
   activities: many(activities),
   substanceLogs: many(substanceLogs),
+  integrations: many(integrations),
 }));
 
 export const dependentsRelations = relations(dependents, ({ one }) => ({
@@ -464,6 +482,10 @@ export const listsRelations = relations(lists, ({ one, many }) => ({
 export const listItemsRelations = relations(listItems, ({ one }) => ({
   list: one(lists, { fields: [listItems.listId], references: [lists.id] }),
   user: one(users, { fields: [listItems.userId], references: [users.id] }),
+}));
+
+export const integrationsRelations = relations(integrations, ({ one }) => ({
+  user: one(users, { fields: [integrations.userId], references: [users.id] }),
 }));
 
 // ==========================================
