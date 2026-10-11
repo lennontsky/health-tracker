@@ -17,7 +17,7 @@ import {
   layoutWeekEvents,
 } from '../../lib/date';
 import { formatAppointmentInterval } from '../../features/appointments/utils/duration';
-import { CalendarClock } from 'lucide-react';
+import { CalendarClock, RotateCw } from 'lucide-react';
 
 type MonthViewProps = {
   currentDate: Date;
@@ -138,6 +138,12 @@ export function MonthView({
                         ? `${displayTitle} · ${formatAppointmentInterval(item.startTime, item.endTime)}`
                         : `${item.title} (${formatDate(item.startTime)} às ${formatTime(item.startTime)} até ${formatDate(item.endTime)} às ${formatTime(item.endTime)})`;
 
+                    const isRecurring = Boolean(
+                      item.isRecurring ||
+                      item.recurringEventId ||
+                      item.recurrence
+                    );
+
                     return (
                       <div
                         key={`${item.id}-w${weekIndex}`}
@@ -167,6 +173,9 @@ export function MonthView({
                       >
                         {isAppointment && (
                           <CalendarClock className="h-3 w-3 shrink-0" />
+                        )}
+                        {isRecurring && (
+                          <RotateCw className="h-2.5 w-2.5 shrink-0 opacity-80" data-testid="recurring-icon" />
                         )}
                         <span className="truncate">{displayTitle}</span>
                       </div>

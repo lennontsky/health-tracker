@@ -1,0 +1,580 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  createFinanceCategory,
+  createFinanceRecurringBill,
+  createFinanceTransaction,
+  deleteFinanceRecurringBill,
+  deleteFinanceTransaction,
+  fetchFinanceBudget,
+  fetchFinanceCategories,
+  fetchFinanceRecurringBills,
+  fetchFinanceTransactions,
+  payFinanceRecurringBill,
+  saveFinanceBudget,
+} from '../api/finance';
+import {
+  INITIAL_BUDGET_CAPS,
+  INITIAL_CATEGORIES,
+  INITIAL_RECURRING_BILLS,
+  INITIAL_TRANSACTIONS,
+} from '../mockData';
+import type {
+  FinanceCategory,
+  FinanceRecurringBill,
+  FinanceTransaction,
+  PaymentMethod,
+  TransactionType,
+} from '../types';
+import { queryKeys } from '../../../lib/query-keys';
+
+const STORAGE_KEY_CATEGORIES = 'ht_finance_categories_v3';
+const STORAGE_KEY_TRANSACTIONS = 'ht_finance_transactions_v3';
+const STORAGE_KEY_BILLS = 'ht_finance_bills_v3';
+const STORAGE_KEY_CAPS = 'ht_finance_caps_v3';
+const STORAGE_KEY_PLANNED_INCOME = 'ht_finance_planned_income_v3';
+
+const DEFAULT_PLANNED_INCOME = 0;
+
+export function useFinance(monthYear: string = '2026-10') {
+  const queryClient = useQueryClient();
+
+  // Limpeza de chaves legadas de versões anteriores
+  useEffect(() => {
+    const staleKeys = [
+      'ht_finance_categories_v1',
+      'ht_finance_transactions_v1',
+      'ht_finance_bills_v1',
+      'ht_finance_caps_v1',
+      'ht_finance_planned_income_v1',
+      'ht_finance_categories_v2',
+      'ht_finance_transactions_v2',
+      'ht_finance_bills_v2',
+      'ht_finance_caps_v2',
+      'ht_finance_planned_income_v2',
+    ];
+    for (const key of staleKeys) {
+      localStorage.removeItem(key);
+    }
+  }, []);
+
+  // ==========================================
+  // QUERIES VIA TANSTACK REACT QUERY
+  // ==========================================
+
+  const categoriesQuery = useQuery({
+    queryKey: queryKeys.finance.categories,
+    queryFn: fetchFinanceCategories,
+  });
+
+  const transactionsQuery = useQuery({
+    queryKey: queryKeys.finance.transactions({ monthYear }),
+    queryFn: () => fetchFinanceTransactions({ monthYear }),
+  });
+
+  const recurringBillsQuery = useQuery({
+    queryKey: queryKeys.finance.recurringBills(monthYear),
+    queryFn: () => fetchFinanceRecurringBills(monthYear),
+  });
+
+  const budgetQuery = useQuery({
+    queryKey: queryKeys.finance.budget(monthYear),
+    queryFn: () => fetchFinanceBudget(monthYear),
+  });
+
+  // ==========================================
+  // LOCALSTORAGE FALLBACK STATE
+  // ==========================================
+
+  const [localCategories, setLocalCategories] = useState<FinanceCategory[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_CATEGORIES);
+    if (!saved) return INITIAL_CATEGORIES;
+    try {
+      const parsed: FinanceCategory[] = JSON.parse(saved);
+      const hasIncome = parsed.some((c) => c.type === 'income');
+      if (!hasIncome) {
+        const normalized = parsed.map((c) => ({
+          ...c,
+          type: c.type || ('expense' as const),
+        }));
+        const incomeDefaults = INITIAL_CATEGORIES.filter((c) => c.type === 'income');
+        const merged = [...normalized, ...incomeDefaults];
+        localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(merged));
+        return merged;
+      }
+      return parsed;
+    } catch {
+      return INITIAL_CATEGORIES;
+    }
+  });
+
+  const [localTransactions, setLocalTransactions] = useState<FinanceTransaction[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_TRANSACTIONS);
+    if (!saved) return INITIAL_TRANSACTIONS;
+    try {
+      const parsed: FinanceTransaction[] = JSON.parse(saved);
+      return parsed.map((tx) => {
+        if (tx.type === 'income') {
+          return {
+            ...tx,
+            author: undefined,
+            authorName: undefined,
+            subjectId: undefined,
+            subjectName: undefined,
+            categoryId:
+              tx.categoryId === 'cat-moradia' || tx.categoryId === 'cat-alimentacao'
+                ? 'cat-salario'
+                : tx.categoryId,
+          };
+        }
+        return tx;
+      });
+    } catch {
+      return INITIAL_TRANSACTIONS;
+    }
+  });
+
+  const [localRecurringBills, setLocalRecurringBills] = useState<FinanceRecurringBill[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_BILLS);
+    return saved ? JSON.parse(saved) : INITIAL_RECURRING_BILLS;
+  });
+
+  const [localBudgetCaps, setLocalBudgetCaps] = useState<Record<string, number>>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_CAPS);
+    return saved ? JSON.parse(saved) : INITIAL_BUDGET_CAPS;
+  });
+
+  const [localPlannedIncome, setLocalPlannedIncome] = useState<number>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_PLANNED_INCOME);
+    return saved ? JSON.parse(saved) : DEFAULT_PLANNED_INCOME;
+  });
+
+  // Salva no localStorage quando mudar
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(localCategories));
+  }, [localCategories]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_TRANSACTIONS, JSON.stringify(localTransactions));
+  }, [localTransactions]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_BILLS, JSON.stringify(localRecurringBills));
+  }, [localRecurringBills]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_CAPS, JSON.stringify(localBudgetCaps));
+  }, [localBudgetCaps]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_PLANNED_INCOME, JSON.stringify(localPlannedIncome));
+  }, [localPlannedIncome]);
+
+  const categories: FinanceCategory[] = useMemo(() => {
+    if (categoriesQuery.data && categoriesQuery.data.length > 0) {
+      return categoriesQuery.data;
+    }
+    return localCategories;
+  }, [categoriesQuery.data, localCategories]);
+
+  const expenseCategories: FinanceCategory[] = useMemo(() => {
+    return categories.filter((cat) => (cat.type || 'expense') === 'expense');
+  }, [categories]);
+
+  const incomeCategories: FinanceCategory[] = useMemo(() => {
+    return categories.filter((cat) => cat.type === 'income');
+  }, [categories]);
+
+  const transactions: FinanceTransaction[] = useMemo(() => {
+    if (transactionsQuery.data && !transactionsQuery.isError) {
+      const apiTxIds = new Set(transactionsQuery.data.map((tx) => tx.id));
+      const localOnly = localTransactions.filter((tx) => !apiTxIds.has(tx.id));
+      return [...localOnly, ...transactionsQuery.data];
+    }
+    return localTransactions;
+  }, [transactionsQuery.data, transactionsQuery.isError, localTransactions]);
+
+  const recurringBills: FinanceRecurringBill[] = useMemo(() => {
+    if (recurringBillsQuery.data && !recurringBillsQuery.isError) {
+      return recurringBillsQuery.data;
+    }
+    return localRecurringBills;
+  }, [recurringBillsQuery.data, recurringBillsQuery.isError, localRecurringBills]);
+
+  const budgetCaps: Record<string, number> = useMemo(() => {
+    if (budgetQuery.data && !budgetQuery.isError) {
+      return budgetQuery.data.categoryCaps || {};
+    }
+    return localBudgetCaps;
+  }, [budgetQuery.data, budgetQuery.isError, localBudgetCaps]);
+
+  const plannedIncome: number = useMemo(() => {
+    if (budgetQuery.data && !budgetQuery.isError) {
+      return budgetQuery.data.totalIncomeTarget ?? 0;
+    }
+    return localPlannedIncome;
+  }, [budgetQuery.data, budgetQuery.isError, localPlannedIncome]);
+
+  // ==========================================
+  // CÁLCULOS FINANCEIROS CONSOLIDADOS
+  // ==========================================
+
+  const totalBudgetCaps = useMemo(() => {
+    return categories.reduce((sum, cat) => sum + (budgetCaps[cat.id] || 0), 0);
+  }, [categories, budgetCaps]);
+
+  const plannedSavings = useMemo(() => {
+    return plannedIncome - totalBudgetCaps;
+  }, [plannedIncome, totalBudgetCaps]);
+
+  const pendingBills = useMemo(() => {
+    return recurringBills.filter((b) => b.status === 'pending');
+  }, [recurringBills]);
+
+  const pendingBillsCount = useMemo(() => {
+    return pendingBills.length;
+  }, [pendingBills]);
+
+  const pendingBillsAmount = useMemo(() => {
+    return pendingBills.reduce((sum, b) => sum + b.expectedAmount, 0);
+  }, [pendingBills]);
+
+  const { totalIncome, totalExpenses, cashFlowBalance } = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+
+    for (const tx of transactions) {
+      if (tx.type === 'income') {
+        income += tx.amount;
+      } else {
+        expense += tx.amount;
+      }
+    }
+
+    return {
+      totalIncome: income,
+      totalExpenses: expense,
+      cashFlowBalance: income - expense,
+    };
+  }, [transactions]);
+
+  // Saldo Disponível: Renda Prevista (ou receitas realizadas) - Despesas realizadas - Contas a vencer
+  const balance = useMemo(() => {
+    const effectiveIncome = Math.max(plannedIncome, totalIncome);
+    return effectiveIncome - totalExpenses - pendingBillsAmount;
+  }, [plannedIncome, totalIncome, totalExpenses, pendingBillsAmount]);
+
+  const categoryExpenses = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const tx of transactions) {
+      if (tx.type === 'expense') {
+        map[tx.categoryId] = (map[tx.categoryId] || 0) + tx.amount;
+      }
+    }
+    return map;
+  }, [transactions]);
+
+  // ==========================================
+  // MUTAÇÕES
+  // ==========================================
+
+  const addTransactionMutation = useMutation({
+    mutationFn: createFinanceTransaction,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
+    },
+  });
+
+  const deleteTransactionMutation = useMutation({
+    mutationFn: deleteFinanceTransaction,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
+    },
+  });
+
+  const addCategoryMutation = useMutation({
+    mutationFn: createFinanceCategory,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.finance.categories });
+    },
+  });
+
+  const saveBudgetMutation = useMutation({
+    mutationFn: (variables: { totalIncomeTarget: number; categoryCaps: Record<string, number> }) =>
+      saveFinanceBudget(monthYear, variables),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'budget'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
+    },
+  });
+
+  const addRecurringBillMutation = useMutation({
+    mutationFn: createFinanceRecurringBill,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'recurring-bills'] });
+    },
+  });
+
+  const deleteRecurringBillMutation = useMutation({
+    mutationFn: deleteFinanceRecurringBill,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'recurring-bills'] });
+    },
+  });
+
+  const payRecurringBillMutation = useMutation({
+    mutationFn: ({ id, ...data }: { id: string; actualAmount: number; authorName?: string; paymentMethod: PaymentMethod }) =>
+      payFinanceRecurringBill(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'recurring-bills'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
+    },
+  });
+
+  // ==========================================
+  // FUNÇÕES DE AÇÃO DISPONIBILIZADAS AO FRONT
+  // ==========================================
+
+  function addTransaction(data: {
+    type: TransactionType;
+    amount: number;
+    description: string;
+    categoryId: string;
+    author: string;
+    paymentMethod: PaymentMethod;
+    subjectName?: string;
+    subjectId?: string;
+    transactionDate?: string;
+  }) {
+    const newTx: FinanceTransaction = {
+      id: `tx-${Date.now()}`,
+      type: data.type,
+      amount: data.amount,
+      description: data.description,
+      categoryId: data.categoryId,
+      author: data.author,
+      authorName: data.author,
+      paymentMethod: data.paymentMethod,
+      subjectName: data.subjectName,
+      subjectId: data.subjectId,
+      transactionDate: data.transactionDate || new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+    };
+
+    setLocalTransactions((prev) => [newTx, ...prev]);
+
+    // Atualiza optimisticamente o cache do React Query
+    queryClient.setQueryData<FinanceTransaction[]>(
+      queryKeys.finance.transactions({ monthYear }),
+      (old) => [newTx, ...(old || [])],
+    );
+
+    // Tenta persistir na API em background se for um UUID válido
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.categoryId);
+    if (isUuid) {
+      addTransactionMutation.mutate({
+        type: data.type,
+        amount: data.amount,
+        description: data.description,
+        categoryId: data.categoryId,
+        paymentMethod: data.paymentMethod,
+        authorName: data.author || undefined,
+        subjectId: data.subjectId,
+        transactionDate: newTx.transactionDate,
+      });
+    }
+
+    return newTx;
+  }
+
+  function deleteTransaction(id: string) {
+    setLocalTransactions((prev) => prev.filter((tx) => tx.id !== id));
+    deleteTransactionMutation.mutate(id);
+  }
+
+  function addCategory(
+    name: string,
+    color: string = 'indigo',
+    icon: string = 'Tag',
+    type: TransactionType = 'expense',
+  ) {
+    const slug = name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]/g, '-');
+    const newCat: FinanceCategory = {
+      id: `cat-${slug}-${Date.now()}`,
+      name,
+      color,
+      icon,
+      type,
+      isDefault: false,
+    };
+
+    setLocalCategories((prev) => [...prev, newCat]);
+    addCategoryMutation.mutate({
+      name,
+      color,
+      icon,
+      type,
+      isDefault: false,
+    });
+
+    return newCat;
+  }
+
+  function updateBudgetCap(categoryId: string, capInCents: number) {
+    const updatedCaps = {
+      ...budgetCaps,
+      [categoryId]: capInCents,
+    };
+    setLocalBudgetCaps(updatedCaps);
+    saveBudgetMutation.mutate({
+      totalIncomeTarget: plannedIncome,
+      categoryCaps: updatedCaps,
+    });
+  }
+
+  function updatePlannedBudget(newIncomeInCents: number, newCaps: Record<string, number>) {
+    setLocalPlannedIncome(newIncomeInCents);
+    setLocalBudgetCaps(newCaps);
+    saveBudgetMutation.mutate({
+      totalIncomeTarget: newIncomeInCents,
+      categoryCaps: newCaps,
+    });
+  }
+
+  function setPlannedIncome(newIncomeInCents: number) {
+    setLocalPlannedIncome(newIncomeInCents);
+    saveBudgetMutation.mutate({
+      totalIncomeTarget: newIncomeInCents,
+      categoryCaps: budgetCaps,
+    });
+  }
+
+  function payRecurringBill(
+    billId: string,
+    actualAmountInCents: number,
+    author: string = 'Eu Zinho',
+    paymentMethod: PaymentMethod = 'pix',
+  ) {
+    const bill = recurringBills.find((b) => b.id === billId);
+    if (!bill) return;
+
+    setLocalRecurringBills((prev) =>
+      prev.map((b) =>
+        b.id === billId
+          ? {
+              ...b,
+              status: 'paid',
+              paidAmount: actualAmountInCents,
+              paidAt: new Date().toISOString(),
+            }
+          : b,
+      ),
+    );
+
+    addTransaction({
+      type: 'expense',
+      amount: actualAmountInCents,
+      description: `${bill.title} (Conta Fixa)`,
+      categoryId: bill.categoryId,
+      author,
+      paymentMethod,
+    });
+
+    payRecurringBillMutation.mutate({
+      id: billId,
+      actualAmount: actualAmountInCents,
+      authorName: author,
+      paymentMethod,
+    });
+  }
+
+  function addRecurringBill(
+    title: string,
+    categoryId: string,
+    expectedAmountInCents: number,
+    dueDay: number,
+  ) {
+    const newBill: FinanceRecurringBill = {
+      id: `bill-${Date.now()}`,
+      title,
+      categoryId,
+      expectedAmount: expectedAmountInCents,
+      dueDay,
+      status: 'pending',
+    };
+
+    setLocalRecurringBills((prev) => [...prev, newBill]);
+    addRecurringBillMutation.mutate({
+      title,
+      categoryId,
+      expectedAmount: expectedAmountInCents,
+      dueDay,
+    });
+
+    return newBill;
+  }
+
+  function deleteRecurringBill(billId: string) {
+    setLocalRecurringBills((prev) => prev.filter((b) => b.id !== billId));
+    deleteRecurringBillMutation.mutate(billId);
+  }
+
+  function resetToDefaults() {
+    setLocalCategories(INITIAL_CATEGORIES);
+    setLocalTransactions(INITIAL_TRANSACTIONS);
+    setLocalRecurringBills(INITIAL_RECURRING_BILLS);
+    setLocalBudgetCaps(INITIAL_BUDGET_CAPS);
+    setLocalPlannedIncome(DEFAULT_PLANNED_INCOME);
+    localStorage.removeItem(STORAGE_KEY_CATEGORIES);
+    localStorage.removeItem(STORAGE_KEY_TRANSACTIONS);
+    localStorage.removeItem(STORAGE_KEY_BILLS);
+    localStorage.removeItem(STORAGE_KEY_CAPS);
+    localStorage.removeItem(STORAGE_KEY_PLANNED_INCOME);
+  }
+
+  return {
+    categories,
+    expenseCategories,
+    incomeCategories,
+    transactions,
+    recurringBills,
+    budgetCaps,
+    plannedIncome,
+    totalBudgetCaps,
+    plannedSavings,
+    totalIncome,
+    totalExpenses,
+    balance,
+    cashFlowBalance,
+    pendingBillsCount,
+    pendingBillsAmount,
+    categoryExpenses,
+    isLoading:
+      categoriesQuery.isLoading ||
+      transactionsQuery.isLoading ||
+      recurringBillsQuery.isLoading ||
+      budgetQuery.isLoading,
+    isError:
+      categoriesQuery.isError &&
+      transactionsQuery.isError &&
+      recurringBillsQuery.isError &&
+      budgetQuery.isError,
+    addTransaction,
+    deleteTransaction,
+    addCategory,
+    updateBudgetCap,
+    updatePlannedBudget,
+    setPlannedIncome,
+    payRecurringBill,
+    addRecurringBill,
+    deleteRecurringBill,
+    resetToDefaults,
+  };
+}

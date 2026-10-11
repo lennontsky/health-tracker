@@ -1,9 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Modal } from '../ui/Modal';
 import { TagSelector } from './TagSelector';
+import { RecurrenceSelector } from './RecurrenceSelector';
+import { RecurrenceActionDialog } from './RecurrenceActionDialog';
 import { useCreateEvent, useUpdateEvent } from '../../hooks/use-calendar';
 import { isoToLocalInput, localInputToISO } from '../../lib/date';
-import type { CalendarFeedItem, CalendarEvent } from '@health-tracker/shared';
+import type {
+  CalendarFeedItem,
+  CalendarEvent,
+  RecurrenceRule,
+  RecurrenceScope,
+  UpdateEventInput,
+} from '@health-tracker/shared';
 
 type EventFormModalProps = {
   open: boolean;
@@ -12,6 +20,7 @@ type EventFormModalProps = {
   initialStartTime?: string;
   initialEndTime?: string;
   itemToEdit?: CalendarFeedItem | null;
+  duplicateItem?: CalendarFeedItem | null;
 };
 
 export function EventFormModal({
@@ -21,6 +30,7 @@ export function EventFormModal({
   initialStartTime,
   initialEndTime,
   itemToEdit,
+  duplicateItem,
 }: EventFormModalProps) {
   const isEditing = Boolean(itemToEdit && itemToEdit.type === 'event');
   const createEventMutation = useCreateEvent();
@@ -33,13 +43,18 @@ export function EventFormModal({
   const [startTimeLocal, setStartTimeLocal] = useState('');
   const [endTimeLocal, setEndTimeLocal] = useState('');
   const [tagId, setTagId] = useState<string | null>(null);
+  const [recurrence, setRecurrence] = useState<RecurrenceRule | null>(null);
 
   const [formError, setFormError] = useState<string | null>(null);
+  const [isScopeDialogOpen, setIsScopeDialogOpen] = useState(false);
+  const [pendingPayload, setPendingPayload] = useState<UpdateEventInput | null>(null);
 
   // Inicializa o formulário ao abrir
   useEffect(() => {
     if (!open) return;
     setFormError(null);
+    setIsScopeDialogOpen(false);
+    setPendingPayload(null);
 
     if (itemToEdit && itemToEdit.type === 'event') {
       const original = itemToEdit.originalItem as CalendarEvent;
@@ -48,13 +63,49 @@ export function EventFormModal({
       setLocation(original.location || '');
       setIsAllDay(Boolean(original.isAllDay));
       setTagId(original.tagId || null);
+      setRecurrence(
+        original?.recurrence || (itemToEdit.recurrence as RecurrenceRule | null) || null
+      );
 
       if (original.isAllDay) {
-        setStartTimeLocal(original.startTime.slice(0, 10));
-        setEndTimeLocal(original.endTime.slice(0, 10));
+        setStartTimeLocal(isoToLocalInput(original.startTime).slice(0, 10));
+        setEndTimeLocal(isoToLocalInput(original.endTime).slice(0, 10));
       } else {
         setStartTimeLocal(isoToLocalInput(original.startTime));
         setEndTimeLocal(isoToLocalInput(original.endTime));
+      }
+    } else if (duplicateItem) {
+      setTitle(`Cópia de ${duplicateItem.title}`);
+
+      let desc = duplicateItem.description || '';
+      if (duplicateItem.type === 'appointment' && duplicateItem.originalItem) {
+        const apt = duplicateItem.originalItem as any;
+        const notes = [apt.preNotes, apt.postNotes].filter(Boolean).join('\n\n');
+        desc = notes || duplicateItem.description || '';
+      }
+      setDescription(desc);
+
+      setLocation(duplicateItem.location || '');
+      setIsAllDay(Boolean(duplicateItem.isAllDay));
+
+      const validTagId =
+        duplicateItem.tagId && !duplicateItem.tagId.startsWith('t-')
+          ? duplicateItem.tagId
+          : null;
+      setTagId(validTagId);
+
+      setRecurrence(
+        duplicateItem.recurrence ||
+          (duplicateItem.originalItem as CalendarEvent)?.recurrence ||
+          null
+      );
+
+      if (duplicateItem.isAllDay) {
+        setStartTimeLocal(isoToLocalInput(duplicateItem.startTime).slice(0, 10));
+        setEndTimeLocal(isoToLocalInput(duplicateItem.endTime).slice(0, 10));
+      } else {
+        setStartTimeLocal(isoToLocalInput(duplicateItem.startTime));
+        setEndTimeLocal(isoToLocalInput(duplicateItem.endTime));
       }
     } else {
       const baseDate = initialDate || new Date();
@@ -63,6 +114,7 @@ export function EventFormModal({
       setLocation('');
       setIsAllDay(false);
       setTagId(null);
+      setRecurrence(null);
 
       if (initialStartTime && initialEndTime) {
         setStartTimeLocal(isoToLocalInput(initialStartTime));
@@ -76,7 +128,7 @@ export function EventFormModal({
         setEndTimeLocal(isoToLocalInput(end.toISOString()));
       }
     }
-  }, [open, itemToEdit, initialDate, initialStartTime, initialEndTime]);
+  }, [open, itemToEdit, duplicateItem, initialDate, initialStartTime, initialEndTime]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,8 +148,10 @@ export function EventFormModal({
         return;
       }
       const dateStr = startTimeLocal.slice(0, 10);
-      startISO = new Date(`${dateStr}T00:00:00.000Z`).toISOString();
-      endISO = new Date(`${dateStr}T23:59:59.999Z`).toISOString();
+      const localStart = new Date(`${dateStr}T00:00:00`);
+      const localEnd = new Date(`${dateStr}T23:59:59.999`);
+      startISO = localStart.toISOString();
+      endISO = localEnd.toISOString();
     } else {
       if (!startTimeLocal || !endTimeLocal) {
         setFormError('Informe os horários de início e fim.');
@@ -112,30 +166,59 @@ export function EventFormModal({
       }
     }
 
+    // Validações de recorrência
+    if (recurrence && recurrence.frequency === 'weekly' && (!recurrence.daysOfWeek || recurrence.daysOfWeek.length === 0)) {
+      setFormError('Selecione pelo menos um dia da semana para repetição semanal.');
+      return;
+    }
+
+    if (recurrence && recurrence.endType === 'until' && recurrence.until) {
+      const startDateStr = isAllDay ? startTimeLocal.slice(0, 10) : startISO.slice(0, 10);
+      if (recurrence.until < startDateStr) {
+        setFormError('A data limite deve ser igual ou posterior à data de início do evento.');
+        return;
+      }
+    }
+
+    const payload: UpdateEventInput = {
+      title: title.trim(),
+      description: description.trim() || null,
+      location: location.trim() || null,
+      startTime: startISO,
+      endTime: endISO,
+      isAllDay,
+      tagId,
+      recurrence,
+    };
+
+    const isOriginalRecurring = Boolean(
+      itemToEdit?.isRecurring ||
+      itemToEdit?.recurringEventId ||
+      (itemToEdit?.originalItem as CalendarEvent)?.isRecurring ||
+      (itemToEdit?.originalItem as CalendarEvent)?.recurringEventId ||
+      (itemToEdit?.originalItem as CalendarEvent)?.recurrence
+    );
+
+    if (isEditing && itemToEdit && isOriginalRecurring) {
+      setPendingPayload(payload);
+      setIsScopeDialogOpen(true);
+      return;
+    }
+
     try {
       if (isEditing && itemToEdit) {
+        const targetId = (
+          itemToEdit.recurringEventId ||
+          (itemToEdit.originalItem as CalendarEvent)?.recurringEventId ||
+          itemToEdit.id
+        ).replace(/_occ_\d+$/, '');
+
         await updateEventMutation.mutateAsync({
-          id: itemToEdit.id,
-          input: {
-            title: title.trim(),
-            description: description.trim() || null,
-            location: location.trim() || null,
-            startTime: startISO,
-            endTime: endISO,
-            isAllDay,
-            tagId,
-          },
+          id: targetId,
+          input: payload,
         });
       } else {
-        await createEventMutation.mutateAsync({
-          title: title.trim(),
-          description: description.trim() || null,
-          location: location.trim() || null,
-          startTime: startISO,
-          endTime: endISO,
-          isAllDay,
-          tagId,
-        });
+        await createEventMutation.mutateAsync(payload as any);
       }
 
       onClose();
@@ -148,13 +231,46 @@ export function EventFormModal({
     }
   };
 
+  const handleConfirmScope = async (scope: RecurrenceScope) => {
+    if (!pendingPayload || !itemToEdit) return;
+    try {
+      const targetId = (
+        itemToEdit.recurringEventId ||
+        (itemToEdit.originalItem as CalendarEvent)?.recurringEventId ||
+        itemToEdit.id
+      ).replace(/_occ_\d+$/, '');
+
+      await updateEventMutation.mutateAsync({
+        id: targetId,
+        input: pendingPayload,
+        scope,
+      });
+      setIsScopeDialogOpen(false);
+      setPendingPayload(null);
+      onClose();
+    } catch (err: any) {
+      console.error('Falha ao salvar evento com escopo:', err);
+      const msg = err?.details?.fieldErrors
+        ? Object.values(err.details.fieldErrors).flat().join(', ')
+        : err?.message || 'Falha ao salvar evento. Tente novamente.';
+      setFormError(msg);
+      setIsScopeDialogOpen(false);
+    }
+  };
+
   const isSaving = createEventMutation.isPending || updateEventMutation.isPending;
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={isEditing ? 'Editar Evento' : 'Novo Evento no Calendário'}
+      title={
+        isEditing
+          ? 'Editar Evento'
+          : duplicateItem
+          ? 'Duplicar Evento'
+          : 'Novo Evento no Calendário'
+      }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {formError && (
@@ -252,6 +368,13 @@ export function EventFormModal({
           </div>
         )}
 
+        {/* Seletor de Recorrência */}
+        <RecurrenceSelector
+          value={recurrence}
+          onChange={setRecurrence}
+          startDate={isAllDay ? startTimeLocal : (startTimeLocal ? startTimeLocal.slice(0, 10) : undefined)}
+        />
+
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
             Localização
@@ -295,6 +418,16 @@ export function EventFormModal({
           </button>
         </div>
       </form>
+
+      {isScopeDialogOpen && (
+        <RecurrenceActionDialog
+          open={isScopeDialogOpen}
+          action="edit"
+          isLoading={updateEventMutation.isPending}
+          onClose={() => setIsScopeDialogOpen(false)}
+          onConfirm={handleConfirmScope}
+        />
+      )}
     </Modal>
   );
 }

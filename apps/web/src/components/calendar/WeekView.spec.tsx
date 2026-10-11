@@ -80,4 +80,38 @@ describe('WeekView', () => {
     fireEvent.click(item);
     expect(defaultProps.onSelectItem).toHaveBeenCalledWith(mockMultiDayEvent);
   });
+
+  it('deve exibir o ícone de repetição na grade de horários para evento recorrente', () => {
+    const recurringTimed: CalendarFeedItem = {
+      id: 'evt-timed-rec-1',
+      type: 'event',
+      title: 'Fisioterapia',
+      startTime: '2026-10-06T14:00:00.000Z',
+      endTime: '2026-10-06T15:00:00.000Z',
+      isAllDay: false,
+      isRecurring: true,
+    };
+
+    render(<WeekView {...defaultProps} feedItems={[recurringTimed]} />);
+
+    expect(screen.getByText('Fisioterapia')).toBeTruthy();
+    expect(screen.getByTestId('recurring-icon')).toBeTruthy();
+  });
+
+  it('deve exibir o ícone de repetição no cabeçalho multi-dia para evento recorrente', () => {
+    const recurringHeader: CalendarFeedItem = {
+      id: 'evt-head-rec-1',
+      type: 'event',
+      title: 'Plantão Semanal',
+      startTime: '2026-10-05T00:00:00.000Z',
+      endTime: '2026-10-07T00:00:00.000Z',
+      isAllDay: true,
+      isRecurring: true,
+    };
+
+    render(<WeekView {...defaultProps} feedItems={[recurringHeader]} />);
+
+    expect(screen.getByText('Plantão Semanal')).toBeTruthy();
+    expect(screen.getByTestId('recurring-icon')).toBeTruthy();
+  });
 });

@@ -2,6 +2,7 @@ import type {
   CalendarEvent,
   CalendarFeedItem,
   EventInput,
+  RecurrenceScope,
   Tag,
   TagInput,
   UpdateEventInput,
@@ -27,9 +28,20 @@ export const eventsApi = {
   getById: (id: string) => api.get<CalendarEvent>(`/api/events/${id}`),
   create: (input: EventInput) =>
     api.post<{ event: CalendarEvent; draftAppointment: any | null }>('/api/events', input),
-  update: (id: string, input: UpdateEventInput) =>
-    api.patch<CalendarEvent>(`/api/events/${id}`, input),
-  remove: (id: string) => api.delete<void>(`/api/events/${id}`),
+  update: (id: string, input: UpdateEventInput, scope?: RecurrenceScope) => {
+    const qs = scope ? `?scope=${scope}` : '';
+    return api.patch<CalendarEvent>(`/api/events/${id}${qs}`, {
+      ...input,
+      ...(scope ? { scope } : {}),
+    });
+  },
+  remove: (id: string, scope?: RecurrenceScope, from?: string) => {
+    const params = new URLSearchParams();
+    if (scope) params.set('scope', scope);
+    if (from) params.set('from', from);
+    const qs = params.toString();
+    return api.delete<void>(qs ? `/api/events/${id}?${qs}` : `/api/events/${id}`);
+  },
 };
 
 export const calendarApi = {

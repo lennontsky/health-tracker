@@ -60,6 +60,9 @@ export const events = sqliteTable(
     startTime: text('start_time').notNull(),
     endTime: text('end_time').notNull(),
     isAllDay: integer('is_all_day', { mode: 'boolean' }).notNull().default(false),
+    recurrenceRule: text('recurrence_rule'),
+    isRecurring: integer('is_recurring', { mode: 'boolean' }).notNull().default(false),
+    recurringEventId: text('recurring_event_id'),
     createdAt: text('created_at').notNull(),
   },
   (table) => ({
@@ -67,6 +70,7 @@ export const events = sqliteTable(
     userEndTimeIdx: index('events_user_end_time_idx').on(table.userId, table.endTime),
     subjectIdIdx: index('events_subject_id_idx').on(table.subjectId),
     tagIdIdx: index('events_tag_id_idx').on(table.tagId),
+    recurringEventIdIdx: index('events_recurring_event_id_idx').on(table.recurringEventId),
   }),
 );
 
@@ -482,6 +486,86 @@ export const listItemsRelations = relations(listItems, ({ one }) => ({
 
 export const integrationsRelations = relations(integrations, ({ one }) => ({
   user: one(users, { fields: [integrations.userId], references: [users.id] }),
+}));
+
+// ==========================================
+// MÓDULO FINANCEIRO FAMILIAR (Issue #98)
+// ==========================================
+
+export const financeCategories = sqliteTable('finance_categories', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  familyId: text('family_id').references(() => families.id),
+  name: text('name').notNull(),
+  color: text('color').notNull().default('indigo'),
+  icon: text('icon').notNull().default('Tag'),
+  type: text('type', { enum: ['expense', 'income'] }).notNull().default('expense'),
+  isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false),
+  createdAt: text('created_at').notNull(),
+});
+
+export const financeTransactions = sqliteTable('finance_transactions', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  familyId: text('family_id').references(() => families.id),
+  createdByUserId: text('created_by_user_id').references(() => users.id),
+  subjectId: text('subject_id'),
+  categoryId: text('category_id').references(() => financeCategories.id),
+  type: text('type', { enum: ['expense', 'income'] }).notNull().default('expense'),
+  amount: integer('amount').notNull(), // Em centavos
+  description: text('description').notNull(),
+  paymentMethod: text('payment_method', { enum: ['pix', 'credit_card', 'debit_card', 'meal_voucher', 'cash'] }).notNull(),
+  authorName: text('author_name'),
+  recurringBillId: text('recurring_bill_id'),
+  transactionDate: text('transaction_date').notNull(),
+  createdAt: text('created_at').notNull(),
+});
+
+export const financeRecurringBills = sqliteTable('finance_recurring_bills', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  familyId: text('family_id').references(() => families.id),
+  categoryId: text('category_id').references(() => financeCategories.id),
+  title: text('title').notNull(),
+  expectedAmount: integer('expected_amount').notNull(), // Em centavos
+  dueDay: integer('due_day').notNull(),
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  createdAt: text('created_at').notNull(),
+});
+
+export const financeBudgets = sqliteTable('finance_budgets', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  familyId: text('family_id').references(() => families.id),
+  monthYear: text('month_year').notNull(),
+  totalIncomeTarget: integer('total_income_target').notNull(), // Em centavos
+  categoryCaps: text('category_caps').notNull(), // JSON serializado: Record<string, number>
+  createdAt: text('created_at').notNull(),
+});
+
+export const financeCategoriesRelations = relations(financeCategories, ({ one, many }) => ({
+  user: one(users, { fields: [financeCategories.userId], references: [users.id] }),
+  family: one(families, { fields: [financeCategories.familyId], references: [families.id] }),
+  transactions: many(financeTransactions),
+  recurringBills: many(financeRecurringBills),
+}));
+
+export const financeTransactionsRelations = relations(financeTransactions, ({ one }) => ({
+  user: one(users, { fields: [financeTransactions.userId], references: [users.id] }),
+  family: one(families, { fields: [financeTransactions.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [financeTransactions.createdByUserId], references: [users.id] }),
+  category: one(financeCategories, { fields: [financeTransactions.categoryId], references: [financeCategories.id] }),
+}));
+
+export const financeRecurringBillsRelations = relations(financeRecurringBills, ({ one }) => ({
+  user: one(users, { fields: [financeRecurringBills.userId], references: [users.id] }),
+  family: one(families, { fields: [financeRecurringBills.familyId], references: [families.id] }),
+  category: one(financeCategories, { fields: [financeRecurringBills.categoryId], references: [financeCategories.id] }),
+}));
+
+export const financeBudgetsRelations = relations(financeBudgets, ({ one }) => ({
+  user: one(users, { fields: [financeBudgets.userId], references: [users.id] }),
+  family: one(families, { fields: [financeBudgets.familyId], references: [families.id] }),
 }));
 
 

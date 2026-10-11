@@ -33,8 +33,29 @@
     {
       "idx": 4,
       "version": "6",
-      "when": 1791103822796,
-      "tag": "0004_add_integrations_and_humantrack_fields",
+      "when": 1791166155442,
+      "tag": "0004_add_event_recurrence_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1791175469167,
+      "tag": "0005_add_finance_module_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1791239600834,
+      "tag": "0006_add_type_column_to_finance_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1791687715867,
+      "tag": "0007_add_integrations_and_humantrack_fields",
       "breakpoints": true
     }
   ]

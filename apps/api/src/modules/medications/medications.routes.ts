@@ -1,6 +1,7 @@
 import {
   medicationLogSchema,
   medicationSchema,
+  type FamilyMedicationsOverviewResponse,
 } from '@health-tracker/shared';
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
@@ -27,6 +28,14 @@ const listQuerySchema = z.object({
   subjectId: z.string().optional(),
 });
 
+const familyOverviewQuerySchema = z.object({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  tzOffset: z.coerce.number().int().optional(),
+});
+
 export const medicationRoutes: FastifyPluginAsync = async (app) => {
   app.get<{ Querystring: { subjectId?: string } }>(
     '/api/medications',
@@ -40,6 +49,33 @@ export const medicationRoutes: FastifyPluginAsync = async (app) => {
     async (request) => {
       const { subjectId } = request.query;
       return medicationsService.listMedications(request.userId, subjectId);
+    },
+  );
+
+  app.get(
+    '/api/medications/family-overview',
+    {
+      schema: {
+        tags: ['medications'],
+        summary: 'Visão familiar consolidada de medicamentos e tomadas do dia',
+        querystring: toJsonSchema(familyOverviewQuerySchema),
+      },
+    },
+    async (request, reply): Promise<FamilyMedicationsOverviewResponse | void> => {
+      const parsedQuery = familyOverviewQuerySchema.safeParse(request.query);
+      if (!parsedQuery.success) {
+        return reply.code(400).send({
+          error: 'Invalid family overview query',
+          details: parsedQuery.error.flatten(),
+        });
+      }
+
+      const { date, tzOffset } = parsedQuery.data;
+      return medicationsService.getFamilyMedicationsOverview(
+        request.userId,
+        date,
+        tzOffset,
+      );
     },
   );
 

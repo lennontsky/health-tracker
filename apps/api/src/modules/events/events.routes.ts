@@ -5,7 +5,7 @@ import { toJsonSchema } from '../../lib/swagger-schema.js';
 import * as eventsService from './events.service.js';
 
 const idParamsSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().min(1),
 });
 
 const listEventsQuerySchema = z.object({
@@ -122,7 +122,7 @@ export const eventRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.delete<{ Params: { id: string } }>(
+  app.delete<{ Params: { id: string }; Querystring: { scope?: string; from?: string } }>(
     '/api/events/:id',
     {
       schema: {
@@ -137,7 +137,8 @@ export const eventRoutes: FastifyPluginAsync = async (app) => {
         return reply.code(400).send({ error: 'Invalid event id' });
       }
 
-      const deleted = await eventsService.deleteEvent(request.userId, paramsParsed.data.id);
+      const { scope, from } = request.query as { scope?: string; from?: string };
+      const deleted = await eventsService.deleteEvent(request.userId, paramsParsed.data.id, scope, from);
       if (!deleted) {
         return reply.code(404).send({ error: 'Event not found' });
       }

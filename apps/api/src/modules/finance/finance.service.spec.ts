@@ -1,0 +1,370 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { db } from '../../db/client.js';
+import {
+  createFinanceCategory,
+  createFinanceRecurringBill,
+  createFinanceTransaction,
+  deleteFinanceCategory,
+  deleteFinanceRecurringBill,
+  deleteFinanceTransaction,
+  getFinanceBudget,
+  getFinanceSummary,
+  listFinanceCategories,
+  listFinanceRecurringBills,
+  listFinanceTransactions,
+  payFinanceRecurringBill,
+  saveFinanceBudget,
+  updateFinanceCategory,
+  updateFinanceRecurringBill,
+  updateFinanceTransaction,
+} from './finance.service.js';
+
+vi.mock('../../db/client.js', () => {
+  return {
+    db: {
+      query: {
+        users: {
+          findFirst: vi.fn(),
+        },
+        financeCategories: {
+          findMany: vi.fn(),
+          findFirst: vi.fn(),
+        },
+        financeTransactions: {
+          findMany: vi.fn(),
+          findFirst: vi.fn(),
+        },
+        financeRecurringBills: {
+          findMany: vi.fn(),
+          findFirst: vi.fn(),
+        },
+        financeBudgets: {
+          findFirst: vi.fn(),
+        },
+      },
+      insert: vi.fn().mockReturnThis(),
+      update: vi.fn().mockReturnThis(),
+      delete: vi.fn().mockReturnThis(),
+      values: vi.fn().mockReturnThis(),
+      set: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+    },
+  };
+});
+
+describe('Finance Service', () => {
+  const userId = 'user-test-123';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe('Categories', () => {
+    it('should list existing categories', async () => {
+      const mockCategories = [
+        { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: 1 },
+        { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: 1 },
+      ];
+      vi.mocked(db.query.financeCategories.findMany).mockResolvedValueOnce(mockCategories as any);
+
+      const result = await listFinanceCategories(userId);
+      expect(result).toEqual([
+        { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: true },
+        { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: true },
+      ]);
+    });
+
+    it('should filter categories by type', async () => {
+      const mockCategories = [
+        { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: 1 },
+        { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: 1 },
+      ];
+      vi.mocked(db.query.financeCategories.findMany).mockResolvedValueOnce(mockCategories as any);
+
+      const result = await listFinanceCategories(userId, 'income');
+      expect(result).toEqual([
+        { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: true },
+      ]);
+    });
+
+    it('should seed default categories if user has none', async () => {
+      vi.mocked(db.query.financeCategories.findMany)
+        .mockResolvedValueOnce([]) // Primeira chamada vazia
+        .mockResolvedValueOnce([
+          { id: 'seeded-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: 1 },
+        ] as any);
+      vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({ id: userId, familyId: 'fam-1' } as any);
+
+      const result = await listFinanceCategories(userId);
+      expect(db.insert).toHaveBeenCalled();
+      expect(result[0].name).toBe('Moradia');
+      expect(result[0].isDefault).toBe(true);
+    });
+
+    it('should create a new category', async () => {
+      vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({ id: userId, familyId: 'fam-1' } as any);
+      vi.mocked(db.query.financeCategories.findFirst).mockResolvedValueOnce({
+        id: 'new-cat',
+        name: 'Investimentos',
+        color: 'emerald',
+        icon: 'TrendingUp',
+        isDefault: 0,
+      } as any);
+
+      const result = await createFinanceCategory(userId, {
+        name: 'Investimentos',
+        color: 'emerald',
+        icon: 'TrendingUp',
+      });
+
+      expect(db.insert).toHaveBeenCalled();
+      expect(result.name).toBe('Investimentos');
+      expect(result.isDefault).toBe(false);
+    });
+
+    it('should update an existing category', async () => {
+      vi.mocked(db.query.financeCategories.findFirst)
+        .mockResolvedValueOnce({ id: 'cat-1', name: 'Old', color: 'indigo', icon: 'Tag', isDefault: 0 } as any)
+        .mockResolvedValueOnce({ id: 'cat-1', name: 'Updated', color: 'sky', icon: 'Tag', isDefault: 0 } as any);
+
+      const result = await updateFinanceCategory(userId, 'cat-1', { name: 'Updated', color: 'sky' });
+      expect(db.update).toHaveBeenCalled();
+      expect(result?.name).toBe('Updated');
+    });
+
+    it('should return null when updating non-existent category', async () => {
+      vi.mocked(db.query.financeCategories.findFirst).mockResolvedValueOnce(undefined);
+      const result = await updateFinanceCategory(userId, 'cat-404', { name: 'None' });
+      expect(result).toBeNull();
+    });
+
+    it('should delete a category', async () => {
+      vi.mocked(db.query.financeCategories.findFirst).mockResolvedValueOnce({ id: 'cat-1' } as any);
+      const result = await deleteFinanceCategory(userId, 'cat-1');
+      expect(db.delete).toHaveBeenCalled();
+      expect(result).toBe(true);
+    });
+
+    it('should return false when deleting non-existent category', async () => {
+      vi.mocked(db.query.financeCategories.findFirst).mockResolvedValueOnce(undefined);
+      const result = await deleteFinanceCategory(userId, 'cat-404');
+      expect(result).toBe(false);
+    });
+  });
+
+  describe('Transactions', () => {
+    it('should list transactions with filters', async () => {
+      const mockTx = [
+        { id: 'tx-1', amount: 5000, type: 'expense', description: 'Supermercado' },
+      ];
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce(mockTx as any);
+
+      const result = await listFinanceTransactions(userId, {
+        monthYear: '2026-10',
+        type: 'expense',
+      });
+
+      expect(result).toEqual(mockTx);
+      expect(db.query.financeTransactions.findMany).toHaveBeenCalled();
+    });
+
+    it('should create a transaction', async () => {
+      vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({ id: userId, familyId: 'fam-1' } as any);
+      vi.mocked(db.query.financeTransactions.findFirst).mockResolvedValueOnce({
+        id: 'tx-new',
+        amount: 15000,
+        type: 'income',
+        description: 'Salário',
+      } as any);
+
+      const result = await createFinanceTransaction(userId, {
+        amount: 15000,
+        type: 'income',
+        description: 'Salário',
+        categoryId: 'cat-1',
+      });
+
+      expect(db.insert).toHaveBeenCalled();
+      expect(result.id).toBe('tx-new');
+    });
+
+    it('should update a transaction', async () => {
+      vi.mocked(db.query.financeTransactions.findFirst)
+        .mockResolvedValueOnce({ id: 'tx-1', amount: 1000, description: 'Antigo' } as any)
+        .mockResolvedValueOnce({ id: 'tx-1', amount: 2000, description: 'Novo' } as any);
+
+      const result = await updateFinanceTransaction(userId, 'tx-1', { amount: 2000 });
+      expect(db.update).toHaveBeenCalled();
+      expect(result?.amount).toBe(2000);
+    });
+
+    it('should delete a transaction', async () => {
+      vi.mocked(db.query.financeTransactions.findFirst).mockResolvedValueOnce({ id: 'tx-1' } as any);
+      const result = await deleteFinanceTransaction(userId, 'tx-1');
+      expect(db.delete).toHaveBeenCalled();
+      expect(result).toBe(true);
+    });
+  });
+
+  describe('Recurring Bills', () => {
+    it('should list recurring bills with paid status check in month', async () => {
+      const mockBills = [
+        { id: 'bill-1', title: 'Aluguel', expectedAmount: 250000, dueDay: 10, isActive: 1 },
+      ];
+      vi.mocked(db.query.financeRecurringBills.findMany).mockResolvedValueOnce(mockBills as any);
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([
+        { id: 'tx-bill-1', recurringBillId: 'bill-1', amount: 250000, transactionDate: '2026-10-10' },
+      ] as any);
+
+      const result = await listFinanceRecurringBills(userId, '2026-10');
+      expect(result).toHaveLength(1);
+      expect(result[0].status).toBe('paid');
+      expect(result[0].paidTransactionId).toBe('tx-bill-1');
+    });
+
+    it('should create recurring bill', async () => {
+      vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({ id: userId, familyId: 'fam-1' } as any);
+      vi.mocked(db.query.financeRecurringBills.findFirst).mockResolvedValueOnce({
+        id: 'bill-new',
+        title: 'Internet',
+        expectedAmount: 12000,
+        dueDay: 15,
+        isActive: 1,
+      } as any);
+
+      const result = await createFinanceRecurringBill(userId, {
+        title: 'Internet',
+        expectedAmount: 12000,
+        dueDay: 15,
+      });
+
+      expect(db.insert).toHaveBeenCalled();
+      expect(result.title).toBe('Internet');
+    });
+
+    it('should update recurring bill', async () => {
+      vi.mocked(db.query.financeRecurringBills.findFirst)
+        .mockResolvedValueOnce({ id: 'bill-1', title: 'Net', expectedAmount: 10000 } as any)
+        .mockResolvedValueOnce({ id: 'bill-1', title: 'Net Fibra', expectedAmount: 12000 } as any);
+
+      const result = await updateFinanceRecurringBill(userId, 'bill-1', { title: 'Net Fibra' });
+      expect(result?.title).toBe('Net Fibra');
+    });
+
+    it('should delete recurring bill', async () => {
+      vi.mocked(db.query.financeRecurringBills.findFirst).mockResolvedValueOnce({ id: 'bill-1' } as any);
+      const result = await deleteFinanceRecurringBill(userId, 'bill-1');
+      expect(result).toBe(true);
+    });
+
+    it('should pay recurring bill and generate an expense transaction', async () => {
+      vi.mocked(db.query.financeRecurringBills.findFirst).mockResolvedValueOnce({
+        id: 'bill-1',
+        title: 'Condomínio',
+        categoryId: 'cat-moradia',
+      } as any);
+      vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({ id: userId, familyId: 'fam-1' } as any);
+      vi.mocked(db.query.financeTransactions.findFirst).mockResolvedValueOnce({
+        id: 'tx-condominio',
+        amount: 85000,
+        type: 'expense',
+        recurringBillId: 'bill-1',
+      } as any);
+
+      const result = await payFinanceRecurringBill(userId, 'bill-1', {
+        actualAmount: 85000,
+        paymentMethod: 'pix',
+        authorName: 'Lennon',
+      });
+
+      expect(db.insert).toHaveBeenCalled();
+      expect(result?.paidAmount).toBe(85000);
+      expect(result?.transaction.id).toBe('tx-condominio');
+    });
+  });
+
+  describe('Budgets and Summary', () => {
+    it('should get finance budget with default zero if not found', async () => {
+      vi.mocked(db.query.financeBudgets.findFirst).mockResolvedValueOnce(undefined);
+      const result = await getFinanceBudget(userId, '2026-10');
+      expect(result.monthYear).toBe('2026-10');
+      expect(result.totalIncomeTarget).toBe(0);
+      expect(result.categoryCaps).toEqual({});
+    });
+
+    it('should get saved finance budget parsing JSON categoryCaps', async () => {
+      vi.mocked(db.query.financeBudgets.findFirst).mockResolvedValueOnce({
+        id: 'b-1',
+        userId,
+        familyId: 'fam-1',
+        monthYear: '2026-10',
+        totalIncomeTarget: 1500000,
+        categoryCaps: JSON.stringify({ 'cat-1': 500000 }),
+        createdAt: '2026-10-01',
+      } as any);
+
+      const result = await getFinanceBudget(userId, '2026-10');
+      expect(result.totalIncomeTarget).toBe(1500000);
+      expect(result.categoryCaps).toEqual({ 'cat-1': 500000 });
+    });
+
+    it('should save budget (insert if new)', async () => {
+      vi.mocked(db.query.financeBudgets.findFirst)
+        .mockResolvedValueOnce(undefined) // existing check
+        .mockResolvedValueOnce({
+          id: 'b-new',
+          userId,
+          familyId: 'fam-1',
+          monthYear: '2026-10',
+          totalIncomeTarget: 1800000,
+          categoryCaps: JSON.stringify({ 'cat-1': 600000 }),
+          createdAt: '2026-10-01',
+        } as any);
+      vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({ id: userId, familyId: 'fam-1' } as any);
+
+      const result = await saveFinanceBudget(userId, '2026-10', {
+        totalIncomeTarget: 1800000,
+        categoryCaps: { 'cat-1': 600000 },
+      });
+
+      expect(db.insert).toHaveBeenCalled();
+      expect(result.totalIncomeTarget).toBe(1800000);
+    });
+
+    it('should get consolidated finance summary', async () => {
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([
+        { id: 'tx-1', type: 'income', amount: 1000000 },
+        { id: 'tx-2', type: 'expense', amount: 250000, categoryId: 'cat-1' },
+        { id: 'tx-3', type: 'expense', amount: 50000, categoryId: 'cat-2' },
+      ] as any);
+
+      vi.mocked(db.query.financeBudgets.findFirst).mockResolvedValueOnce({
+        id: 'b-1',
+        userId,
+        familyId: 'fam-1',
+        monthYear: '2026-10',
+        totalIncomeTarget: 1200000,
+        categoryCaps: JSON.stringify({ 'cat-1': 300000, 'cat-2': 100000 }),
+        createdAt: '2026-10-01',
+      } as any);
+
+      vi.mocked(db.query.financeRecurringBills.findMany).mockResolvedValueOnce([
+        { id: 'bill-1', title: 'Internet', expectedAmount: 12000, dueDay: 15, isActive: 1 },
+      ] as any);
+      // second transactions call for bill status check:
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([] as any);
+
+      const summary = await getFinanceSummary(userId, '2026-10');
+
+      expect(summary.totalIncome).toBe(1000000);
+      expect(summary.totalExpenses).toBe(300000);
+      expect(summary.balance).toBe(700000);
+      expect(summary.plannedIncome).toBe(1200000);
+      expect(summary.categoryExpenses).toEqual({
+        'cat-1': 250000,
+        'cat-2': 50000,
+      });
+      expect(summary.pendingBillsCount).toBe(1);
+    });
+  });
+});

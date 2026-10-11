@@ -1,4 +1,4 @@
-import { and, asc, between, desc, eq, gte, isNotNull, or } from 'drizzle-orm';
+import { and, asc, between, desc, eq, gte, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import {
   activities,
@@ -17,39 +17,63 @@ import type {
   DailyTimelineItem,
   PendingMedication,
 } from '@health-tracker/shared';
+import { resolveDayBounds } from '../../lib/date-utils.js';
+import { getFamilyDirectory } from '../family/family.service.js';
 
-function resolveDayBounds(dateStr?: string, tzOffset = 0) {
-  let year: number;
-  let month: number;
-  let day: number;
+export { resolveDayBounds };
 
-  if (dateStr) {
-    const parts = dateStr.split('-').map(Number);
-    year = parts[0];
-    month = parts[1] - 1;
-    day = parts[2];
-  } else {
-    // Current date based on tzOffset
-    const now = new Date();
-    const localNow = new Date(now.getTime() - tzOffset * 60 * 1000);
-    year = localNow.getUTCFullYear();
-    month = localNow.getUTCMonth();
-    day = localNow.getUTCDate();
-  }
-
-  const offsetMs = tzOffset * 60 * 1000;
-  const startISO = new Date(Date.UTC(year, month, day, 0, 0, 0, 0) + offsetMs).toISOString();
-  const endISO = new Date(Date.UTC(year, month, day, 23, 59, 59, 999) + offsetMs).toISOString();
-
-  const formattedDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-
-  return { startISO, endISO, date: formattedDate };
-}
-
-export async function getDailySummary(userId: string, date?: string, tzOffset = 0, subjectId?: string): Promise<DailySummaryResponse> {
+export async function getDailySummary(
+  userId: string,
+  date?: string,
+  tzOffset = 0,
+  subjectId?: string,
+  scope: 'mine' | 'family' = 'mine',
+): Promise<DailySummaryResponse> {
   const { startISO, endISO, date: resolvedDate } = resolveDayBounds(date, tzOffset);
 
   const subCond = (col: any) => (subjectId ? eq(col, subjectId) : undefined);
+
+  const { currentUser, familyUsers, subjectMap } = await getFamilyDirectory(userId);
+  const familyUserIds = familyUsers.map((u) => u.id);
+  const familySubjectIds = Array.from(subjectMap.keys());
+
+  const effectiveTargetSubjectId = subjectId || userId;
+  const isTargetAdmin = effectiveTargetSubjectId === userId;
+
+  const targetSubjectMedicationCond = isTargetAdmin
+    ? or(eq(medications.subjectId, effectiveTargetSubjectId), isNull(medications.subjectId))
+    : eq(medications.subjectId, effectiveTargetSubjectId);
+
+  const targetSubjectMedicationLogCond = isTargetAdmin
+    ? or(eq(medicationLogs.subjectId, effectiveTargetSubjectId), isNull(medicationLogs.subjectId))
+    : eq(medicationLogs.subjectId, effectiveTargetSubjectId);
+
+  const medicationWhere =
+    scope === 'family' && (familyUserIds.length > 0 || familySubjectIds.length > 0)
+      ? and(
+          or(
+            familyUserIds.length > 0 ? inArray(medications.userId, familyUserIds) : undefined,
+            familySubjectIds.length > 0 ? inArray(medications.subjectId, familySubjectIds) : undefined,
+          ),
+          subCond(medications.subjectId),
+        )
+      : and(eq(medications.userId, userId), targetSubjectMedicationCond);
+
+  const medicationLogWhere =
+    scope === 'family' && (familyUserIds.length > 0 || familySubjectIds.length > 0)
+      ? and(
+          or(
+            familyUserIds.length > 0 ? inArray(medicationLogs.userId, familyUserIds) : undefined,
+            familySubjectIds.length > 0 ? inArray(medicationLogs.subjectId, familySubjectIds) : undefined,
+          ),
+          between(medicationLogs.takenAt, startISO, endISO),
+          subCond(medicationLogs.subjectId),
+        )
+      : and(
+          eq(medicationLogs.userId, userId),
+          between(medicationLogs.takenAt, startISO, endISO),
+          targetSubjectMedicationLogCond,
+        );
 
   const [
     userMedications,
@@ -65,7 +89,7 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
     db
       .select()
       .from(medications)
-      .where(and(eq(medications.userId, userId), subCond(medications.subjectId)))
+      .where(medicationWhere)
       .orderBy(asc(medications.scheduledTime)),
 
     db
@@ -80,18 +104,9 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
       .from(medicationLogs)
       .innerJoin(
         medications,
-        and(
-          eq(medicationLogs.medicationId, medications.id),
-          eq(medicationLogs.userId, medications.userId),
-        ),
+        eq(medicationLogs.medicationId, medications.id),
       )
-      .where(
-        and(
-          eq(medicationLogs.userId, userId),
-          between(medicationLogs.takenAt, startISO, endISO),
-          subCond(medicationLogs.subjectId),
-        ),
-      )
+      .where(medicationLogWhere)
       .orderBy(desc(medicationLogs.takenAt)),
 
     db
@@ -211,14 +226,26 @@ export async function getDailySummary(userId: string, date?: string, tzOffset = 
 
   const pendingMedications: PendingMedication[] = userMedications
     .filter((med) => (takenDosesById[med.id] || 0) < med.dosesPerDay)
-    .map((med) => ({
-      id: med.id,
-      name: med.name,
-      dosage: med.dosage,
-      scheduledTime: med.scheduledTime,
-      dosesPerDay: med.dosesPerDay,
-      dosesTaken: takenDosesById[med.id] || 0,
-    }));
+    .map((med) => {
+      const subject =
+        (med.subjectId && subjectMap.get(med.subjectId)) ||
+        subjectMap.get(med.userId) ||
+        (currentUser?.id === med.userId
+          ? { id: currentUser.id, name: currentUser.name || 'Eu', type: 'member' as const }
+          : null);
+
+      return {
+        id: med.id,
+        name: med.name,
+        dosage: med.dosage,
+        scheduledTime: med.scheduledTime,
+        dosesPerDay: med.dosesPerDay,
+        dosesTaken: takenDosesById[med.id] || 0,
+        subjectId: med.subjectId ?? subject?.id ?? null,
+        subjectName: subject?.name ?? null,
+        subjectType: subject?.type ?? null,
+      };
+    });
 
   const timeline: DailyTimelineItem[] = [];
 

@@ -1,6 +1,13 @@
-import { and, desc, eq, isNull, or } from 'drizzle-orm';
+import { and, asc, between, desc, eq, inArray, isNull, or } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { medicationLogs, medications } from '../../db/schema.js';
+import type {
+  FamilyMedicationsOverviewResponse,
+  FamilyMemberMedicationItem,
+  FamilyMemberMedicationStatus,
+} from '@health-tracker/shared';
+import { resolveDayBounds } from '../../lib/date-utils.js';
+import { getFamilyDirectory } from '../family/family.service.js';
 
 export async function listMedications(userId: string, subjectId?: string) {
   const conditions = [eq(medications.userId, userId)];
@@ -46,6 +53,19 @@ export async function updateMedication(userId: string, id: string, data: any) {
       ),
     )
     .returning();
+
+  if (data.subjectId && medication) {
+    await db
+      .update(medicationLogs)
+      .set({ subjectId: data.subjectId })
+      .where(
+        and(
+          eq(medicationLogs.userId, userId),
+          eq(medicationLogs.medicationId, id),
+        ),
+      );
+  }
+
   return medication;
 }
 
@@ -148,4 +168,119 @@ export async function deleteMedicationLog(userId: string, id: string) {
     )
     .returning({ id: medicationLogs.id });
   return deleted;
+}
+
+export async function getFamilyMedicationsOverview(
+  userId: string,
+  dateStr?: string,
+  tzOffset = 0,
+): Promise<FamilyMedicationsOverviewResponse> {
+  const { startISO, endISO, date: resolvedDate } = resolveDayBounds(dateStr, tzOffset);
+  const { currentUser, familyUsers, familyDeps, subjectMap } = await getFamilyDirectory(userId);
+
+  const familyUserIds = familyUsers.map((u) => u.id);
+  const familySubjectIds = Array.from(subjectMap.keys());
+
+  if (familyUserIds.length === 0 && familySubjectIds.length === 0) {
+    return { date: resolvedDate, members: [] };
+  }
+
+  const medCondition = or(
+    familyUserIds.length > 0 ? inArray(medications.userId, familyUserIds) : undefined,
+    familySubjectIds.length > 0 ? inArray(medications.subjectId, familySubjectIds) : undefined,
+  );
+
+  const familyMeds = await db
+    .select()
+    .from(medications)
+    .where(medCondition)
+    .orderBy(asc(medications.scheduledTime));
+
+  const logCondition = and(
+    or(
+      familyUserIds.length > 0 ? inArray(medicationLogs.userId, familyUserIds) : undefined,
+      familySubjectIds.length > 0 ? inArray(medicationLogs.subjectId, familySubjectIds) : undefined,
+    ),
+    between(medicationLogs.takenAt, startISO, endISO),
+  );
+
+  const todayLogs = await db
+    .select({
+      medicationId: medicationLogs.medicationId,
+    })
+    .from(medicationLogs)
+    .where(logCondition);
+
+  const dosesTakenByMedId = todayLogs.reduce((acc, log) => {
+    acc[log.medicationId] = (acc[log.medicationId] || 0) + 1;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const orderedSubjects: Array<{ id: string; name: string; type: 'member' | 'child' | 'pet' }> = [];
+  if (currentUser) {
+    orderedSubjects.push({
+      id: currentUser.id,
+      name: currentUser.name || 'Eu',
+      type: 'member',
+    });
+  }
+  for (const u of familyUsers) {
+    if (!currentUser || u.id !== currentUser.id) {
+      orderedSubjects.push({
+        id: u.id,
+        name: u.name || 'Membro',
+        type: 'member',
+      });
+    }
+  }
+  for (const d of familyDeps) {
+    orderedSubjects.push({
+      id: d.id,
+      name: d.name,
+      type: d.type as 'child' | 'pet',
+    });
+  }
+
+  const members: FamilyMemberMedicationStatus[] = orderedSubjects.map((subject) => {
+    const subjectMeds = familyMeds.filter((med) => {
+      const sId =
+        (med.subjectId && subjectMap.has(med.subjectId) && med.subjectId) ||
+        (med.userId && subjectMap.has(med.userId) && med.userId) ||
+        med.subjectId ||
+        med.userId;
+      return sId === subject.id;
+    });
+
+    const medicationItems: FamilyMemberMedicationItem[] = subjectMeds.map((med) => {
+      const dosesTaken = dosesTakenByMedId[med.id] || 0;
+      return {
+        id: med.id,
+        name: med.name,
+        dosage: med.dosage,
+        scheduledTime: med.scheduledTime,
+        dosesPerDay: med.dosesPerDay,
+        dosesTaken,
+        isCompleted: dosesTaken >= med.dosesPerDay,
+      };
+    });
+
+    const totalDosesExpected = medicationItems.reduce((acc, m) => acc + m.dosesPerDay, 0);
+    const totalDosesTaken = medicationItems.reduce((acc, m) => acc + m.dosesTaken, 0);
+    const allCompleted = medicationItems.length === 0 ? true : medicationItems.every((m) => m.isCompleted);
+
+    return {
+      subjectId: subject.id,
+      subjectName: subject.name,
+      subjectType: subject.type,
+      totalDosesExpected,
+      totalDosesTaken,
+      allCompleted,
+      medications: medicationItems,
+    };
+  });
+
+  return {
+    date: resolvedDate,
+    members,
+  };
 }

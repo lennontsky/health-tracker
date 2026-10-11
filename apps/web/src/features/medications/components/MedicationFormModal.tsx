@@ -1,27 +1,64 @@
-import { useState } from 'react';
-import { useCreateMedication } from '../hooks/useMedications';
+import { useState, useEffect } from 'react';
+import {
+  DEFAULT_USER_ID,
+  type Medication,
+} from '@health-tracker/shared';
+import { useCreateMedication, useUpdateMedication } from '../hooks/useMedications';
+import { useFamily } from '../../family/hooks/useFamily';
+import { useSubject } from '../../../contexts/SubjectContext';
 import { Modal } from '../../../components/ui/Modal';
 import { Field } from '../../../components/ui/Field';
+import { Select } from '../../../components/ui/Select';
 import { Button } from '../../../components/ui/Button';
 
 type MedicationFormModalProps = {
   open: boolean;
   onClose: () => void;
+  medication?: Medication | null;
 };
 
-export function MedicationFormModal({ open, onClose }: MedicationFormModalProps) {
+export function MedicationFormModal({
+  open,
+  onClose,
+  medication,
+}: MedicationFormModalProps) {
+  const isEditing = Boolean(medication);
+  const { activeSubjectId } = useSubject();
+  const { data: familyData } = useFamily();
+
+  const createMedication = useCreateMedication();
+  const updateMedication = useUpdateMedication();
+
   const [name, setName] = useState('');
   const [dosage, setDosage] = useState('');
   const [scheduledTime, setScheduledTime] = useState('08:00');
   const [dosesPerDay, setDosesPerDay] = useState(1);
+  const [subjectId, setSubjectId] = useState('');
 
-  const createMedication = useCreateMedication();
+  useEffect(() => {
+    if (open) {
+      if (medication) {
+        setName(medication.name);
+        setDosage(medication.dosage);
+        setScheduledTime(medication.scheduledTime);
+        setDosesPerDay(medication.dosesPerDay);
+        setSubjectId(medication.subjectId || DEFAULT_USER_ID);
+      } else {
+        setName('');
+        setDosage('');
+        setScheduledTime('08:00');
+        setDosesPerDay(1);
+        setSubjectId(activeSubjectId || DEFAULT_USER_ID);
+      }
+    }
+  }, [open, medication, activeSubjectId]);
 
   function resetAndClose() {
     setName('');
     setDosage('');
     setScheduledTime('08:00');
     setDosesPerDay(1);
+    setSubjectId('');
     onClose();
   }
 
@@ -29,15 +66,57 @@ export function MedicationFormModal({ open, onClose }: MedicationFormModalProps)
     event.preventDefault();
     if (!name.trim() || !dosage.trim()) return;
 
-    createMedication.mutate(
-      { name: name.trim(), dosage: dosage.trim(), scheduledTime, dosesPerDay },
-      { onSuccess: resetAndClose },
-    );
+    const payload = {
+      name: name.trim(),
+      dosage: dosage.trim(),
+      scheduledTime,
+      dosesPerDay,
+      subjectId: subjectId || activeSubjectId || DEFAULT_USER_ID,
+    };
+
+    if (isEditing && medication) {
+      updateMedication.mutate(
+        { id: medication.id, input: payload },
+        { onSuccess: resetAndClose },
+      );
+    } else {
+      createMedication.mutate(payload, { onSuccess: resetAndClose });
+    }
   }
 
+  const isPending = createMedication.isPending || updateMedication.isPending;
+  const isError = createMedication.isError || updateMedication.isError;
+  const errorMessage =
+    createMedication.error?.message || updateMedication.error?.message;
+
   return (
-    <Modal open={open} onClose={resetAndClose} title="Novo medicamento">
+    <Modal
+      open={open}
+      onClose={resetAndClose}
+      title={isEditing ? 'Editar medicamento' : 'Novo medicamento'}
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {familyData && (familyData.members.length > 0 || familyData.dependents.length > 0) && (
+          <Select
+            id="medication-subject"
+            label="Paciente / Quem toma"
+            value={subjectId}
+            onChange={(event) => setSubjectId(event.target.value)}
+            required
+          >
+            {familyData.members.map((member) => (
+              <option key={member.id} value={member.id}>
+                👤 {member.name} {member.id === DEFAULT_USER_ID ? '(Padrão)' : ''}
+              </option>
+            ))}
+            {familyData.dependents.map((dep) => (
+              <option key={dep.id} value={dep.id}>
+                {dep.type === 'pet' ? '🐾' : '👶'} {dep.name} ({dep.type === 'pet' ? 'Pet' : 'Criança'})
+              </option>
+            ))}
+          </Select>
+        )}
+
         <Field
           id="medication-name"
           label="Nome"
@@ -72,9 +151,9 @@ export function MedicationFormModal({ open, onClose }: MedicationFormModalProps)
           required
         />
 
-        {createMedication.isError && (
+        {isError && (
           <p className="text-sm text-red-600">
-            Erro ao salvar: {createMedication.error.message}
+            Erro ao salvar: {errorMessage}
           </p>
         )}
 
@@ -82,8 +161,8 @@ export function MedicationFormModal({ open, onClose }: MedicationFormModalProps)
           <Button type="button" variant="secondary" onClick={resetAndClose}>
             Cancelar
           </Button>
-          <Button type="submit" disabled={createMedication.isPending}>
-            {createMedication.isPending ? 'Salvando...' : 'Salvar'}
+          <Button type="submit" disabled={isPending}>
+            {isPending ? 'Salvando...' : 'Salvar'}
           </Button>
         </div>
       </form>

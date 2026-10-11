@@ -1,0 +1,493 @@
+import {
+  createFinanceCategorySchema,
+  createFinanceRecurringBillSchema,
+  createFinanceTransactionSchema,
+  payFinanceRecurringBillSchema,
+  updateFinanceBudgetSchema,
+  updateFinanceCategorySchema,
+  updateFinanceRecurringBillSchema,
+  updateFinanceTransactionSchema,
+} from '@health-tracker/shared';
+import type { FastifyPluginAsync } from 'fastify';
+import { z } from 'zod';
+import { toJsonSchema } from '../../lib/swagger-schema.js';
+import {
+  createFinanceCategory,
+  createFinanceRecurringBill,
+  createFinanceTransaction,
+  deleteFinanceCategory,
+  deleteFinanceRecurringBill,
+  deleteFinanceTransaction,
+  getFinanceBudget,
+  getFinanceSummary,
+  listFinanceCategories,
+  listFinanceRecurringBills,
+  listFinanceTransactions,
+  payFinanceRecurringBill,
+  saveFinanceBudget,
+  updateFinanceCategory,
+  updateFinanceRecurringBill,
+  updateFinanceTransaction,
+} from './finance.service.js';
+
+const idParamsSchema = z.object({
+  id: z.string().uuid(),
+});
+
+const monthYearParamsSchema = z.object({
+  monthYear: z.string().regex(/^\d{4}-\d{2}$/, 'Formato deve ser YYYY-MM'),
+});
+
+const transactionQuerySchema = z.object({
+  monthYear: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+  type: z.enum(['expense', 'income']).optional(),
+  authorName: z.string().optional(),
+  categoryId: z.string().uuid().optional(),
+  subjectId: z.string().uuid().optional(),
+});
+
+const recurringBillsQuerySchema = z.object({
+  monthYear: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+});
+
+export const financeRoutes: FastifyPluginAsync = async (app) => {
+  // ==========================================
+  // CATEGORIAS
+  // ==========================================
+
+  const categoryQuerySchema = z.object({
+    type: z.enum(['expense', 'income']).optional(),
+  });
+
+  app.get<{ Querystring: z.infer<typeof categoryQuerySchema> }>(
+    '/api/finance/categories',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Listar categorias financeiras',
+      },
+    },
+    async (request) => {
+      const queryParsed = categoryQuerySchema.safeParse(request.query);
+      return listFinanceCategories(
+        request.userId,
+        queryParsed.success ? queryParsed.data.type : undefined,
+      );
+    },
+  );
+
+  app.post(
+    '/api/finance/categories',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Criar uma nova categoria financeira',
+        body: toJsonSchema(createFinanceCategorySchema),
+      },
+    },
+    async (request, reply) => {
+      const parsed = createFinanceCategorySchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid category data',
+          details: parsed.error.flatten(),
+        });
+      }
+
+      const created = await createFinanceCategory(request.userId, parsed.data);
+      return reply.code(201).send(created);
+    },
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    '/api/finance/categories/:id',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Atualizar categoria financeira',
+        params: toJsonSchema(idParamsSchema),
+        body: toJsonSchema(updateFinanceCategorySchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = idParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid id parameter' });
+      }
+
+      const bodyParsed = updateFinanceCategorySchema.safeParse(request.body);
+      if (!bodyParsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid category data',
+          details: bodyParsed.error.flatten(),
+        });
+      }
+
+      const updated = await updateFinanceCategory(
+        request.userId,
+        paramParsed.data.id,
+        bodyParsed.data,
+      );
+
+      if (!updated) {
+        return reply.code(404).send({ error: 'Category not found' });
+      }
+
+      return updated;
+    },
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    '/api/finance/categories/:id',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Excluir categoria financeira',
+        params: toJsonSchema(idParamsSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = idParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid id parameter' });
+      }
+
+      const deleted = await deleteFinanceCategory(request.userId, paramParsed.data.id);
+      if (!deleted) {
+        return reply.code(404).send({ error: 'Category not found' });
+      }
+
+      return reply.code(204).send();
+    },
+  );
+
+  // ==========================================
+  // TRANSAÇÕES
+  // ==========================================
+
+  app.get<{ Querystring: z.infer<typeof transactionQuerySchema> }>(
+    '/api/finance/transactions',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Listar transações financeiras com filtros',
+      },
+    },
+    async (request) => {
+      const queryParsed = transactionQuerySchema.safeParse(request.query);
+      return listFinanceTransactions(
+        request.userId,
+        queryParsed.success ? queryParsed.data : undefined,
+      );
+    },
+  );
+
+  app.post(
+    '/api/finance/transactions',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Criar nova transação financeira (despesa ou receita)',
+        body: toJsonSchema(createFinanceTransactionSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsed = createFinanceTransactionSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid transaction data',
+          details: parsed.error.flatten(),
+        });
+      }
+
+      const created = await createFinanceTransaction(request.userId, parsed.data);
+      return reply.code(201).send(created);
+    },
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    '/api/finance/transactions/:id',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Atualizar transação financeira',
+        params: toJsonSchema(idParamsSchema),
+        body: toJsonSchema(updateFinanceTransactionSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = idParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid id parameter' });
+      }
+
+      const bodyParsed = updateFinanceTransactionSchema.safeParse(request.body);
+      if (!bodyParsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid transaction data',
+          details: bodyParsed.error.flatten(),
+        });
+      }
+
+      const updated = await updateFinanceTransaction(
+        request.userId,
+        paramParsed.data.id,
+        bodyParsed.data,
+      );
+
+      if (!updated) {
+        return reply.code(404).send({ error: 'Transaction not found' });
+      }
+
+      return updated;
+    },
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    '/api/finance/transactions/:id',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Excluir transação financeira',
+        params: toJsonSchema(idParamsSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = idParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid id parameter' });
+      }
+
+      const deleted = await deleteFinanceTransaction(request.userId, paramParsed.data.id);
+      if (!deleted) {
+        return reply.code(404).send({ error: 'Transaction not found' });
+      }
+
+      return reply.code(204).send();
+    },
+  );
+
+  // ==========================================
+  // CONTAS FIXAS
+  // ==========================================
+
+  app.get<{ Querystring: z.infer<typeof recurringBillsQuerySchema> }>(
+    '/api/finance/recurring-bills',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Listar contas fixas recorrentes do mês',
+      },
+    },
+    async (request) => {
+      const queryParsed = recurringBillsQuerySchema.safeParse(request.query);
+      return listFinanceRecurringBills(
+        request.userId,
+        queryParsed.success ? queryParsed.data?.monthYear : undefined,
+      );
+    },
+  );
+
+  app.post(
+    '/api/finance/recurring-bills',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Criar conta fixa recorrente',
+        body: toJsonSchema(createFinanceRecurringBillSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsed = createFinanceRecurringBillSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid recurring bill data',
+          details: parsed.error.flatten(),
+        });
+      }
+
+      const created = await createFinanceRecurringBill(request.userId, parsed.data);
+      return reply.code(201).send(created);
+    },
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    '/api/finance/recurring-bills/:id',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Atualizar conta fixa recorrente',
+        params: toJsonSchema(idParamsSchema),
+        body: toJsonSchema(updateFinanceRecurringBillSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = idParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid id parameter' });
+      }
+
+      const bodyParsed = updateFinanceRecurringBillSchema.safeParse(request.body);
+      if (!bodyParsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid bill data',
+          details: bodyParsed.error.flatten(),
+        });
+      }
+
+      const updated = await updateFinanceRecurringBill(
+        request.userId,
+        paramParsed.data.id,
+        bodyParsed.data,
+      );
+
+      if (!updated) {
+        return reply.code(404).send({ error: 'Recurring bill not found' });
+      }
+
+      return updated;
+    },
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    '/api/finance/recurring-bills/:id',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Excluir conta fixa recorrente',
+        params: toJsonSchema(idParamsSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = idParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid id parameter' });
+      }
+
+      const deleted = await deleteFinanceRecurringBill(request.userId, paramParsed.data.id);
+      if (!deleted) {
+        return reply.code(404).send({ error: 'Recurring bill not found' });
+      }
+
+      return reply.code(204).send();
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/finance/recurring-bills/:id/pay',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Marcar conta fixa como paga e gerar despesa correspondente',
+        params: toJsonSchema(idParamsSchema),
+        body: toJsonSchema(payFinanceRecurringBillSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = idParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid id parameter' });
+      }
+
+      const bodyParsed = payFinanceRecurringBillSchema.safeParse(request.body);
+      if (!bodyParsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid payment data',
+          details: bodyParsed.error.flatten(),
+        });
+      }
+
+      const result = await payFinanceRecurringBill(
+        request.userId,
+        paramParsed.data.id,
+        bodyParsed.data,
+      );
+
+      if (!result) {
+        return reply.code(404).send({ error: 'Recurring bill not found' });
+      }
+
+      return reply.code(200).send(result);
+    },
+  );
+
+  // ==========================================
+  // PLANEJAMENTO ORÇAMENTÁRIO (BUDGET)
+  // ==========================================
+
+  app.get<{ Params: { monthYear: string } }>(
+    '/api/finance/budgets/:monthYear',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Obter orçamento do mês',
+        params: toJsonSchema(monthYearParamsSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = monthYearParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid monthYear parameter (expected YYYY-MM)' });
+      }
+
+      return getFinanceBudget(request.userId, paramParsed.data.monthYear);
+    },
+  );
+
+  app.put<{ Params: { monthYear: string } }>(
+    '/api/finance/budgets/:monthYear',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Salvar ou atualizar planejamento orçamentário do mês',
+        params: toJsonSchema(monthYearParamsSchema),
+        body: toJsonSchema(updateFinanceBudgetSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = monthYearParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid monthYear parameter (expected YYYY-MM)' });
+      }
+
+      const bodyParsed = updateFinanceBudgetSchema.safeParse(request.body);
+      if (!bodyParsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid budget data',
+          details: bodyParsed.error.flatten(),
+        });
+      }
+
+      const saved = await saveFinanceBudget(
+        request.userId,
+        paramParsed.data.monthYear,
+        bodyParsed.data,
+      );
+
+      return reply.code(200).send(saved);
+    },
+  );
+
+  // ==========================================
+  // RESUMO CONSOLIDADO
+  // ==========================================
+
+  app.get<{ Params: { monthYear: string } }>(
+    '/api/finance/summary/:monthYear',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Obter resumo consolidado financeiro do mês',
+        params: toJsonSchema(monthYearParamsSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = monthYearParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid monthYear parameter (expected YYYY-MM)' });
+      }
+
+      return getFinanceSummary(request.userId, paramParsed.data.monthYear);
+    },
+  );
+};

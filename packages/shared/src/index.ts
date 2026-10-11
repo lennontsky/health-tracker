@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export * from './schemas/family.schema.js';
 export * from './schemas/integration.schema.js';
+export * from './schemas/finance.schema.js';
 
 export const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -357,6 +358,8 @@ export type DashboardResponse = {
   upcomingAppointments: Appointment[];
 };
 
+export type SubjectType = 'member' | 'child' | 'pet';
+
 export type PendingMedication = {
   id: string;
   name: string;
@@ -364,6 +367,34 @@ export type PendingMedication = {
   scheduledTime: string;
   dosesPerDay: number;
   dosesTaken: number;
+  subjectId?: string | null;
+  subjectName?: string | null;
+  subjectType?: SubjectType | null;
+};
+
+export type FamilyMemberMedicationItem = {
+  id: string;
+  name: string;
+  dosage: string;
+  scheduledTime: string;
+  dosesPerDay: number;
+  dosesTaken: number;
+  isCompleted: boolean;
+};
+
+export type FamilyMemberMedicationStatus = {
+  subjectId: string;
+  subjectName: string;
+  subjectType: SubjectType;
+  totalDosesExpected: number;
+  totalDosesTaken: number;
+  allCompleted: boolean;
+  medications: FamilyMemberMedicationItem[];
+};
+
+export type FamilyMedicationsOverviewResponse = {
+  date: string;
+  members: FamilyMemberMedicationStatus[];
 };
 
 export type DailyTimelineItem = {
@@ -465,6 +496,25 @@ export type Tag = {
   createdAt: string;
 };
 
+export const recurrenceFrequencySchema = z.enum(['daily', 'weekly', 'monthly', 'yearly']);
+export const recurrenceScopeSchema = z.enum(['this', 'future', 'all']);
+export const recurrenceEndTypeSchema = z.enum(['never', 'after', 'until']);
+
+export const recurrenceRuleSchema = z.object({
+  frequency: recurrenceFrequencySchema,
+  interval: z.number().int().min(1).default(1),
+  daysOfWeek: z.array(z.number().int().min(0).max(6)).optional().default([]),
+  endType: recurrenceEndTypeSchema.default('never'),
+  count: z.number().int().min(1).optional().nullable(),
+  until: z.string().optional().nullable(),
+  exceptions: z.array(z.string()).optional(),
+});
+
+export type RecurrenceFrequency = z.infer<typeof recurrenceFrequencySchema>;
+export type RecurrenceScope = z.infer<typeof recurrenceScopeSchema>;
+export type RecurrenceEndType = z.infer<typeof recurrenceEndTypeSchema>;
+export type RecurrenceRule = z.infer<typeof recurrenceRuleSchema>;
+
 export const eventSchema = z.object({
   id: z.string().uuid().optional(),
   title: z.string().min(1, 'Título é obrigatório'),
@@ -475,6 +525,10 @@ export const eventSchema = z.object({
   isAllDay: z.boolean().default(false),
   tagId: z.string().uuid().optional().nullable(),
   subjectId: z.string().uuid().optional().nullable(),
+  recurrence: recurrenceRuleSchema.optional().nullable(),
+  recurringEventId: z.string().uuid().optional().nullable(),
+  isRecurring: z.boolean().optional(),
+  scope: recurrenceScopeSchema.optional(),
 });
 
 export const createEventSchema = eventSchema.omit({ id: true }).refine(
@@ -505,6 +559,10 @@ export type CalendarEvent = {
   tagId: string | null;
   tag?: Tag | null;
   createdAt: string;
+  isRecurring?: boolean;
+  recurringEventId?: string | null;
+  recurrence?: RecurrenceRule | null;
+  scope?: RecurrenceScope;
 };
 
 export type CalendarEntryType = 'event' | 'appointment';
@@ -523,6 +581,9 @@ export type CalendarFeedItem = {
   subjectId?: string | null;
   status?: AppointmentStatus;
   originalItem?: CalendarEvent | Appointment;
+  isRecurring?: boolean;
+  recurringEventId?: string | null;
+  recurrence?: RecurrenceRule | null;
 };
 
 // ---------------------------------------------------------------------------

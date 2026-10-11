@@ -1,7 +1,8 @@
 import { Modal } from '../ui/Modal';
+import { RecurrenceActionDialog } from './RecurrenceActionDialog';
 import { useDeleteEvent, useUpdateEvent } from '../../hooks/use-calendar';
 import { useDeleteAppointment, useUpdateAppointment } from '../../features/appointments/hooks/useAppointments';
-import type { CalendarFeedItem } from '@health-tracker/shared';
+import type { CalendarFeedItem, CalendarEvent, RecurrenceScope } from '@health-tracker/shared';
 import {
   formatDate,
   formatDurationBetween,
@@ -9,6 +10,7 @@ import {
   localInputToISO,
 } from '../../lib/date';
 import { formatAppointmentInterval } from '../../features/appointments/utils/duration';
+import { formatSentenceCase } from '../../lib/string';
 import {
   Clock,
   MapPin,
@@ -16,6 +18,8 @@ import {
   Trash2,
   Edit2,
   ExternalLink,
+  RotateCw,
+  Copy,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -25,6 +29,7 @@ type EventDetailPopoverProps = {
   open: boolean;
   onClose: () => void;
   onEditEvent: (item: CalendarFeedItem) => void;
+  onDuplicate?: (item: CalendarFeedItem) => void;
 };
 
 export function EventDetailPopover({
@@ -32,6 +37,7 @@ export function EventDetailPopover({
   open,
   onClose,
   onEditEvent,
+  onDuplicate,
 }: EventDetailPopoverProps) {
   const navigate = useNavigate();
   const deleteEventMutation = useDeleteEvent();
@@ -44,28 +50,66 @@ export function EventDetailPopover({
   const [quickEndLocal, setQuickEndLocal] = useState('');
   const [quickTimeError, setQuickTimeError] = useState<string | null>(null);
 
+  const [isDeleteScopeOpen, setIsDeleteScopeOpen] = useState(false);
+  const [isEditTimeScopeOpen, setIsEditTimeScopeOpen] = useState(false);
+  const [pendingQuickTimes, setPendingQuickTimes] = useState<{ start: string; end: string } | null>(null);
+
   if (!item || !open) return null;
 
   const isAppointment = item.type === 'appointment';
   const tagColor = item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
+
+  const isRecurring = Boolean(
+    !isAppointment &&
+      (item.isRecurring ||
+        item.recurringEventId ||
+        (item.originalItem as CalendarEvent)?.isRecurring ||
+        (item.originalItem as CalendarEvent)?.recurringEventId ||
+        (item.originalItem as CalendarEvent)?.recurrence)
+  );
 
   const durationStr =
     !item.isAllDay && item.endTime
       ? formatDurationBetween(item.startTime, item.endTime)
       : '';
 
+  const targetEventId = (
+    item.recurringEventId ||
+    (item.originalItem as any)?.recurringEventId ||
+    item.id
+  ).replace(/_occ_\d+$/, '');
+
   const handleDelete = async () => {
+    if (isRecurring) {
+      setIsDeleteScopeOpen(true);
+      return;
+    }
+
     if (!confirm('Deseja realmente excluir este item?')) return;
 
     try {
       if (isAppointment) {
         await deleteAppointmentMutation.mutateAsync(item.id);
       } else {
-        await deleteEventMutation.mutateAsync(item.id);
+        await deleteEventMutation.mutateAsync(targetEventId);
       }
       onClose();
     } catch (err) {
       console.error('Falha ao excluir item', err);
+    }
+  };
+
+  const handleConfirmDeleteScope = async (scope: RecurrenceScope) => {
+    try {
+      await deleteEventMutation.mutateAsync({
+        id: targetEventId,
+        scope,
+        from: item.startTime,
+      });
+      setIsDeleteScopeOpen(false);
+      onClose();
+    } catch (err) {
+      console.error('Falha ao excluir evento com escopo:', err);
     }
   };
 
@@ -89,6 +133,12 @@ export function EventDetailPopover({
       return;
     }
 
+    if (isRecurring) {
+      setPendingQuickTimes({ start: newStartISO, end: newEndISO });
+      setIsEditTimeScopeOpen(true);
+      return;
+    }
+
     try {
       if (isAppointment) {
         await updateAppointmentMutation.mutateAsync({
@@ -100,7 +150,7 @@ export function EventDetailPopover({
         });
       } else {
         await updateEventMutation.mutateAsync({
-          id: item.id,
+          id: targetEventId,
           input: {
             startTime: newStartISO,
             endTime: newEndISO,
@@ -111,6 +161,27 @@ export function EventDetailPopover({
       onClose();
     } catch (err) {
       console.error('Erro ao atualizar horário', err);
+      setQuickTimeError('Falha ao atualizar horário.');
+    }
+  };
+
+  const handleConfirmEditTimeScope = async (scope: RecurrenceScope) => {
+    if (!pendingQuickTimes) return;
+    try {
+      await updateEventMutation.mutateAsync({
+        id: targetEventId,
+        input: {
+          startTime: pendingQuickTimes.start,
+          endTime: pendingQuickTimes.end,
+        },
+        scope,
+      });
+      setIsEditTimeScopeOpen(false);
+      setIsEditingTime(false);
+      setPendingQuickTimes(null);
+      onClose();
+    } catch (err) {
+      console.error('Erro ao atualizar horário com escopo:', err);
       setQuickTimeError('Falha ao atualizar horário.');
     }
   };
@@ -130,19 +201,28 @@ export function EventDetailPopover({
         {/* Cabeçalho do item com tag */}
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-              style={{
-                backgroundColor: `${tagColor}20`,
-                color: tagColor,
-              }}
-            >
+            <div className="flex items-center gap-2 flex-wrap">
               <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: tagColor }}
-              />
-              {item.tag?.name || (isAppointment ? 'Saúde' : 'Geral')}
-            </span>
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                style={{
+                  backgroundColor: `${tagColor}20`,
+                  color: tagColor,
+                }}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: tagColor }}
+                />
+                {formatSentenceCase(item.tag?.name || (isAppointment ? 'Saúde' : 'Geral'))}
+              </span>
+
+              {isRecurring && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
+                  <RotateCw className="h-3 w-3" />
+                  Recorrente
+                </span>
+              )}
+            </div>
 
             <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-slate-100">
               {item.title} {durationStr ? `(${durationStr})` : ''}
@@ -264,6 +344,18 @@ export function EventDetailPopover({
           </button>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onDuplicate?.(item);
+              }}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              <span>Duplicar</span>
+            </button>
+
             {isAppointment ? (
               <button
                 type="button"
@@ -289,6 +381,27 @@ export function EventDetailPopover({
           </div>
         </div>
       </div>
+
+      {isDeleteScopeOpen && (
+        <RecurrenceActionDialog
+          open={isDeleteScopeOpen}
+          action="delete"
+          isLoading={deleteEventMutation.isPending}
+          onClose={() => setIsDeleteScopeOpen(false)}
+          onConfirm={handleConfirmDeleteScope}
+        />
+      )}
+
+      {isEditTimeScopeOpen && (
+        <RecurrenceActionDialog
+          open={isEditTimeScopeOpen}
+          action="edit"
+          title="Ajustar horário do evento recorrente"
+          isLoading={updateEventMutation.isPending}
+          onClose={() => setIsEditTimeScopeOpen(false)}
+          onConfirm={handleConfirmEditTimeScope}
+        />
+      )}
     </Modal>
   );
 }
