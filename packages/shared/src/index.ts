@@ -517,6 +517,24 @@ export type RecurrenceScope = z.infer<typeof recurrenceScopeSchema>;
 export type RecurrenceEndType = z.infer<typeof recurrenceEndTypeSchema>;
 export type RecurrenceRule = z.infer<typeof recurrenceRuleSchema>;
 
+export const EXERCISE_CATEGORIES = [
+  { id: 'pilates', label: 'Pilates' },
+  { id: 'musculacao', label: 'Musculação' },
+  { id: 'corrida', label: 'Corrida' },
+  { id: 'caminhada', label: 'Caminhada' },
+  { id: 'ciclismo', label: 'Ciclismo' },
+  { id: 'natacao', label: 'Natação' },
+  { id: 'funcional', label: 'Treino Funcional / Cross' },
+  { id: 'yoga', label: 'Yoga' },
+  { id: 'luta', label: 'Luta / Artes Marciais' },
+  { id: 'danca', label: 'Dança' },
+  { id: 'esportes', label: 'Esportes Coletivos' },
+  { id: 'outro', label: 'Outro' },
+] as const;
+
+export type ExerciseCategoryId = typeof EXERCISE_CATEGORIES[number]['id'];
+export const DEFAULT_EXERCISE_CATEGORY_ID = 'pilates';
+
 export const eventSchema = z.object({
   id: z.string().uuid().optional(),
   title: z.string().min(1, 'Título é obrigatório'),
@@ -531,6 +549,9 @@ export const eventSchema = z.object({
   recurringEventId: z.string().uuid().optional().nullable(),
   isRecurring: z.boolean().optional(),
   scope: recurrenceScopeSchema.optional(),
+  activityCategoryId: z.string().optional().nullable(),
+  durationMinutes: z.number().int().min(1).optional().nullable(),
+  photoUrl: z.string().optional().nullable(),
 });
 
 export const createEventSchema = eventSchema.omit({ id: true }).refine(
@@ -560,6 +581,9 @@ export type CalendarEvent = {
   isAllDay: boolean;
   tagId: string | null;
   tag?: Tag | null;
+  activityCategoryId?: string | null;
+  durationMinutes?: number | null;
+  photoUrl?: string | null;
   createdAt: string;
   isRecurring?: boolean;
   recurringEventId?: string | null;
@@ -581,6 +605,9 @@ export type CalendarFeedItem = {
   tagId?: string | null;
   tag?: Tag | null;
   subjectId?: string | null;
+  activityCategoryId?: string | null;
+  durationMinutes?: number | null;
+  photoUrl?: string | null;
   status?: AppointmentStatus;
   originalItem?: CalendarEvent | Appointment;
   isRecurring?: boolean;

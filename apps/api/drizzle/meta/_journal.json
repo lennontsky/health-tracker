@@ -64,6 +64,13 @@
       "when": 1791693265778,
       "tag": "0008_add_avatar_url_to_users_and_dependents",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1791694200000,
+      "tag": "0009_add_exercise_fields_to_events",
+      "breakpoints": true
     }
   ]
 }

@@ -114,3 +114,9 @@ export function useDeleteEvent() {
     },
   });
 }
+
+export function useUploadEventPhoto() {
+  return useMutation({
+    mutationFn: (file: File) => eventsApi.uploadPhoto(file),
+  });
+}

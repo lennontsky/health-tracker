@@ -42,6 +42,11 @@ export const eventsApi = {
     const qs = params.toString();
     return api.delete<void>(qs ? `/api/events/${id}?${qs}` : `/api/events/${id}`);
   },
+  uploadPhoto: (file: File) => {
+    const formData = new FormData();
+    formData.append('photo', file);
+    return api.post<{ photoUrl: string }>('/api/events/upload', formData);
+  },
 };
 
 export const calendarApi = {
