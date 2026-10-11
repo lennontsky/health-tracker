@@ -43,19 +43,21 @@ export function calculateLocalEndTime(startLocalInput: string, minutes: number):
 }
 
 /**
- * Formata os minutos de duração em uma string amigável (ex: "15min", "30min", "1h", "1h 30min", "1 dia").
+ * Formata os minutos de duração em uma string amigável compacta (ex: "15min", "30min", "1h", "1h 30min", "1d", "1d 1h").
  */
 export function formatDurationLabel(minutes: number): string {
   if (minutes <= 0) return '';
-  if (minutes === 1440) return '1 dia';
-  if (minutes % 1440 === 0) return `${minutes / 1440} dias`;
-  if (minutes % 60 === 0) return `${minutes / 60}h`;
-  if (minutes > 60) {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return `${hours}h ${mins}min`;
-  }
-  return `${minutes}min`;
+
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const mins = minutes % 60;
+
+  const parts: string[] = [];
+  if (days > 0) parts.push(`${days}d`);
+  if (hours > 0) parts.push(`${hours}h`);
+  if (mins > 0) parts.push(`${mins}min`);
+
+  return parts.length > 0 ? parts.join(' ') : '0min';
 }
 
 /**
