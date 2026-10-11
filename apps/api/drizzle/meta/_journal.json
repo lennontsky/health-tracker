@@ -57,6 +57,13 @@
       "when": 1791687715867,
       "tag": "0007_add_integrations_and_humantrack_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1791692931058,
+      "tag": "0008_add_subject_id_to_lists",
+      "breakpoints": true
     }
   ]
 }
