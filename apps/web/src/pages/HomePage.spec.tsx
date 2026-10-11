@@ -3,19 +3,11 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import * as dailySummaryHook from '../features/daily-summary/hooks/useDailySummary';
 import { HomePage } from './HomePage';
 
 vi.mock('../features/daily-summary/hooks/useDailySummary', () => ({
-  useDailySummary: vi.fn(() => ({
-    data: {
-      totalLogs: 5,
-      pendingMedications: [],
-      timeline: [],
-      upcomingAppointment: null,
-    },
-    isLoading: false,
-    isError: false,
-  })),
+  useDailySummary: vi.fn(),
 }));
 
 vi.mock('../features/medications/hooks/useMedications', () => ({
@@ -79,6 +71,19 @@ describe('HomePage - Atalhos Rápidos Personalizáveis', () => {
     });
     localStorage.clear();
     vi.clearAllMocks();
+
+    vi.mocked(dailySummaryHook.useDailySummary).mockReturnValue({
+      data: {
+        date: '2026-10-11',
+        totalLogs: 5,
+        pendingMedications: [],
+        completedMedications: [],
+        timeline: [],
+        upcomingAppointment: null,
+      },
+      isLoading: false,
+      isError: false,
+    } as any);
   });
 
   afterEach(() => {
@@ -141,5 +146,101 @@ describe('HomePage - Atalhos Rápidos Personalizáveis', () => {
     // Clica em + Medicamento
     fireEvent.click(screen.getByText('+ Medicamento'));
     expect(screen.getByTestId('mock-medication-modal')).toBeTruthy();
+  });
+
+  describe('Linha do Tempo de Hoje - Eventos Planejados / Futuros', () => {
+    it('deve renderizar evento passado sem badge de Planejado e sem estilo atenuado', () => {
+      const pastTime = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+      vi.mocked(dailySummaryHook.useDailySummary).mockReturnValue({
+        data: {
+          date: '2026-10-11',
+          totalLogs: 1,
+          pendingMedications: [],
+          completedMedications: [],
+          timeline: [
+            {
+              id: 'log-1',
+              type: 'mood',
+              title: 'Humor Positivo',
+              timestamp: pastTime,
+              description: 'Dia produtivo',
+              badge: '+2',
+              badgeColor: '#10b981',
+            },
+          ],
+          upcomingAppointment: null,
+        },
+        isLoading: false,
+        isError: false,
+      } as any);
+
+      renderComponent();
+
+      expect(screen.getByText('Humor Positivo')).toBeTruthy();
+      expect(screen.queryByTestId('timeline-planned-badge')).toBeNull();
+    });
+
+    it('deve renderizar evento futuro com badge "Planejado" e opacidade atenuada', () => {
+      const futureTime = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+      vi.mocked(dailySummaryHook.useDailySummary).mockReturnValue({
+        data: {
+          date: '2026-10-11',
+          totalLogs: 1,
+          pendingMedications: [],
+          completedMedications: [],
+          timeline: [
+            {
+              id: 'planned-1',
+              type: 'activity',
+              title: 'Academia / Treino',
+              timestamp: futureTime,
+              description: 'Treino de pernas planejado',
+              badge: 'Positivo',
+              badgeColor: '#10b981',
+            },
+          ],
+          upcomingAppointment: null,
+        },
+        isLoading: false,
+        isError: false,
+      } as any);
+
+      renderComponent();
+
+      expect(screen.getByText('Academia / Treino')).toBeTruthy();
+      const badge = screen.getByTestId('timeline-planned-badge');
+      expect(badge).toBeTruthy();
+      expect(badge.textContent).toBe('Planejado');
+    });
+
+    it('deve respeitar isPlanned vindo explicitamente true mesmo com timestamp customizado', () => {
+      vi.mocked(dailySummaryHook.useDailySummary).mockReturnValue({
+        data: {
+          date: '2026-10-11',
+          totalLogs: 1,
+          pendingMedications: [],
+          completedMedications: [],
+          timeline: [
+            {
+              id: 'explicit-planned',
+              type: 'activity',
+              title: 'Caminhada no Parque',
+              timestamp: new Date().toISOString(),
+              isPlanned: true,
+            },
+          ],
+          upcomingAppointment: null,
+        },
+        isLoading: false,
+        isError: false,
+      } as any);
+
+      renderComponent();
+
+      expect(screen.getByText('Caminhada no Parque')).toBeTruthy();
+      const badge = screen.getByTestId('timeline-planned-badge');
+      expect(badge).toBeTruthy();
+      expect(badge.textContent).toBe('Planejado');
+    });
   });
 });

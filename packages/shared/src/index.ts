@@ -406,6 +406,7 @@ export type DailyTimelineItem = {
   description?: string | null;
   badge?: string | null;
   badgeColor?: string;
+  isPlanned?: boolean;
 };
 
 export type DailySummaryResponse = {
