@@ -35,6 +35,7 @@ export function useCreateMedication() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['medications'] });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
     },
   });
 }
@@ -47,8 +48,7 @@ export function useUpdateMedication() {
       medicationsApi.update(id, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['medications'] });
-      queryClient.invalidateQueries({ queryKey: ['dailySummary'] });
-      queryClient.invalidateQueries({ queryKey: ['familyMedicationsOverview'] });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
     },
   });
 }
@@ -60,6 +60,7 @@ export function useDeleteMedication() {
     mutationFn: (id: string) => medicationsApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['medications'] });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
     },
   });
 }
