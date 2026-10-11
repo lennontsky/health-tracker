@@ -12,11 +12,17 @@ Siga estritamente o formato Conventional Commits:
 - `docs: atualiza guia de execucao local no README`
 
 ## Nomenclatura da Branch
-Utilize nomes semânticos para a branch:
-- `feat/<modulo-ou-feature>`: para novas funcionalidades (ex: `feat/consultas-anexos-especialidades`)
-- `fix/<modulo-ou-bug>`: para correções de bugs
-- `refactor/<modulo>`: para refatorações sem alteração de comportamento externo
-- `docs/<assunto>`: para alterações exclusivas de documentação
+Utilize nomes semânticos para a branch seguindo estritamente o padrão obrigatório:
+`<tipo>/issue-<numero_da_issue>/<nome-da-branch>`
+
+Tipos permitidos: `feat`, `fix`, `refactor`, `docs`, `improvements`, `test`.
+
+Exemplos:
+- `feat/issue-42/consultas-anexos-especialidades`: para novas funcionalidades
+- `fix/issue-15/score-humor-endpoint`: para correções de bugs
+- `refactor/issue-28/modal-sono`: para refatorações sem alteração de comportamento externo
+- `docs/issue-90/guia-execucao-local`: para alterações de documentação
+- `improvements/issue-163/padronizacao-nomenclatura-branches`: para melhorias gerais, manutenção ou tarefas de tooling
 
 ## Título do Pull Request
 - Siga o padrão Conventional Commits:
@@ -26,7 +32,8 @@ Utilize nomes semânticos para a branch:
 
 ## Regras para Pull Requests
 1. Todo PR deve obrigatoriamente referenciar a Issue que resolve no corpo (`Closes #X`).
-2. Nunca faça commits com mensagens genéricas como "fix", "update" ou "wip".
+2. Adicione obrigatoriamente `@lennontsky` como reviewer em todos os PRs criados (`--reviewer lennontsky`).
+3. Nunca faça commits com mensagens genéricas como "fix", "update" ou "wip".
 
 ## Template Obrigatório no Corpo do PR
 

@@ -158,6 +158,6 @@ flowchart TD
 
 ## 📌 Regras de Trabalho em Equipe
 
-1. **Puxando uma issue:** Utilize a skill `/develop-issue <número>` para iniciar a branch padronizada (`feat/...` ou `fix/...`).
+1. **Puxando uma issue:** Utilize a skill `/develop-issue <número>` para iniciar a branch padronizada (`feat/issue-<número>/<nome-da-branch>` ou `fix/issue-<número>/<nome-da-branch>`).
 2. **Dependências:** Não inicie a issue Web antes de o PR da issue de API correspondente estar aprovado ou mesclado.
 3. **Pull Requests:** Todos os PRs devem fechar suas issues usando a sintaxe padrão `Closes #<número>` e passar na validação local de lint e build (`pnpm build`).

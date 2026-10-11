@@ -21,6 +21,13 @@ Execute os passos a seguir sempre que solicitado ou antes de submeter um Pull Re
    ```bash
    git diff origin/main...HEAD
    ```
+3. Valide o nome da branch atual:
+   ```bash
+   git branch --show-current
+   ```
+   - Confirme se o nome segue estritamente a convenção `.agents/rules/git-and-pr.md`:
+     `<tipo>/issue-<numero_da_issue>/<nome-da-branch>` (ex: `feat/issue-42/consultas-anexos`, `fix/issue-15/score-humor`).
+   - Tipos permitidos: `feat`, `fix`, `refactor`, `docs`, `improvements`, `test`.
 
 ---
 
@@ -57,7 +64,8 @@ Analise as mudanças do `git diff` contra os 4 pilares:
   - *ADR 001 (Filtro Global por Subject)*: Em módulos clínicos e de saúde com suporte a dependentes, a API e o front-end devem receber e propagar o filtro por `X-Subject-Id` / `subjectId`.
 - [ ] **Novas Decisões**: Se a branch introduz uma nova convenção arquitetural ou quebra de padrão, verifique se um novo documento em `docs/adrs/` foi redigido.
 
-### Pilar 4: Fronteiras do Monorepo & Padrões de Código (`.agents/rules/coding-standards.md`, `frontend-pwa.md`)
+### Pilar 4: Fronteiras do Monorepo & Padrões de Código (`.agents/rules/coding-standards.md`, `frontend-pwa.md`, `git-and-pr.md`)
+- [ ] **Nomenclatura da Branch**: O nome da branch respeita rigorosamente o padrão `<tipo>/issue-<numero_da_issue>/<nome-da-branch>`.
 - [ ] **Contratos Centralizados**: Novos schemas Zod e tipos TypeScript estão declarados em `packages/shared/src/schemas/` e reexportados em `packages/shared/src/index.ts`.
 - [ ] **Isolamento entre Pacotes**: `apps/web` e `apps/api` consomem `@health-tracker/shared` e nunca importam arquivos diretamente um do outro.
 - [ ] **Camada Web e Mobile-First**: O frontend usa TanStack Query para comunicação com a API, mantém suporte responsivo/PWA e Night Mode.
