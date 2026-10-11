@@ -13,6 +13,7 @@ import {
   Users,
   ListCheck,
   Wallet,
+  Settings,
 } from 'lucide-react';
 
 export type NavItem = {
@@ -36,4 +37,5 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/substancias', label: 'Substâncias', icon: Cigarette },
   { to: '/consultas', label: 'Consultas', icon: CalendarClock },
   { to: '/familia', label: 'Família', icon: Users },
+  { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ];

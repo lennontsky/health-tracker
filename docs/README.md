@@ -112,6 +112,14 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
     * **Contas Fixas & Recorrência**: Associação de contas fixas diretamente dentro de cada categoria, com cálculo de margem para gastos variáveis e ação de quitação com ajuste do valor real pago.
     * **Extrato Consolidado**: Histórico com filtros instantâneos por autor (*Todos, Clara, Lennon*) e tipo (*Todos, Gastos, Entradas*).
 
+* **RF12 - Backup e Restauração de Dados em Formato JSON**:
+    * Operação 100% local no navegador e na API local, sem envio de dados para terceiros.
+    * **Exportação Completa**: Download de arquivo JSON padronizado (`health-tracker-backup-YYYY-MM-DD.json`) contendo todas as 22 tabelas do sistema, timestamp UTC e versão do schema.
+    * **Restauração com Dois Modos em Transação Atômica SQLite**:
+        * **Substituir tudo (`replace`)**: Limpeza do banco respeitando ordem reversa de chaves estrangeiras e reinserção dos dados do backup.
+        * **Mesclar dados (`merge`)**: Preservação dos dados locais e inclusão apenas de novos registros via `onConflictDoNothing` por ID.
+    * Tela dedicada `/configuracoes` com avisos de segurança, seleção intuitiva de arquivos e invalidação global imediata de cache no TanStack Query.
+
 ---
 
 
@@ -250,6 +258,7 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 | **Eventos** | `GET/POST /api/events` (filtro `?startDate=&endDate=&subjectId=`), `GET/PATCH/DELETE /api/events/:id` |
 | **Calendário** | `GET /api/calendar` (feed unificado com filtros `?startDate=&endDate=&subjectId=`) |
 | Dashboard | `GET /api/dashboard` (inclui `upcomingAppointments`) |
+| **Backup & Dados** | `GET /api/backup`, `POST /api/backup/restore` |
 
 ---
 

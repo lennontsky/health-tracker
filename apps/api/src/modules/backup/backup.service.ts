@@ -1,0 +1,202 @@
+import type { BackupData, BackupTablesData, RestoreBackupInput } from '@health-tracker/shared';
+import { db } from '../../db/client.js';
+import {
+  activities,
+  appointmentAttachments,
+  appointments,
+  dependents,
+  events,
+  families,
+  financeBudgets,
+  financeCategories,
+  financeRecurringBills,
+  financeTransactions,
+  listItems,
+  lists,
+  meals,
+  medicationLogs,
+  medications,
+  moodLogs,
+  sleepLogs,
+  substanceLogs,
+  symptomLogs,
+  symptoms,
+  tags,
+  users,
+} from '../../db/schema.js';
+
+function chunk<T>(items: T[], size = 50): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
+
+const tablesInDeleteOrder = [
+  listItems,
+  lists,
+  substanceLogs,
+  activities,
+  meals,
+  appointmentAttachments,
+  appointments,
+  sleepLogs,
+  moodLogs,
+  symptomLogs,
+  medicationLogs,
+  symptoms,
+  medications,
+  events,
+  financeTransactions,
+  financeRecurringBills,
+  financeBudgets,
+  financeCategories,
+  tags,
+  dependents,
+  users,
+  families,
+];
+
+const tablesInInsertOrder: Array<{
+  name: keyof BackupTablesData;
+  table: any;
+}> = [
+  { name: 'families', table: families },
+  { name: 'users', table: users },
+  { name: 'dependents', table: dependents },
+  { name: 'tags', table: tags },
+  { name: 'financeCategories', table: financeCategories },
+  { name: 'financeBudgets', table: financeBudgets },
+  { name: 'financeRecurringBills', table: financeRecurringBills },
+  { name: 'financeTransactions', table: financeTransactions },
+  { name: 'events', table: events },
+  { name: 'medications', table: medications },
+  { name: 'medicationLogs', table: medicationLogs },
+  { name: 'symptoms', table: symptoms },
+  { name: 'symptomLogs', table: symptomLogs },
+  { name: 'moodLogs', table: moodLogs },
+  { name: 'sleepLogs', table: sleepLogs },
+  { name: 'appointments', table: appointments },
+  { name: 'appointmentAttachments', table: appointmentAttachments },
+  { name: 'meals', table: meals },
+  { name: 'activities', table: activities },
+  { name: 'substanceLogs', table: substanceLogs },
+  { name: 'lists', table: lists },
+  { name: 'listItems', table: listItems },
+];
+
+export async function exportBackup(): Promise<BackupData> {
+  const [
+    familiesData,
+    usersData,
+    dependentsData,
+    tagsData,
+    financeCategoriesData,
+    financeBudgetsData,
+    financeRecurringBillsData,
+    financeTransactionsData,
+    eventsData,
+    medicationsData,
+    medicationLogsData,
+    symptomsData,
+    symptomLogsData,
+    moodLogsData,
+    sleepLogsData,
+    appointmentsData,
+    appointmentAttachmentsData,
+    mealsData,
+    activitiesData,
+    substanceLogsData,
+    listsData,
+    listItemsData,
+  ] = await Promise.all([
+    db.select().from(families),
+    db.select().from(users),
+    db.select().from(dependents),
+    db.select().from(tags),
+    db.select().from(financeCategories),
+    db.select().from(financeBudgets),
+    db.select().from(financeRecurringBills),
+    db.select().from(financeTransactions),
+    db.select().from(events),
+    db.select().from(medications),
+    db.select().from(medicationLogs),
+    db.select().from(symptoms),
+    db.select().from(symptomLogs),
+    db.select().from(moodLogs),
+    db.select().from(sleepLogs),
+    db.select().from(appointments),
+    db.select().from(appointmentAttachments),
+    db.select().from(meals),
+    db.select().from(activities),
+    db.select().from(substanceLogs),
+    db.select().from(lists),
+    db.select().from(listItems),
+  ]);
+
+  return {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: {
+      families: familiesData as any,
+      users: usersData as any,
+      dependents: dependentsData as any,
+      tags: tagsData as any,
+      financeCategories: financeCategoriesData as any,
+      financeBudgets: financeBudgetsData as any,
+      financeRecurringBills: financeRecurringBillsData as any,
+      financeTransactions: financeTransactionsData as any,
+      events: eventsData as any,
+      medications: medicationsData as any,
+      medicationLogs: medicationLogsData as any,
+      symptoms: symptomsData as any,
+      symptomLogs: symptomLogsData as any,
+      moodLogs: moodLogsData as any,
+      sleepLogs: sleepLogsData as any,
+      appointments: appointmentsData as any,
+      appointmentAttachments: appointmentAttachmentsData as any,
+      meals: mealsData as any,
+      activities: activitiesData as any,
+      substanceLogs: substanceLogsData as any,
+      lists: listsData as any,
+      listItems: listItemsData as any,
+    },
+  };
+}
+
+export async function restoreBackup(input: RestoreBackupInput) {
+  return db.transaction((tx) => {
+    if (input.mode === 'replace') {
+      for (const table of tablesInDeleteOrder) {
+        tx.delete(table).run();
+      }
+    }
+
+    const restoredCounts: Record<string, number> = {};
+
+    for (const { name, table } of tablesInInsertOrder) {
+      const records = (input.backup.data[name] as any[]) || [];
+      restoredCounts[name] = 0;
+
+      if (records.length > 0) {
+        const chunks = chunk(records, 50);
+        for (const batch of chunks) {
+          if (input.mode === 'merge') {
+            tx.insert(table).values(batch).onConflictDoNothing().run();
+          } else {
+            tx.insert(table).values(batch).run();
+          }
+          restoredCounts[name] += batch.length;
+        }
+      }
+    }
+
+    return {
+      success: true,
+      mode: input.mode,
+      restoredCounts,
+      restoredAt: new Date().toISOString(),
+    };
+  });
+}

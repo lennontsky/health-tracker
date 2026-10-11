@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export * from './schemas/family.schema.js';
 export * from './schemas/finance.schema.js';
+export * from './schemas/backup.schema.js';
 
 export const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000001';
 
