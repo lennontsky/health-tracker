@@ -14,7 +14,7 @@ Siga este passo a passo para implementar uma solução já refinada:
 - Atribua o desenvolvedor à issue:
   `gh issue edit <numero-da-issue> --add-assignee <username>`
 - Mova o card da issue para a coluna **In Progress** no GitHub Projects.
-- Crie uma nova branch a partir da `main`: `git checkout -b <tipo>/<nome-da-feature>` (ex: `feat/...`, `fix/...`, `refactor/...`).
+- Crie uma nova branch a partir da `main`: `git checkout -b <tipo>/issue-<numero_da_issue>/<nome-da-branch>` (ex: `feat/issue-42/consultas-anexos`, `fix/issue-15/score-humor`).
 
 ## 2. Implementação
 - Escreva o código seguindo estritamente o plano de implementação aprovado.
@@ -37,10 +37,10 @@ git add .
 git commit -m "<tipo>(<modulo>): <mensagem-descritiva>"
 
 # 2. Empurre a branch
-git push -u origin <nome-da-branch>
+git push -u origin <tipo>/issue-<numero_da_issue>/<nome-da-branch>
 
-# 3. Abra o PR vinculando a issue e atribuindo ao desenvolvedor
-gh pr create --assignee <username> --title "<tipo>(<modulo>): <titulo>" --body "## 📌 Contexto & Motivação
+# 3. Abra o PR vinculando a issue, atribuindo ao desenvolvedor e definindo @lennontsky como reviewer
+gh pr create --assignee <username> --reviewer lennontsky --title "<tipo>(<modulo>): <titulo>" --body "## 📌 Contexto & Motivação
 Este PR implementa a solução aprovada na issue #X.
 Closes #X
 

@@ -89,7 +89,7 @@ Os dados da sua família ficam salvos com segurança em um arquivo local no cami
 ## 🛡️ Regras de Contribuição (Git & PRs)
 
 - Use Conventional Commits (`feat(modulo): ...`, `fix(modulo): ...`).
-- Crie branches semânticas: `feat/<feature>`, `fix/<bug>`, etc.
+- Crie branches semânticas seguindo o padrão obrigatório: `<tipo>/issue-<numero_da_issue>/<nome-da-branch>` (ex: `feat/issue-42/consultas-anexos`, `fix/issue-15/score-humor`).
 - **IMPORTANTE:** Nenhum Pull Request (PR) pode ser mergeado na branch `main` se não tiver uma issue associada. Inclua `Closes #<numero_da_issue>` no corpo do seu PR.
 
 ## 🤖 Agent Skills

@@ -31,17 +31,17 @@ Execute os comandos git abaixo para criar o PR. O projeto exige a associação o
 
 \`\`\`bash
 # 1. Crie uma nova branch
-git checkout -b <tipo>/<nome-da-feature>  # ex: feat/..., fix/..., refactor/...
+git checkout -b <tipo>/issue-<numero_da_issue>/<nome-da-branch>  # ex: feat/issue-42/..., fix/issue-15/...
 
 # 2. Faça o commit usando Conventional Commits
 git add .
 git commit -m "fix(<modulo>): <mensagem-descritiva>"
 
 # 3. Empurre a branch
-git push -u origin <tipo>/<nome-da-feature>
+git push -u origin <tipo>/issue-<numero_da_issue>/<nome-da-branch>
 
-# 4. Abra o PR (com a issue referenciada no corpo!)
-gh pr create --title "fix(<modulo>): <titulo>" --body "## 📌 Contexto & Motivação
+# 4. Abra o PR (com a issue referenciada no corpo e @lennontsky como reviewer!)
+gh pr create --reviewer lennontsky --title "fix(<modulo>): <titulo>" --body "## 📌 Contexto & Motivação
 Este PR resolve a issue #X.
 Issues vinculadas: Closes #X
 
