@@ -30,6 +30,12 @@ Exemplos:
   - `feat(refeicoes): inclusão de horário manual e edição de registros`
   - `fix(mood): corrigir validação de score no endpoint patch`
 
+### Preservação de Branch Pós-Merge ([keep-branch])
+Por padrão, ao mergear um Pull Request na branch `main`, a branch remota correspondente é automaticamente excluída pelo workflow de CI (`.github/workflows/cleanup-branch.yml`).
+Caso seja necessário manter a branch remota ativa após o merge, inclua a tag `[keep-branch]` no título do Pull Request:
+- Exemplo: `feat(consultas): suporte a múltiplos anexos [keep-branch]`
+- O workflow identificará a tag no título e preservará a branch remota no repositório.
+
 ## Regras para Pull Requests
 1. Todo PR deve obrigatoriamente referenciar a Issue que resolve no corpo (`Closes #X`).
 2. Adicione obrigatoriamente `@lennontsky` como reviewer em todos os PRs criados (`--reviewer lennontsky`).

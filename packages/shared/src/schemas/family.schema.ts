@@ -13,6 +13,7 @@ export const memberSchema = z.object({
   familyId: z.string().uuid(),
   name: z.string().min(1),
   role: z.enum(['admin', 'member']),
+  avatarUrl: z.string().nullable().optional(),
   createdAt: z.string().datetime(),
 });
 
@@ -23,6 +24,7 @@ export const dependentSchema = z.object({
   familyId: z.string().uuid(),
   name: z.string().min(1),
   type: z.enum(['child', 'pet']),
+  avatarUrl: z.string().nullable().optional(),
   createdAt: z.string().datetime(),
 });
 

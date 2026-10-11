@@ -47,6 +47,28 @@ export function useDeleteMember() {
   });
 }
 
+export function useUploadMemberAvatar() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, file }: { id: string; file: File }) => {
+      const formData = new FormData();
+      formData.append('avatar', file);
+      return await api.post<Member>(`/api/family/members/${id}/avatar`, formData);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['family'] }),
+  });
+}
+
+export function useRemoveMemberAvatar() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      return await api.delete<Member>(`/api/family/members/${id}/avatar`);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['family'] }),
+  });
+}
+
 // Dependents Mutações
 export function useCreateDependent() {
   const queryClient = useQueryClient();
@@ -73,6 +95,28 @@ export function useDeleteDependent() {
   return useMutation({
     mutationFn: async (id: string) => {
       await api.delete(`/api/family/dependents/${id}`);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['family'] }),
+  });
+}
+
+export function useUploadDependentAvatar() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, file }: { id: string; file: File }) => {
+      const formData = new FormData();
+      formData.append('avatar', file);
+      return await api.post<Dependent>(`/api/family/dependents/${id}/avatar`, formData);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['family'] }),
+  });
+}
+
+export function useRemoveDependentAvatar() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      return await api.delete<Dependent>(`/api/family/dependents/${id}/avatar`);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['family'] }),
   });

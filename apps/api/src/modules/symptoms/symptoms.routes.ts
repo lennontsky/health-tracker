@@ -64,6 +64,8 @@ export const symptomRoutes: FastifyPluginAsync = async (app) => {
       const existing = await symptomService.findSymptomByName(
         request.userId,
         parsed.data.name,
+        parsed.data.subjectId,
+        true,
       );
 
       if (existing) {
@@ -73,6 +75,7 @@ export const symptomRoutes: FastifyPluginAsync = async (app) => {
       const symptom = await symptomService.createSymptom(
         request.userId,
         parsed.data.name,
+        parsed.data.subjectId,
       );
 
       return reply.code(201).send(symptom);
@@ -198,6 +201,7 @@ export const symptomRoutes: FastifyPluginAsync = async (app) => {
       const symptom = await symptomService.findSymptomByName(
         request.userId,
         parsed.data.symptomName,
+        parsed.data.subjectId,
       );
 
       if (!symptom) {
@@ -262,6 +266,7 @@ export const symptomRoutes: FastifyPluginAsync = async (app) => {
         const symptom = await symptomService.findSymptomByName(
           request.userId,
           parsedBody.data.symptomName,
+          parsedBody.data.subjectId,
         );
 
         if (!symptom) {

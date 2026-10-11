@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { medicationLogs, symptomLogs, symptoms } from '../../db/schema.js';
 
@@ -14,21 +14,57 @@ export async function listSymptoms(userId: string, subjectId?: string) {
     .orderBy(desc(symptoms.createdAt));
 }
 
-export async function findSymptomByName(userId: string, name: string) {
-  const [symptom] = await db
-    .select({ id: symptoms.id })
+export async function findSymptomByName(
+  userId: string,
+  name: string,
+  subjectId?: string,
+  exactSubject = false,
+) {
+  if (subjectId) {
+    const [specificSymptom] = await db
+      .select({ id: symptoms.id, subjectId: symptoms.subjectId })
+      .from(symptoms)
+      .where(
+        and(
+          eq(symptoms.userId, userId),
+          eq(symptoms.name, name),
+          eq(symptoms.subjectId, subjectId),
+        ),
+      )
+      .limit(1);
+
+    if (specificSymptom || exactSubject) {
+      return specificSymptom;
+    }
+  }
+
+  // Busca sintoma padrão (onde subjectId é nulo)
+  const [defaultSymptom] = await db
+    .select({ id: symptoms.id, subjectId: symptoms.subjectId })
     .from(symptoms)
-    .where(and(eq(symptoms.userId, userId), eq(symptoms.name, name)))
+    .where(
+      and(
+        eq(symptoms.userId, userId),
+        eq(symptoms.name, name),
+        isNull(symptoms.subjectId),
+      ),
+    )
     .limit(1);
-  return symptom;
+
+  return defaultSymptom;
 }
 
-export async function createSymptom(userId: string, name: string) {
+export async function createSymptom(
+  userId: string,
+  name: string,
+  subjectId?: string,
+) {
   const [symptom] = await db
     .insert(symptoms)
     .values({
       id: crypto.randomUUID(),
       userId,
+      subjectId: subjectId ?? null,
       name,
       createdAt: new Date().toISOString(),
     })
@@ -62,6 +98,7 @@ export async function listSymptomLogs(userId: string, subjectId?: string) {
     .select({
       id: symptomLogs.id,
       userId: symptomLogs.userId,
+      subjectId: symptomLogs.subjectId,
       symptomId: symptomLogs.symptomId,
       symptomName: symptoms.name,
       intensity: symptomLogs.intensity,
@@ -100,6 +137,7 @@ export async function createSymptomLog(
     .values({
       id: crypto.randomUUID(),
       userId,
+      subjectId: data.subjectId ?? null,
       symptomId,
       intensity: data.intensity,
       loggedAt: data.loggedAt
@@ -123,6 +161,7 @@ export async function updateSymptomLog(userId: string, id: string, data: any) {
       medicationLogId: data.medicationLogId,
       notes: data.notes,
       ...(data.symptomId && { symptomId: data.symptomId }),
+      ...(data.subjectId !== undefined && { subjectId: data.subjectId }),
     })
     .where(and(eq(symptomLogs.id, id), eq(symptomLogs.userId, userId)))
     .returning();
