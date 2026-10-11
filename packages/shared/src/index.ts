@@ -405,6 +405,7 @@ export type DailySummaryResponse = {
   date: string;
   totalLogs: number;
   pendingMedications: PendingMedication[];
+  completedMedications: PendingMedication[];
   upcomingAppointment: Appointment | null;
   timeline: DailyTimelineItem[];
 };

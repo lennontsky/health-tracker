@@ -102,6 +102,7 @@ describe('Daily Summary Service', () => {
 
     expect(result.date).toBe('2026-10-04');
     expect(result.pendingMedications).toHaveLength(2);
+    expect(result.completedMedications).toEqual([]);
 
     expect(result.pendingMedications[0]).toEqual({
       id: 'med-1',
@@ -241,5 +242,19 @@ describe('Daily Summary Service', () => {
       subjectName: 'Rex',
       subjectType: 'pet',
     });
+
+    expect(result.completedMedications).toEqual([
+      {
+        id: 'med-2',
+        name: 'Losartana',
+        dosage: '50mg',
+        scheduledTime: '09:00',
+        dosesPerDay: 1,
+        dosesTaken: 1,
+        subjectId: 'user-2',
+        subjectName: 'Bob',
+        subjectType: 'member',
+      },
+    ]);
   });
 });
