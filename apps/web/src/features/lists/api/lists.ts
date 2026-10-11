@@ -9,23 +9,34 @@ import type {
 import { api } from '../../../lib/api-client';
 
 export const listsApi = {
-  list: () => api.get<ListResponse[]>('/api/lists'),
+  list: (subjectId?: string) =>
+    api.get<ListResponse[]>(subjectId ? `/api/lists?subjectId=${encodeURIComponent(subjectId)}` : '/api/lists'),
 
-  getById: (id: string) => api.get<ListResponse>(`/api/lists/${id}`),
+  getById: (id: string, subjectId?: string) =>
+    api.get<ListResponse>(subjectId ? `/api/lists/${id}?subjectId=${encodeURIComponent(subjectId)}` : `/api/lists/${id}`),
 
   create: (input: CreateListInput) => api.post<ListResponse>('/api/lists', input),
 
-  update: (id: string, input: UpdateListInput) =>
-    api.patch<ListResponse>(`/api/lists/${id}`, input),
+  update: (id: string, input: UpdateListInput, subjectId?: string) =>
+    api.patch<ListResponse>(subjectId ? `/api/lists/${id}?subjectId=${encodeURIComponent(subjectId)}` : `/api/lists/${id}`, input),
 
-  remove: (id: string) => api.delete<void>(`/api/lists/${id}`),
+  remove: (id: string, subjectId?: string) =>
+    api.delete<void>(subjectId ? `/api/lists/${id}?subjectId=${encodeURIComponent(subjectId)}` : `/api/lists/${id}`),
 
-  createItem: (listId: string, input: CreateListItemInput) =>
-    api.post<ListItemResponse>(`/api/lists/${listId}/items`, input),
+  createItem: (listId: string, input: CreateListItemInput, subjectId?: string) =>
+    api.post<ListItemResponse>(
+      subjectId ? `/api/lists/${listId}/items?subjectId=${encodeURIComponent(subjectId)}` : `/api/lists/${listId}/items`,
+      input,
+    ),
 
-  updateItem: (listId: string, itemId: string, input: UpdateListItemInput) =>
-    api.patch<ListItemResponse>(`/api/lists/${listId}/items/${itemId}`, input),
+  updateItem: (listId: string, itemId: string, input: UpdateListItemInput, subjectId?: string) =>
+    api.patch<ListItemResponse>(
+      subjectId ? `/api/lists/${listId}/items/${itemId}?subjectId=${encodeURIComponent(subjectId)}` : `/api/lists/${listId}/items/${itemId}`,
+      input,
+    ),
 
-  removeItem: (listId: string, itemId: string) =>
-    api.delete<void>(`/api/lists/${listId}/items/${itemId}`),
+  removeItem: (listId: string, itemId: string, subjectId?: string) =>
+    api.delete<void>(
+      subjectId ? `/api/lists/${listId}/items/${itemId}?subjectId=${encodeURIComponent(subjectId)}` : `/api/lists/${listId}/items/${itemId}`,
+    ),
 };

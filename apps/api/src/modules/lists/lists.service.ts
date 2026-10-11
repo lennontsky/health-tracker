@@ -6,7 +6,7 @@ import {
   UpdateListInput,
   UpdateListItemInput,
 } from '@health-tracker/shared';
-import { and, asc, desc, eq, max } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, max, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { db } from '../../db/client.js';
 import { listItems, lists } from '../../db/schema.js';
@@ -24,17 +24,35 @@ function formatListItem(item: typeof listItems.$inferSelect): ListItemResponse {
   };
 }
 
-export async function listLists(userId: string): Promise<ListResponse[]> {
+export async function listLists(userId: string, subjectId?: string): Promise<ListResponse[]> {
+  const activeSubject = subjectId || userId;
+
+  const visibilityCondition = or(
+    eq(lists.visibility, 'public'),
+    and(
+      eq(lists.visibility, 'personal'),
+      or(
+        eq(lists.subjectId, activeSubject),
+        and(isNull(lists.subjectId), eq(sql`${activeSubject}`, userId)),
+      ),
+    ),
+  );
+
   const userLists = await db
     .select()
     .from(lists)
-    .where(eq(lists.userId, userId))
+    .where(and(eq(lists.userId, userId), visibilityCondition))
     .orderBy(desc(lists.isFeatured), desc(lists.updatedAt));
 
+  if (userLists.length === 0) {
+    return [];
+  }
+
+  const listIds = userLists.map((l) => l.id);
   const items = await db
     .select()
     .from(listItems)
-    .where(eq(listItems.userId, userId))
+    .where(inArray(listItems.listId, listIds))
     .orderBy(asc(listItems.checked), asc(listItems.sortOrder), asc(listItems.createdAt));
 
   const itemsByListId = new Map<string, ListItemResponse[]>();
@@ -48,6 +66,7 @@ export async function listLists(userId: string): Promise<ListResponse[]> {
   return userLists.map((l) => ({
     id: l.id,
     userId: l.userId,
+    subjectId: l.subjectId,
     title: l.title,
     visibility: l.visibility as any,
     notes: l.notes,
@@ -58,7 +77,13 @@ export async function listLists(userId: string): Promise<ListResponse[]> {
   }));
 }
 
-export async function getListById(userId: string, listId: string): Promise<ListResponse | null> {
+export async function getListById(
+  userId: string,
+  listId: string,
+  subjectId?: string,
+): Promise<ListResponse | null> {
+  const activeSubject = subjectId || userId;
+
   const [foundList] = await db
     .select()
     .from(lists)
@@ -66,15 +91,25 @@ export async function getListById(userId: string, listId: string): Promise<ListR
 
   if (!foundList) return null;
 
+  if (foundList.visibility === 'personal') {
+    const isOwner =
+      foundList.subjectId === activeSubject ||
+      (!foundList.subjectId && activeSubject === userId);
+    if (!isOwner) {
+      return null;
+    }
+  }
+
   const items = await db
     .select()
     .from(listItems)
-    .where(and(eq(listItems.listId, listId), eq(listItems.userId, userId)))
+    .where(eq(listItems.listId, listId))
     .orderBy(asc(listItems.checked), asc(listItems.sortOrder), asc(listItems.createdAt));
 
   return {
     id: foundList.id,
     userId: foundList.userId,
+    subjectId: foundList.subjectId,
     title: foundList.title,
     visibility: foundList.visibility as any,
     notes: foundList.notes,
@@ -88,6 +123,7 @@ export async function getListById(userId: string, listId: string): Promise<ListR
 export async function createList(userId: string, input: CreateListInput): Promise<ListResponse> {
   const id = randomUUID();
   const now = new Date().toISOString();
+  const subjectId = input.subjectId || userId;
 
   if (input.isFeatured) {
     await db.update(lists).set({ isFeatured: false }).where(eq(lists.userId, userId));
@@ -96,6 +132,7 @@ export async function createList(userId: string, input: CreateListInput): Promis
   await db.insert(lists).values({
     id,
     userId,
+    subjectId,
     title: input.title,
     visibility: input.visibility ?? 'personal',
     notes: input.notes ?? '',
@@ -107,6 +144,7 @@ export async function createList(userId: string, input: CreateListInput): Promis
   return {
     id,
     userId,
+    subjectId,
     title: input.title,
     visibility: input.visibility ?? 'personal',
     notes: input.notes ?? '',
@@ -121,8 +159,9 @@ export async function updateList(
   userId: string,
   listId: string,
   input: UpdateListInput,
+  subjectId?: string,
 ): Promise<ListResponse | null> {
-  const existing = await getListById(userId, listId);
+  const existing = await getListById(userId, listId, subjectId);
   if (!existing) return null;
 
   const now = new Date().toISOString();
@@ -139,16 +178,24 @@ export async function updateList(
   if (input.visibility !== undefined) updateData.visibility = input.visibility;
   if (input.notes !== undefined) updateData.notes = input.notes;
   if (input.isFeatured !== undefined) updateData.isFeatured = input.isFeatured;
+  if (input.subjectId !== undefined) updateData.subjectId = input.subjectId;
 
   await db
     .update(lists)
     .set(updateData)
     .where(and(eq(lists.id, listId), eq(lists.userId, userId)));
 
-  return getListById(userId, listId);
+  return getListById(userId, listId, subjectId);
 }
 
-export async function deleteList(userId: string, listId: string): Promise<boolean> {
+export async function deleteList(
+  userId: string,
+  listId: string,
+  subjectId?: string,
+): Promise<boolean> {
+  const existing = await getListById(userId, listId, subjectId);
+  if (!existing) return false;
+
   const deleted = await db
     .delete(lists)
     .where(and(eq(lists.id, listId), eq(lists.userId, userId)))
@@ -161,8 +208,9 @@ export async function createListItem(
   userId: string,
   listId: string,
   input: CreateListItemInput,
+  subjectId?: string,
 ): Promise<ListItemResponse | null> {
-  const targetList = await getListById(userId, listId);
+  const targetList = await getListById(userId, listId, subjectId);
   if (!targetList) return null;
 
   const id = randomUUID();
@@ -207,7 +255,11 @@ export async function updateListItem(
   listId: string,
   itemId: string,
   input: UpdateListItemInput,
+  subjectId?: string,
 ): Promise<ListItemResponse | null> {
+  const targetList = await getListById(userId, listId, subjectId);
+  if (!targetList) return null;
+
   const [existing] = await db
     .select()
     .from(listItems)
@@ -266,7 +318,11 @@ export async function deleteListItem(
   userId: string,
   listId: string,
   itemId: string,
+  subjectId?: string,
 ): Promise<boolean> {
+  const targetList = await getListById(userId, listId, subjectId);
+  if (!targetList) return false;
+
   const deleted = await db
     .delete(listItems)
     .where(

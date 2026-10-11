@@ -624,6 +624,7 @@ export type ListVisibility = z.infer<typeof listVisibilitySchema>;
 
 export const createListSchema = z.object({
   title: z.string().min(1, 'Título é obrigatório').max(200),
+  subjectId: z.string().uuid().optional().nullable(),
   visibility: listVisibilitySchema.default('personal'),
   notes: z.string().optional().default(''),
   isFeatured: z.boolean().optional().default(false),
@@ -664,6 +665,7 @@ export interface ListItemResponse {
 export interface ListResponse {
   id: string;
   userId: string;
+  subjectId?: string | null;
   title: string;
   visibility: ListVisibility;
   notes: string;

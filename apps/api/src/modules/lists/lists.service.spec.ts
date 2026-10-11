@@ -12,20 +12,31 @@ import {
 import { db } from '../../db/client.js';
 
 vi.mock('../../db/client.js', () => {
-  return {
-    db: {
-      select: vi.fn().mockReturnThis(),
-      from: vi.fn().mockReturnThis(),
-      where: vi.fn().mockReturnThis(),
-      orderBy: vi.fn(),
-      insert: vi.fn().mockReturnThis(),
-      values: vi.fn().mockResolvedValue([]),
-      update: vi.fn().mockReturnThis(),
-      set: vi.fn().mockReturnThis(),
-      delete: vi.fn().mockReturnThis(),
-      returning: vi.fn(),
-    },
+  const createChainable = () => {
+    let resolvedData: any = [];
+    const chain: any = {
+      select: vi.fn(() => chain),
+      from: vi.fn(() => chain),
+      where: vi.fn(() => chain),
+      orderBy: vi.fn(() => Promise.resolve(resolvedData)),
+      insert: vi.fn(() => chain),
+      values: vi.fn(() => Promise.resolve([])),
+      update: vi.fn(() => chain),
+      set: vi.fn(() => chain),
+      delete: vi.fn(() => chain),
+      returning: vi.fn(() => Promise.resolve([])),
+      then(resolve: any, reject: any) {
+        return Promise.resolve(resolvedData).then(resolve, reject);
+      },
+      __setResolvedData(data: any) {
+        resolvedData = data;
+      },
+    };
+    return chain;
   };
+
+  const chainInstance = createChainable();
+  return { db: chainInstance };
 });
 
 describe('Lists Service', () => {
@@ -72,19 +83,80 @@ describe('Lists Service', () => {
     expect(result[0].items![0].body).toBe('Leite');
   });
 
-  it('should create a new list', async () => {
-    const input = { title: 'Tarefas', visibility: 'personal' as const, notes: 'Notas', isFeatured: false };
+  it('should create a new list with subjectId', async () => {
+    const input = {
+      title: 'Tarefas',
+      subjectId: 'subject-002',
+      visibility: 'personal' as const,
+      notes: 'Notas',
+      isFeatured: false,
+    };
     const result = await createList(mockUserId, input);
 
     expect(result.title).toBe('Tarefas');
     expect(result.userId).toBe(mockUserId);
+    expect(result.subjectId).toBe('subject-002');
     expect(db.insert).toHaveBeenCalled();
   });
 
+  it('should return null in getListById if personal list belongs to another subject', async () => {
+    const mockList = {
+      id: 'list-private',
+      userId: mockUserId,
+      subjectId: 'subject-other',
+      title: 'Lista Secreta',
+      visibility: 'personal',
+      notes: '',
+      isFeatured: false,
+      createdAt: '2026-10-03T00:00:00.000Z',
+      updatedAt: '2026-10-03T00:00:00.000Z',
+    };
+
+    (db as any).__setResolvedData([mockList]);
+
+    const result = await getListById(mockUserId, 'list-private', 'subject-me');
+    expect(result).toBeNull();
+  });
+
+  it('should return list in getListById if list is public even for another subject', async () => {
+    const mockList = {
+      id: 'list-public',
+      userId: mockUserId,
+      subjectId: 'subject-other',
+      title: 'Mercado',
+      visibility: 'public',
+      notes: '',
+      isFeatured: false,
+      createdAt: '2026-10-03T00:00:00.000Z',
+      updatedAt: '2026-10-03T00:00:00.000Z',
+    };
+
+    (db as any).__setResolvedData([mockList]);
+    vi.mocked(db.orderBy).mockResolvedValueOnce([] as any);
+
+    const result = await getListById(mockUserId, 'list-public', 'subject-me');
+    expect(result).not.toBeNull();
+    expect(result?.title).toBe('Mercado');
+  });
+
   it('should delete a list', async () => {
+    const mockList = {
+      id: 'list-1',
+      userId: mockUserId,
+      subjectId: mockUserId,
+      title: 'Lista 1',
+      visibility: 'personal',
+      notes: '',
+      isFeatured: false,
+      createdAt: '2026-10-03T00:00:00.000Z',
+      updatedAt: '2026-10-03T00:00:00.000Z',
+    };
+
+    (db as any).__setResolvedData([mockList]);
+    vi.mocked(db.orderBy).mockResolvedValueOnce([] as any);
     vi.mocked(db.returning).mockResolvedValueOnce([{ id: 'list-1' }] as any);
 
-    const result = await deleteList(mockUserId, 'list-1');
+    const result = await deleteList(mockUserId, 'list-1', mockUserId);
     expect(result).toBe(true);
     expect(db.delete).toHaveBeenCalled();
   });

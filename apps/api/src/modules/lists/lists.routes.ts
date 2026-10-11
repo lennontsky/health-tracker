@@ -18,6 +18,10 @@ import {
   updateListItem,
 } from './lists.service.js';
 
+const listQuerySchema = z.object({
+  subjectId: z.string().optional(),
+});
+
 const idParamsSchema = z.object({
   id: z.string().uuid(),
 });
@@ -28,16 +32,17 @@ const itemParamsSchema = z.object({
 });
 
 export const listRoutes: FastifyPluginAsync = async (app) => {
-  app.get(
+  app.get<{ Querystring: { subjectId?: string } }>(
     '/api/lists',
     {
       schema: {
         tags: ['lists'],
         summary: 'Listar todas as listas do usuário',
+        querystring: toJsonSchema(listQuerySchema),
       },
     },
     async (request) => {
-      return listLists(request.userId);
+      return listLists(request.userId, request.query?.subjectId);
     },
   );
 
@@ -64,13 +69,14 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.get<{ Params: { id: string } }>(
+  app.get<{ Params: { id: string }; Querystring: { subjectId?: string } }>(
     '/api/lists/:id',
     {
       schema: {
         tags: ['lists'],
         summary: 'Obter detalhes de uma lista',
         params: toJsonSchema(idParamsSchema),
+        querystring: toJsonSchema(listQuerySchema),
       },
     },
     async (request, reply) => {
@@ -79,7 +85,7 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
         return reply.code(400).send({ error: 'Invalid id parameter' });
       }
 
-      const list = await getListById(request.userId, parsed.data.id);
+      const list = await getListById(request.userId, parsed.data.id, request.query?.subjectId);
       if (!list) {
         return reply.code(404).send({ error: 'List not found' });
       }
@@ -88,13 +94,14 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.patch<{ Params: { id: string } }>(
+  app.patch<{ Params: { id: string }; Querystring: { subjectId?: string } }>(
     '/api/lists/:id',
     {
       schema: {
         tags: ['lists'],
         summary: 'Atualizar uma lista',
         params: toJsonSchema(idParamsSchema),
+        querystring: toJsonSchema(listQuerySchema),
         body: toJsonSchema(updateListSchema),
       },
     },
@@ -116,6 +123,7 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
         request.userId,
         paramParsed.data.id,
         bodyParsed.data,
+        request.query?.subjectId,
       );
       if (!updated) {
         return reply.code(404).send({ error: 'List not found' });
@@ -125,13 +133,14 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.delete<{ Params: { id: string } }>(
+  app.delete<{ Params: { id: string }; Querystring: { subjectId?: string } }>(
     '/api/lists/:id',
     {
       schema: {
         tags: ['lists'],
         summary: 'Excluir uma lista',
         params: toJsonSchema(idParamsSchema),
+        querystring: toJsonSchema(listQuerySchema),
       },
     },
     async (request, reply) => {
@@ -140,7 +149,7 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
         return reply.code(400).send({ error: 'Invalid id parameter' });
       }
 
-      const deleted = await deleteList(request.userId, parsed.data.id);
+      const deleted = await deleteList(request.userId, parsed.data.id, request.query?.subjectId);
       if (!deleted) {
         return reply.code(404).send({ error: 'List not found' });
       }
@@ -149,13 +158,14 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.post<{ Params: { id: string } }>(
+  app.post<{ Params: { id: string }; Querystring: { subjectId?: string } }>(
     '/api/lists/:id/items',
     {
       schema: {
         tags: ['lists'],
         summary: 'Adicionar um item à lista',
         params: toJsonSchema(idParamsSchema),
+        querystring: toJsonSchema(listQuerySchema),
         body: toJsonSchema(createListItemSchema),
       },
     },
@@ -177,6 +187,7 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
         request.userId,
         paramParsed.data.id,
         bodyParsed.data,
+        request.query?.subjectId,
       );
       if (!item) {
         return reply.code(404).send({ error: 'List not found' });
@@ -186,13 +197,14 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.patch<{ Params: { id: string; itemId: string } }>(
+  app.patch<{ Params: { id: string; itemId: string }; Querystring: { subjectId?: string } }>(
     '/api/lists/:id/items/:itemId',
     {
       schema: {
         tags: ['lists'],
         summary: 'Atualizar um item da lista',
         params: toJsonSchema(itemParamsSchema),
+        querystring: toJsonSchema(listQuerySchema),
         body: toJsonSchema(updateListItemSchema),
       },
     },
@@ -215,6 +227,7 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
         paramParsed.data.id,
         paramParsed.data.itemId,
         bodyParsed.data,
+        request.query?.subjectId,
       );
       if (!updated) {
         return reply.code(404).send({ error: 'Item or List not found' });
@@ -224,13 +237,14 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
     },
   );
 
-  app.delete<{ Params: { id: string; itemId: string } }>(
+  app.delete<{ Params: { id: string; itemId: string }; Querystring: { subjectId?: string } }>(
     '/api/lists/:id/items/:itemId',
     {
       schema: {
         tags: ['lists'],
         summary: 'Remover um item da lista',
         params: toJsonSchema(itemParamsSchema),
+        querystring: toJsonSchema(listQuerySchema),
       },
     },
     async (request, reply) => {
@@ -243,6 +257,7 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
         request.userId,
         paramParsed.data.id,
         paramParsed.data.itemId,
+        request.query?.subjectId,
       );
       if (!deleted) {
         return reply.code(404).send({ error: 'Item or List not found' });
