@@ -18,6 +18,7 @@ export const users = sqliteTable('users', {
   familyId: text('family_id').references(() => families.id),
   name: text('name').notNull(),
   role: text('role', { enum: ['admin', 'member'] }).default('member').notNull(),
+  avatarUrl: text('avatar_url'),
   createdAt: text('created_at').notNull(),
 });
 
@@ -26,6 +27,7 @@ export const dependents = sqliteTable('dependents', {
   familyId: text('family_id').notNull().references(() => families.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   type: text('type', { enum: ['child', 'pet'] }).notNull(),
+  avatarUrl: text('avatar_url'),
   createdAt: text('created_at').notNull(),
 });
 

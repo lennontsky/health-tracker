@@ -13,8 +13,12 @@ vi.mock('../features/family/hooks/useFamily', () => {
     useDeleteDependent: vi.fn(() => ({ mutate: vi.fn() })),
     useCreateMember: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
     useUpdateMember: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+    useUploadMemberAvatar: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+    useRemoveMemberAvatar: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
     useCreateDependent: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
     useUpdateDependent: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+    useUploadDependentAvatar: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
+    useRemoveDependentAvatar: vi.fn(() => ({ mutateAsync: vi.fn(), isPending: false })),
   };
 });
 

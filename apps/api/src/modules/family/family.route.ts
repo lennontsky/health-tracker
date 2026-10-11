@@ -91,6 +91,80 @@ export async function familyRoutes(app: FastifyInstance) {
     }
   );
 
+  app.post<{ Params: { id: string } }>(
+    '/api/family/members/:id/avatar',
+    {
+      schema: {
+        tags: ['family'],
+        summary: 'Upload de foto de perfil do membro',
+        description: 'Faz o upload de uma imagem (JPEG, PNG, WEBP, GIF) e atualiza a foto de perfil do membro.',
+        params: toJsonSchema(paramsSchema),
+        consumes: ['multipart/form-data'],
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = paramsSchema.safeParse(request.params);
+      if (!parsedParams.success) return reply.code(400).send({ error: 'Invalid ID' });
+
+      if (!request.isMultipart()) {
+        return reply.code(400).send({ error: 'Request must be multipart/form-data' });
+      }
+
+      const familyId = await getFamilyId(request.userId);
+
+      let photoData: familyService.PhotoData | null = null;
+      for await (const part of request.parts()) {
+        if (part.type === 'file' && (part.fieldname === 'avatar' || part.fieldname === 'photo' || part.fieldname === 'file')) {
+          const buffer = await part.toBuffer();
+          photoData = {
+            buffer,
+            filename: part.filename,
+            mimetype: part.mimetype,
+          };
+          break;
+        }
+      }
+
+      if (!photoData) {
+        return reply.code(400).send({ error: 'Nenhum arquivo de imagem enviado' });
+      }
+
+      const result = await familyService.updateMemberAvatar(parsedParams.data.id, familyId, photoData);
+      if (!result) {
+        return reply.code(404).send({ error: 'Member not found' });
+      }
+      if ('error' in result && result.error === 'invalid_type') {
+        return reply.code(400).send({
+          error: 'Tipo de imagem inválido. Formatos suportados: JPEG, PNG, WEBP, GIF',
+        });
+      }
+
+      return reply.code(200).send(result);
+    }
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    '/api/family/members/:id/avatar',
+    {
+      schema: {
+        tags: ['family'],
+        summary: 'Remover foto de perfil do membro',
+        description: 'Remove a foto de perfil do membro da família.',
+        params: toJsonSchema(paramsSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = paramsSchema.safeParse(request.params);
+      if (!parsedParams.success) return reply.code(400).send({ error: 'Invalid ID' });
+
+      const familyId = await getFamilyId(request.userId);
+      const updated = await familyService.removeMemberAvatar(parsedParams.data.id, familyId);
+      if (!updated) return reply.code(404).send({ error: 'Member not found' });
+
+      return reply.code(200).send(updated);
+    }
+  );
+
   // --- Dependents ---
   app.post(
     '/api/family/dependents',
@@ -151,6 +225,80 @@ export async function familyRoutes(app: FastifyInstance) {
       const deleted = await familyService.deleteDependent(parsedParams.data.id, familyId);
       if (!deleted) return reply.code(404).send({ error: 'Not found' });
       return reply.code(204).send();
+    }
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/family/dependents/:id/avatar',
+    {
+      schema: {
+        tags: ['family'],
+        summary: 'Upload de foto de perfil do dependente',
+        description: 'Faz o upload de uma imagem (JPEG, PNG, WEBP, GIF) e atualiza a foto do dependente.',
+        params: toJsonSchema(paramsSchema),
+        consumes: ['multipart/form-data'],
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = paramsSchema.safeParse(request.params);
+      if (!parsedParams.success) return reply.code(400).send({ error: 'Invalid ID' });
+
+      if (!request.isMultipart()) {
+        return reply.code(400).send({ error: 'Request must be multipart/form-data' });
+      }
+
+      const familyId = await getFamilyId(request.userId);
+
+      let photoData: familyService.PhotoData | null = null;
+      for await (const part of request.parts()) {
+        if (part.type === 'file' && (part.fieldname === 'avatar' || part.fieldname === 'photo' || part.fieldname === 'file')) {
+          const buffer = await part.toBuffer();
+          photoData = {
+            buffer,
+            filename: part.filename,
+            mimetype: part.mimetype,
+          };
+          break;
+        }
+      }
+
+      if (!photoData) {
+        return reply.code(400).send({ error: 'Nenhum arquivo de imagem enviado' });
+      }
+
+      const result = await familyService.updateDependentAvatar(parsedParams.data.id, familyId, photoData);
+      if (!result) {
+        return reply.code(404).send({ error: 'Dependent not found' });
+      }
+      if ('error' in result && result.error === 'invalid_type') {
+        return reply.code(400).send({
+          error: 'Tipo de imagem inválido. Formatos suportados: JPEG, PNG, WEBP, GIF',
+        });
+      }
+
+      return reply.code(200).send(result);
+    }
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    '/api/family/dependents/:id/avatar',
+    {
+      schema: {
+        tags: ['family'],
+        summary: 'Remover foto de perfil do dependente',
+        description: 'Remove a foto do dependente da família.',
+        params: toJsonSchema(paramsSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = paramsSchema.safeParse(request.params);
+      if (!parsedParams.success) return reply.code(400).send({ error: 'Invalid ID' });
+
+      const familyId = await getFamilyId(request.userId);
+      const updated = await familyService.removeDependentAvatar(parsedParams.data.id, familyId);
+      if (!updated) return reply.code(404).send({ error: 'Dependent not found' });
+
+      return reply.code(200).send(updated);
     }
   );
 }

@@ -32,12 +32,16 @@ const mealUploads = fileURLToPath(
 const appointmentUploads = fileURLToPath(
   new URL('../data/uploads/appointments', import.meta.url),
 );
+const avatarUploads = fileURLToPath(
+  new URL('../data/uploads/avatars', import.meta.url),
+);
 
 import { ensureDatabaseSetup } from './db/setup.js';
 
 export async function buildServer() {
   mkdirSync(mealUploads, { recursive: true });
   mkdirSync(appointmentUploads, { recursive: true });
+  mkdirSync(avatarUploads, { recursive: true });
 
   ensureDatabaseSetup();
 

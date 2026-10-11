@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pencil, Plus, Trash2, User, Baby, Dog } from 'lucide-react';
+import { Pencil, Plus, Trash2, Baby, Dog } from 'lucide-react';
 import type { Member, Dependent } from '@health-tracker/shared';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
+import { UserAvatar } from '../../../components/ui/UserAvatar';
 import { useFamily, useDeleteMember, useDeleteDependent } from '../hooks/useFamily';
 import { MemberFormModal } from './MemberFormModal';
 import { DependentFormModal } from './DependentFormModal';
@@ -107,9 +108,7 @@ export function FamilyList() {
               <Card className="flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                      <User className="h-5 w-5" />
-                    </div>
+                    <UserAvatar name={member.name} avatarUrl={member.avatarUrl} size="md" />
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium text-slate-800 dark:text-slate-100">
@@ -161,13 +160,17 @@ export function FamilyList() {
               <Card className="flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                      {dependent.type === 'child' ? (
-                        <Baby className="h-5 w-5" />
-                      ) : (
-                        <Dog className="h-5 w-5" />
-                      )}
-                    </div>
+                    {dependent.avatarUrl ? (
+                      <UserAvatar name={dependent.name} avatarUrl={dependent.avatarUrl} size="md" />
+                    ) : (
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                        {dependent.type === 'child' ? (
+                          <Baby className="h-5 w-5" />
+                        ) : (
+                          <Dog className="h-5 w-5" />
+                        )}
+                      </div>
+                    )}
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-medium text-slate-800 dark:text-slate-100">

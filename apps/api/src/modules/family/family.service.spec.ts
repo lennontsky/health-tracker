@@ -81,3 +81,65 @@ describe('Family Service - getFamilyDirectory', () => {
     });
   });
 });
+
+describe('Family Service - Avatar Management', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should reject invalid photo mime type in updateMemberAvatar', async () => {
+    vi.mocked((db.query.users.findFirst as any)).mockResolvedValueOnce({
+      id: 'user-1',
+      name: 'Alice',
+      familyId: 'fam-1',
+      avatarUrl: null,
+    });
+
+    const { updateMemberAvatar } = await import('./family.service.js');
+    const result = await updateMemberAvatar('user-1', 'fam-1', {
+      buffer: Buffer.from('fake'),
+      filename: 'file.pdf',
+      mimetype: 'application/pdf',
+    });
+
+    expect(result).toEqual({ error: 'invalid_type' });
+  });
+
+  it('should return null if member does not exist in updateMemberAvatar', async () => {
+    vi.mocked((db.query.users.findFirst as any)).mockResolvedValueOnce(null);
+
+    const { updateMemberAvatar } = await import('./family.service.js');
+    const result = await updateMemberAvatar('user-nonexistent', 'fam-1', {
+      buffer: Buffer.from('fake'),
+      filename: 'photo.jpg',
+      mimetype: 'image/jpeg',
+    });
+
+    expect(result).toBeNull();
+  });
+
+  it('should remove member avatar and return updated member', async () => {
+    vi.mocked((db.query.users.findFirst as any)).mockResolvedValueOnce({
+      id: 'user-1',
+      name: 'Alice',
+      familyId: 'fam-1',
+      avatarUrl: '/uploads/avatars/old.jpg',
+    });
+
+    const mockReturning = vi.fn().mockResolvedValueOnce([
+      { id: 'user-1', name: 'Alice', familyId: 'fam-1', avatarUrl: null },
+    ]);
+    vi.mocked((db.update as any)).mockReturnValueOnce({
+      set: vi.fn().mockReturnValueOnce({
+        where: vi.fn().mockReturnValueOnce({
+          returning: mockReturning,
+        }),
+      }),
+    });
+
+    const { removeMemberAvatar } = await import('./family.service.js');
+    const result = await removeMemberAvatar('user-1', 'fam-1');
+
+    expect(result).toEqual({ id: 'user-1', name: 'Alice', familyId: 'fam-1', avatarUrl: null });
+  });
+});

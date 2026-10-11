@@ -123,6 +123,7 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
  ├── family_id (FK -> Families.id)
  ├── name (TEXT)
  ├── role (TEXT)
+ ├── avatar_url (TEXT / Opcional)
  └── created_at (TIMESTAMP)
 
  Tags
@@ -246,6 +247,7 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 | Sono | `GET/POST/PATCH/DELETE /api/sleep` |
 | Refeições | `GET/POST/DELETE /api/meals` (multipart para foto) |
 | **Consultas** | `GET /api/appointments` (filtro `?status=&subjectId=`), `GET /api/appointments/specialties`, `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id`, `POST /api/appointments/:id/attachments` (multipart), `DELETE /api/appointments/:id/attachments/:attachmentId` |
+| **Família** | `GET /api/family/members-and-dependents`, `POST/PATCH/DELETE /api/family/members`, `POST/DELETE /api/family/members/:id/avatar` (multipart), `POST/PATCH/DELETE /api/family/dependents` |
 | **Tags** | `GET/POST /api/tags`, `PATCH/DELETE /api/tags/:id` |
 | **Eventos** | `GET/POST /api/events` (filtro `?startDate=&endDate=&subjectId=`), `GET/PATCH/DELETE /api/events/:id` |
 | **Calendário** | `GET /api/calendar` (feed unificado com filtros `?startDate=&endDate=&subjectId=`) |
