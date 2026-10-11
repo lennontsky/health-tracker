@@ -13,6 +13,7 @@ import { CalendarPage } from './pages/CalendarPage';
 import { ListsPage } from './pages/ListsPage';
 import { FinancePage } from './pages/FinancePage';
 import { FamilySettingsPage } from './pages/FamilySettingsPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { SubjectProvider } from './contexts/SubjectContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 
@@ -38,6 +39,7 @@ function App() {
           <Route path="substancias" element={<SubstancesPage />} />
           <Route path="consultas" element={<AppointmentsPage />} />
           <Route path="familia" element={<FamilySettingsPage />} />
+          <Route path="configuracoes" element={<SettingsPage />} />
         </Route>
       </Routes>
     </BrowserRouter></SubjectProvider>
