@@ -20,6 +20,9 @@ Este módulo é responsável por prover a visão cronológica consolidada de eve
 3. **Isolamento de Tenant e Sujeito:**
    Todo evento gerado e listado deve obrigatoriamente respeitar o `user_id` e o `family_id` do usuário autenticado. O parâmetro opcional `subjectId` permite isolar a visualização da agenda para um membro específico da família.
 
+4. **Eventos de Exercício Físico e Fotos Locais:**
+   Eventos associados à tag `"Exercício"` suportam campos opcionais para categorização da atividade física (`activityCategoryId`), duração do treino (`durationMinutes`) e anexo/captura de fotos locais (`photoUrl`), armazenadas estritamente no monorepo via `POST /api/events/upload` (`/uploads/events/`).
+
 ## 🔄 Fluxo de Alimentação do Feed
 
 ```mermaid

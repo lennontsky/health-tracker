@@ -1,9 +1,44 @@
 import { and, asc, eq, gte, lte, or } from 'drizzle-orm';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { db } from '../../db/client.js';
 import { appointments, events, tags, users } from '../../db/schema.js';
 import type { EventInput, UpdateEventInput } from '@health-tracker/shared';
 import * as tagsService from '../tags/tags.service.js';
+
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
+const EXTENSION_MAP: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+
+const eventUploadsDir = fileURLToPath(
+  new URL('../../../data/uploads/events', import.meta.url),
+);
+
+export async function uploadEventPhoto(photo: { buffer: Buffer; filename: string; mimetype: string }) {
+  if (!ALLOWED_IMAGE_TYPES.has(photo.mimetype)) {
+    return { error: 'invalid_type' as const };
+  }
+
+  const ext = EXTENSION_MAP[photo.mimetype] || extname(photo.filename) || '.jpg';
+  const fileName = `${crypto.randomUUID()}${ext}`;
+  const filePath = join(eventUploadsDir, fileName);
+
+  await fs.promises.mkdir(eventUploadsDir, { recursive: true });
+  await fs.promises.writeFile(filePath, photo.buffer);
+  return { photoUrl: `/uploads/events/${fileName}` };
+}
 
 async function getUserFamilyId(userId: string) {
   const currentUser = await db.query.users.findFirst({
@@ -135,6 +170,9 @@ export async function createEvent(userId: string, data: EventInput) {
       recurrenceRule,
       isRecurring: isRecur,
       recurringEventId: data.recurringEventId ?? null,
+      activityCategoryId: data.activityCategoryId ?? null,
+      durationMinutes: data.durationMinutes ?? null,
+      photoUrl: data.photoUrl ?? null,
       createdAt: now,
     })
     .returning()
@@ -169,6 +207,16 @@ export async function updateEvent(userId: string, id: string, data: UpdateEventI
     tagId: data.tagId !== undefined ? data.tagId : undefined,
     subjectId: data.subjectId !== undefined ? data.subjectId : undefined,
   };
+
+  if (data.activityCategoryId !== undefined) {
+    updateValues.activityCategoryId = data.activityCategoryId;
+  }
+  if (data.durationMinutes !== undefined) {
+    updateValues.durationMinutes = data.durationMinutes;
+  }
+  if (data.photoUrl !== undefined) {
+    updateValues.photoUrl = data.photoUrl;
+  }
 
   if (data.recurrence !== undefined) {
     updateValues.recurrenceRule = data.recurrence ? JSON.stringify(data.recurrence) : null;

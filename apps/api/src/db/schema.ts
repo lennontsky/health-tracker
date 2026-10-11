@@ -65,6 +65,9 @@ export const events = sqliteTable(
     recurrenceRule: text('recurrence_rule'),
     isRecurring: integer('is_recurring', { mode: 'boolean' }).notNull().default(false),
     recurringEventId: text('recurring_event_id'),
+    activityCategoryId: text('activity_category_id'),
+    durationMinutes: integer('duration_minutes'),
+    photoUrl: text('photo_url'),
     createdAt: text('created_at').notNull(),
   },
   (table) => ({

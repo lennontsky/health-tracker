@@ -105,4 +105,42 @@ describe('Events Service', () => {
     expect(result.event.title).toContain('Cardiologia');
     expect(db.insert).toHaveBeenCalled();
   });
+
+  it('deve criar um evento com campos de exercício (categoria, duração e foto)', async () => {
+    vi.mocked(tagsService.getTagById).mockResolvedValueOnce({
+      id: 'tag-ex',
+      userId: 'user-1',
+      name: 'Exercício',
+      color: '#f97316',
+      isSystem: true,
+      createdAt: '2026-10-01T00:00:00Z',
+    });
+
+    vi.mocked(db.returning).mockReturnValueOnce({
+      all: vi.fn().mockReturnValueOnce([{
+        id: 'ev-exercise-1',
+        userId: 'user-1',
+        title: 'Treino de Pilates',
+        activityCategoryId: 'pilates',
+        durationMinutes: 50,
+        photoUrl: '/uploads/events/pilates.jpg',
+      }]),
+    } as any);
+
+    const result = await createEvent('user-1', {
+      title: 'Treino de Pilates',
+      startTime: '2026-10-15T09:00:00.000Z',
+      endTime: '2026-10-15T09:50:00.000Z',
+      tagId: 'tag-ex',
+      activityCategoryId: 'pilates',
+      durationMinutes: 50,
+      photoUrl: '/uploads/events/pilates.jpg',
+    });
+
+    expect(result.event.title).toBe('Treino de Pilates');
+    expect(result.event.activityCategoryId).toBe('pilates');
+    expect(result.event.durationMinutes).toBe(50);
+    expect(result.event.photoUrl).toBe('/uploads/events/pilates.jpg');
+    expect(db.insert).toHaveBeenCalled();
+  });
 });

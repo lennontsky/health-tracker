@@ -62,6 +62,48 @@ export const eventRoutes: FastifyPluginAsync = async (app) => {
   );
 
   app.post(
+    '/api/events/upload',
+    {
+      schema: {
+        tags: ['events'],
+        summary: 'Upload de foto de evento ou treino',
+        consumes: ['multipart/form-data'],
+      },
+    },
+    async (request, reply) => {
+      if (!request.isMultipart()) {
+        return reply.code(400).send({ error: 'Request must be multipart/form-data' });
+      }
+
+      let photoData: { buffer: Buffer; filename: string; mimetype: string } | null = null;
+      for await (const part of request.parts()) {
+        if (part.type === 'file') {
+          const buffer = await part.toBuffer();
+          photoData = {
+            buffer,
+            filename: part.filename,
+            mimetype: part.mimetype,
+          };
+          break;
+        }
+      }
+
+      if (!photoData) {
+        return reply.code(400).send({ error: 'Nenhum arquivo de imagem enviado' });
+      }
+
+      const result = await eventsService.uploadEventPhoto(photoData);
+      if ('error' in result && result.error === 'invalid_type') {
+        return reply.code(400).send({
+          error: 'Tipo de imagem inválido. Formatos suportados: JPEG, PNG, WEBP, GIF',
+        });
+      }
+
+      return reply.code(201).send(result);
+    },
+  );
+
+  app.post(
     '/api/events',
     {
       schema: {

@@ -3,6 +3,7 @@ import { RecurrenceActionDialog } from './RecurrenceActionDialog';
 import { useDeleteEvent, useUpdateEvent } from '../../hooks/use-calendar';
 import { useDeleteAppointment, useUpdateAppointment } from '../../features/appointments/hooks/useAppointments';
 import type { CalendarFeedItem, CalendarEvent, RecurrenceScope } from '@health-tracker/shared';
+import { EXERCISE_CATEGORIES } from '@health-tracker/shared';
 import {
   formatDate,
   formatDurationBetween,
@@ -20,6 +21,7 @@ import {
   ExternalLink,
   RotateCw,
   Copy,
+  Dumbbell,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -314,6 +316,60 @@ export function EventDetailPopover({
             </div>
           )}
         </div>
+
+        {/* Detalhes de Exercício se houver */}
+        {(() => {
+          const rawItem = item.originalItem as CalendarEvent | undefined;
+          const activityCategoryId = item.activityCategoryId || rawItem?.activityCategoryId;
+          const exerciseDuration = item.durationMinutes ?? rawItem?.durationMinutes;
+          const photoUrl = item.photoUrl || rawItem?.photoUrl;
+
+          if (!activityCategoryId && !exerciseDuration && !photoUrl) return null;
+
+          const exerciseCategoryLabel = activityCategoryId
+            ? EXERCISE_CATEGORIES.find((c) => c.id === activityCategoryId)?.label || activityCategoryId
+            : null;
+
+          return (
+            <div className="rounded-lg border border-indigo-100 bg-indigo-50/40 p-3 space-y-2.5 dark:border-indigo-900/40 dark:bg-indigo-950/20">
+              <div className="flex items-center justify-between text-xs font-semibold text-indigo-950 dark:text-indigo-200">
+                <span className="flex items-center gap-1.5">
+                  <Dumbbell className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                  Treino / Atividade Física
+                </span>
+                {exerciseCategoryLabel && (
+                  <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-medium text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-300">
+                    {exerciseCategoryLabel}
+                  </span>
+                )}
+              </div>
+
+              {exerciseDuration && (
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  Duração: <span className="font-semibold">{exerciseDuration} minutos</span>
+                </p>
+              )}
+
+              {photoUrl && (
+                <div className="pt-1">
+                  <a
+                    href={photoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block group"
+                    title="Clique para ver foto completa"
+                  >
+                    <img
+                      src={photoUrl}
+                      alt="Foto do treino"
+                      className="h-24 w-auto rounded-lg border border-slate-200 dark:border-slate-700 object-cover shadow-sm group-hover:opacity-90 transition-opacity"
+                    />
+                  </a>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Localização se houver */}
         {item.location && (

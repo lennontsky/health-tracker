@@ -6,12 +6,20 @@ import type { CalendarFeedItem } from '@health-tracker/shared';
 
 const mockCreateEvent = vi.fn().mockResolvedValue({ id: 'new-id' });
 const mockUpdateEvent = vi.fn().mockResolvedValue({ id: 'updated-id' });
+const mockUploadEventPhoto = vi.fn().mockResolvedValue({ photoUrl: '/uploads/events/mock.jpg' });
+
+const mockTags = [
+  { id: 'tag-ex', name: 'Exercício', color: '#f97316', isSystem: true },
+  { id: 'tag-work', name: 'Trabalho', color: '#8b5cf6', isSystem: true },
+  { id: 'tag-saude', name: 'Saúde', color: '#10b981', isSystem: true },
+];
 
 vi.mock('../../hooks/use-calendar', () => ({
   useCreateEvent: () => ({ mutateAsync: mockCreateEvent, isPending: false }),
   useUpdateEvent: () => ({ mutateAsync: mockUpdateEvent, isPending: false }),
-  useTags: () => ({ data: [], isLoading: false }),
+  useTags: () => ({ data: mockTags, isLoading: false }),
   useCreateTag: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUploadEventPhoto: () => ({ mutateAsync: mockUploadEventPhoto, isPending: false }),
 }));
 
 describe('EventFormModal', () => {
@@ -121,5 +129,176 @@ describe('EventFormModal', () => {
     expect(calledPayload.location).toBe('Clínica Reab');
     expect(calledPayload.description).toBe('Exercícios para o ombro');
     expect(calledPayload.tagId).toBe('tag-saude');
+  });
+
+  it('deve exibir campos de exercício e foto quando a tag "Exercício" for selecionada, com Pilates por padrão', () => {
+    render(
+      <EventFormModal
+        open={true}
+        onClose={vi.fn()}
+      />
+    );
+
+    // Inicialmente sem tag, campos não devem estar visíveis
+    expect(screen.queryByTestId('exercise-fields-container')).toBeNull();
+
+    // Clica na tag "Exercício"
+    const exerciseTagBtn = screen.getByRole('button', { name: /exercício/i });
+    fireEvent.click(exerciseTagBtn);
+
+    // Campos agora devem estar visíveis
+    expect(screen.getByTestId('exercise-fields-container')).toBeTruthy();
+
+    const categorySelect = screen.getByTestId('exercise-category-select') as HTMLSelectElement;
+    expect(categorySelect.value).toBe('pilates');
+
+    expect(screen.getByTestId('exercise-duration-input')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /carregar foto/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /tirar foto/i })).toBeTruthy();
+  });
+
+  it('deve ocultar campos de exercício quando outra tag for selecionada', () => {
+    render(
+      <EventFormModal
+        open={true}
+        onClose={vi.fn()}
+      />
+    );
+
+    // Seleciona Exercício
+    const exerciseTagBtn = screen.getByRole('button', { name: /exercício/i });
+    fireEvent.click(exerciseTagBtn);
+    expect(screen.getByTestId('exercise-fields-container')).toBeTruthy();
+
+    // Alterna para Trabalho
+    const workTagBtn = screen.getByRole('button', { name: /trabalho/i });
+    fireEvent.click(workTagBtn);
+
+    // Deve ficar oculto
+    expect(screen.queryByTestId('exercise-fields-container')).toBeNull();
+
+    // Alterna para Sem tag
+    const noTagBtn = screen.getByRole('button', { name: /sem tag/i });
+    fireEvent.click(noTagBtn);
+    expect(screen.queryByTestId('exercise-fields-container')).toBeNull();
+  });
+
+  it('deve enviar activityCategoryId, durationMinutes e photoUrl ao salvar evento com tag "Exercício"', async () => {
+    render(
+      <EventFormModal
+        open={true}
+        onClose={vi.fn()}
+      />
+    );
+
+    const titleInput = screen.getByPlaceholderText(/treino, reunião/i);
+    fireEvent.change(titleInput, { target: { value: 'Treino de Pilates' } });
+
+    // Seleciona a tag Exercício
+    const exerciseTagBtn = screen.getByRole('button', { name: /exercício/i });
+    fireEvent.click(exerciseTagBtn);
+
+    // Preenche duração
+    const durationInput = screen.getByTestId('exercise-duration-input');
+    fireEvent.change(durationInput, { target: { value: '55' } });
+
+    // Simula upload de foto
+    const fileInput = screen.getByTestId('exercise-photo-input');
+    const mockFile = new File(['dummy'], 'treino.jpg', { type: 'image/jpeg' });
+    fireEvent.change(fileInput, { target: { files: [mockFile] } });
+
+    await waitFor(() => {
+      expect(mockUploadEventPhoto).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('exercise-photo-preview')).toBeTruthy();
+    });
+
+    const submitBtn = screen.getByRole('button', { name: 'Criar Evento' });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(mockCreateEvent).toHaveBeenCalledTimes(1);
+    });
+
+    const payload = mockCreateEvent.mock.calls[0][0];
+    expect(payload.title).toBe('Treino de Pilates');
+    expect(payload.tagId).toBe('tag-ex');
+    expect(payload.activityCategoryId).toBe('pilates');
+    expect(payload.durationMinutes).toBe(55);
+    expect(payload.photoUrl).toBe('/uploads/events/mock.jpg');
+  });
+
+  it('deve carregar foto ao selecionar arquivo e permitir removê-la', async () => {
+    render(
+      <EventFormModal
+        open={true}
+        onClose={vi.fn()}
+      />
+    );
+
+    const exerciseTagBtn = screen.getByRole('button', { name: /exercício/i });
+    fireEvent.click(exerciseTagBtn);
+
+    const fileInput = screen.getByTestId('exercise-photo-input');
+    const mockFile = new File(['dummy'], 'treino.jpg', { type: 'image/jpeg' });
+    fireEvent.change(fileInput, { target: { files: [mockFile] } });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('exercise-photo-preview')).toBeTruthy();
+    });
+
+    // Clica no botão remover
+    const removeBtn = screen.getByTestId('remove-photo-button');
+    fireEvent.click(removeBtn);
+
+    expect(screen.queryByTestId('exercise-photo-preview')).toBeNull();
+  });
+
+  it('deve pré-preencher campos e foto ao editar evento de exercício existente', () => {
+    const mockEventToEdit: CalendarFeedItem = {
+      id: 'evt-pilates-1',
+      type: 'event',
+      title: 'Aula de Pilates Solo',
+      startTime: '2026-10-18T08:00:00.000Z',
+      endTime: '2026-10-18T09:00:00.000Z',
+      isAllDay: false,
+      tagId: 'tag-ex',
+      tag: { id: 'tag-ex', userId: 'user-1', name: 'Exercício', color: '#f97316', isSystem: true, createdAt: '2026-10-01' },
+      activityCategoryId: 'pilates',
+      durationMinutes: 60,
+      photoUrl: '/uploads/events/aula.jpg',
+      originalItem: {
+        id: 'evt-pilates-1',
+        userId: 'user-1',
+        title: 'Aula de Pilates Solo',
+        description: null,
+        location: null,
+        startTime: '2026-10-18T08:00:00.000Z',
+        endTime: '2026-10-18T09:00:00.000Z',
+        isAllDay: false,
+        tagId: 'tag-ex',
+        activityCategoryId: 'pilates',
+        durationMinutes: 60,
+        photoUrl: '/uploads/events/aula.jpg',
+        createdAt: '2026-10-01',
+      },
+    };
+
+    render(
+      <EventFormModal
+        open={true}
+        onClose={vi.fn()}
+        itemToEdit={mockEventToEdit}
+      />
+    );
+
+    expect(screen.getByTestId('exercise-fields-container')).toBeTruthy();
+
+    const categorySelect = screen.getByTestId('exercise-category-select') as HTMLSelectElement;
+    expect(categorySelect.value).toBe('pilates');
+
+    const durationInput = screen.getByTestId('exercise-duration-input') as HTMLInputElement;
+    expect(durationInput.value).toBe('60');
+
+    expect(screen.getByTestId('exercise-photo-preview')).toBeTruthy();
   });
 });

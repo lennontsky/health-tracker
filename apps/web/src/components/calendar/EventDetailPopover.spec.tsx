@@ -112,4 +112,33 @@ describe('EventDetailPopover', () => {
     expect(onDuplicate).toHaveBeenCalledTimes(1);
     expect(onDuplicate).toHaveBeenCalledWith(mockEvent);
   });
+
+  it('deve renderizar detalhes de exercício quando presentes', () => {
+    const mockExerciseEvent: CalendarFeedItem = {
+      id: 'evt-ex-1',
+      type: 'event',
+      title: 'Pilates Reformer',
+      startTime: '2026-10-15T09:00:00.000Z',
+      endTime: '2026-10-15T10:00:00.000Z',
+      isAllDay: false,
+      activityCategoryId: 'pilates',
+      durationMinutes: 50,
+      photoUrl: '/uploads/events/reformer.jpg',
+    };
+
+    render(
+      <EventDetailPopover
+        item={mockExerciseEvent}
+        open={true}
+        onClose={vi.fn()}
+        onEditEvent={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Treino / Atividade Física')).toBeTruthy();
+    expect(screen.getByText('Pilates')).toBeTruthy();
+    expect(screen.getByText(/50 minutos/)).toBeTruthy();
+    const img = screen.getByRole('img', { name: /foto do treino/i }) as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('/uploads/events/reformer.jpg');
+  });
 });

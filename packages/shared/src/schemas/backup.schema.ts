@@ -60,6 +60,9 @@ export const eventBackupItemSchema = z.object({
   recurrenceRule: z.string().nullable().optional(),
   isRecurring: booleanField.default(false),
   recurringEventId: z.string().nullable().optional(),
+  activityCategoryId: z.string().nullable().optional(),
+  durationMinutes: z.number().nullable().optional(),
+  photoUrl: z.string().nullable().optional(),
   createdAt: z.string(),
 });
 

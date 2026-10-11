@@ -1,17 +1,29 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Modal } from '../ui/Modal';
 import { TagSelector } from './TagSelector';
 import { RecurrenceSelector } from './RecurrenceSelector';
 import { RecurrenceActionDialog } from './RecurrenceActionDialog';
-import { useCreateEvent, useUpdateEvent } from '../../hooks/use-calendar';
+import {
+  useCreateEvent,
+  useUpdateEvent,
+  useTags,
+  useUploadEventPhoto,
+} from '../../hooks/use-calendar';
+import { CameraCapture } from '../../features/family/components/CameraCapture';
 import { isoToLocalInput, localInputToISO } from '../../lib/date';
+import {
+  EXERCISE_CATEGORIES,
+  DEFAULT_EXERCISE_CATEGORY_ID,
+} from '@health-tracker/shared';
 import type {
   CalendarFeedItem,
   CalendarEvent,
   RecurrenceRule,
   RecurrenceScope,
   UpdateEventInput,
+  Tag,
 } from '@health-tracker/shared';
+import { Camera, Dumbbell, Trash2, Upload } from 'lucide-react';
 
 type EventFormModalProps = {
   open: boolean;
@@ -35,6 +47,8 @@ export function EventFormModal({
   const isEditing = Boolean(itemToEdit && itemToEdit.type === 'event');
   const createEventMutation = useCreateEvent();
   const updateEventMutation = useUpdateEvent();
+  const uploadPhotoMutation = useUploadEventPhoto();
+  const { data: tags = [] } = useTags();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -45,9 +59,30 @@ export function EventFormModal({
   const [tagId, setTagId] = useState<string | null>(null);
   const [recurrence, setRecurrence] = useState<RecurrenceRule | null>(null);
 
+  const [activityCategoryId, setActivityCategoryId] = useState<string>(DEFAULT_EXERCISE_CATEGORY_ID);
+  const [durationMinutes, setDurationMinutes] = useState<string>('');
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [formError, setFormError] = useState<string | null>(null);
   const [isScopeDialogOpen, setIsScopeDialogOpen] = useState(false);
   const [pendingPayload, setPendingPayload] = useState<UpdateEventInput | null>(null);
+
+  const selectedTag =
+    tags.find((t: Tag) => t.id === tagId) ||
+    (itemToEdit?.tagId === tagId ? itemToEdit?.tag : null) ||
+    (duplicateItem?.tagId === tagId ? duplicateItem?.tag : null);
+
+  const isExerciseTag = Boolean(
+    selectedTag &&
+    selectedTag.name
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '') === 'exercicio'
+  );
 
   // Inicializa o formulário ao abrir
   useEffect(() => {
@@ -55,6 +90,8 @@ export function EventFormModal({
     setFormError(null);
     setIsScopeDialogOpen(false);
     setPendingPayload(null);
+    setIsCameraOpen(false);
+    setUploadError(null);
 
     if (itemToEdit && itemToEdit.type === 'event') {
       const original = itemToEdit.originalItem as CalendarEvent;
@@ -63,6 +100,9 @@ export function EventFormModal({
       setLocation(original.location || '');
       setIsAllDay(Boolean(original.isAllDay));
       setTagId(original.tagId || null);
+      setActivityCategoryId(original.activityCategoryId || DEFAULT_EXERCISE_CATEGORY_ID);
+      setDurationMinutes(original.durationMinutes ? String(original.durationMinutes) : '');
+      setPhotoUrl(original.photoUrl || null);
       setRecurrence(
         original?.recurrence || (itemToEdit.recurrence as RecurrenceRule | null) || null
       );
@@ -94,6 +134,23 @@ export function EventFormModal({
           : null;
       setTagId(validTagId);
 
+      const origEvt = duplicateItem.originalItem as CalendarEvent;
+      setActivityCategoryId(
+        origEvt?.activityCategoryId ||
+          (duplicateItem as any)?.activityCategoryId ||
+          DEFAULT_EXERCISE_CATEGORY_ID
+      );
+      setDurationMinutes(
+        origEvt?.durationMinutes
+          ? String(origEvt.durationMinutes)
+          : (duplicateItem as any)?.durationMinutes
+          ? String((duplicateItem as any).durationMinutes)
+          : ''
+      );
+      setPhotoUrl(
+        origEvt?.photoUrl || (duplicateItem as any)?.photoUrl || null
+      );
+
       setRecurrence(
         duplicateItem.recurrence ||
           (duplicateItem.originalItem as CalendarEvent)?.recurrence ||
@@ -114,6 +171,9 @@ export function EventFormModal({
       setLocation('');
       setIsAllDay(false);
       setTagId(null);
+      setActivityCategoryId(DEFAULT_EXERCISE_CATEGORY_ID);
+      setDurationMinutes('');
+      setPhotoUrl(null);
       setRecurrence(null);
 
       if (initialStartTime && initialEndTime) {
@@ -180,6 +240,7 @@ export function EventFormModal({
       }
     }
 
+    const parsedDuration = isExerciseTag && durationMinutes.trim() ? parseInt(durationMinutes, 10) : null;
     const payload: UpdateEventInput = {
       title: title.trim(),
       description: description.trim() || null,
@@ -189,6 +250,9 @@ export function EventFormModal({
       isAllDay,
       tagId,
       recurrence,
+      activityCategoryId: isExerciseTag ? (activityCategoryId || null) : null,
+      durationMinutes: parsedDuration && !isNaN(parsedDuration) && parsedDuration > 0 ? parsedDuration : null,
+      photoUrl: isExerciseTag ? (photoUrl || null) : null,
     };
 
     const isOriginalRecurring = Boolean(
@@ -258,7 +322,35 @@ export function EventFormModal({
     }
   };
 
-  const isSaving = createEventMutation.isPending || updateEventMutation.isPending;
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadError(null);
+    try {
+      const res = await uploadPhotoMutation.mutateAsync(file);
+      setPhotoUrl(res.photoUrl);
+    } catch (err: any) {
+      setUploadError(err?.message || 'Falha ao fazer upload da foto.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleCameraCapture = async (file: File) => {
+    setIsCameraOpen(false);
+    setUploadError(null);
+    try {
+      const res = await uploadPhotoMutation.mutateAsync(file);
+      setPhotoUrl(res.photoUrl);
+    } catch (err: any) {
+      setUploadError(err?.message || 'Falha ao fazer upload da foto da câmera.');
+    }
+  };
+
+  const isSaving =
+    createEventMutation.isPending ||
+    updateEventMutation.isPending ||
+    uploadPhotoMutation.isPending;
 
   return (
     <Modal
@@ -298,6 +390,138 @@ export function EventFormModal({
 
         {/* Seleção de Tag */}
         <TagSelector selectedTagId={tagId} onSelectTag={setTagId} />
+
+        {/* Campos Condicionais para a Tag 'Exercício' */}
+        {isExerciseTag && (
+          <div
+            data-testid="exercise-fields-container"
+            className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3.5 space-y-3 dark:border-indigo-900/40 dark:bg-indigo-950/20"
+          >
+            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-900 dark:text-indigo-200">
+              <Dumbbell className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <span>Detalhes do Treino / Atividade Física</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Categoria da Atividade
+                </label>
+                <select
+                  value={activityCategoryId}
+                  onChange={(e) => setActivityCategoryId(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  data-testid="exercise-category-select"
+                >
+                  {EXERCISE_CATEGORIES.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Duração (minutos)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  placeholder="Ex: 45, 60"
+                  value={durationMinutes}
+                  onChange={(e) => setDurationMinutes(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  data-testid="exercise-duration-input"
+                />
+              </div>
+            </div>
+
+            {/* Opção de Foto com Suporte Duplo */}
+            <div className="space-y-2 pt-1 border-t border-indigo-100/80 dark:border-indigo-900/30">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Foto do Treino
+              </label>
+
+              {isCameraOpen ? (
+                <CameraCapture
+                  onCapture={handleCameraCapture}
+                  onClose={() => setIsCameraOpen(false)}
+                />
+              ) : (
+                <div className="flex flex-col sm:flex-row items-center gap-3">
+                  {photoUrl ? (
+                    <div className="relative group rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 h-20 w-20 shrink-0 bg-slate-100 dark:bg-slate-800">
+                      <img
+                        src={photoUrl}
+                        alt="Foto do treino"
+                        className="h-full w-full object-cover"
+                        data-testid="exercise-photo-preview"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setPhotoUrl(null)}
+                        className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity"
+                        title="Remover foto"
+                        data-testid="remove-photo-button"
+                      >
+                        <Trash2 className="h-4 w-4 text-red-400" />
+                      </button>
+                    </div>
+                  ) : null}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={handleFileChange}
+                      className="hidden"
+                      data-testid="exercise-photo-input"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploadPhotoMutation.isPending}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 disabled:opacity-50"
+                    >
+                      <Upload className="h-3.5 w-3.5 text-slate-500" />
+                      {uploadPhotoMutation.isPending ? 'Enviando...' : photoUrl ? 'Trocar foto' : 'Carregar foto'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsCameraOpen(true)}
+                      disabled={uploadPhotoMutation.isPending}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 disabled:opacity-50"
+                    >
+                      <Camera className="h-3.5 w-3.5 text-slate-500" />
+                      Tirar foto
+                    </button>
+
+                    {photoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setPhotoUrl(null)}
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Remover
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {uploadError && (
+                <p className="text-xs text-red-500" data-testid="photo-upload-error">
+                  {uploadError}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex items-center gap-2">
           <input
