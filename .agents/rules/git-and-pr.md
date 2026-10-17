@@ -40,6 +40,10 @@ Caso seja necessário manter a branch remota ativa após o merge, inclua a tag `
 1. Todo PR deve obrigatoriamente referenciar a Issue que resolve no corpo (`Closes #X`).
 2. Adicione obrigatoriamente `@lennontsky` como reviewer em todos os PRs criados (`--reviewer lennontsky`).
 3. Nunca faça commits com mensagens genéricas como "fix", "update" ou "wip".
+4. **Codificação UTF-8 no GitHub CLI (`gh`) no Windows PowerShell:** NUNCA passe textos multilinha com acentos ou emojis diretamente via flag `--body "..."` inline no terminal, pois o PowerShell corrompe caracteres UTF-8 e emojis (`??` / `?`). Sempre:
+   - Configure o encoding UTF-8 na sessão antes de chamar o `gh`:
+     `[Console]::InputEncoding = [Console]::OutputEncoding = $OutputEncoding = [System.Text.Encoding]::UTF8`
+   - Salve o corpo do PR, Issue ou comentário em um arquivo temporário codificado em UTF-8 (ex: na pasta `scratch/` ou um `.tmp-gh-body.md` removido em seguida) e utilize **`--body-file <caminho-do-arquivo.md>`** nos comandos `gh pr create`, `gh pr edit`, `gh issue create`, `gh issue edit` e `gh issue comment`.
 
 ## Template Obrigatório no Corpo do PR
 
