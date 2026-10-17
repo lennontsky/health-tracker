@@ -135,4 +135,54 @@ describe('FamilyMedicationOverview', () => {
       expect.anything(),
     );
   });
+
+  it('deve renderizar medicamentos de crise na seção de resgate e permitir registrar dose', () => {
+    vi.mocked(familyHooks.useFamilyMedicationsOverview).mockReturnValue({
+      data: {
+        date: '2026-10-04',
+        members: [
+          {
+            subjectId: 'user-1',
+            subjectName: 'Eu Zinho',
+            subjectType: 'member',
+            totalDosesExpected: 0,
+            totalDosesTaken: 0,
+            allCompleted: true,
+            medications: [
+              {
+                id: 'med-sos-1',
+                name: 'Bombinha Salbutamol',
+                dosage: '2 puffs',
+                scheduledTime: '',
+                dosesPerDay: 1,
+                dosesTaken: 1,
+                isCompleted: true,
+                isAsNeeded: true,
+              },
+            ],
+          },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    } as any);
+
+    renderComponent();
+
+    expect(screen.getByText('Uso em crise / Resgate (Sob demanda)')).toBeDefined();
+    expect(screen.getByText('Bombinha Salbutamol')).toBeDefined();
+    expect(screen.getByText('1 tomada')).toBeDefined();
+
+    const registerDoseBtn = screen.getByRole('button', { name: /Registrar dose/i });
+    expect(registerDoseBtn).toBeDefined();
+
+    fireEvent.click(registerDoseBtn);
+    expect(mockMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        medicationId: 'med-sos-1',
+        subjectId: 'user-1',
+      }),
+      expect.anything(),
+    );
+  });
 });

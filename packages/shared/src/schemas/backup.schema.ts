@@ -72,8 +72,9 @@ export const medicationBackupItemSchema = z.object({
   subjectId: z.string().nullable().optional(),
   name: z.string(),
   dosage: z.string(),
-  scheduledTime: z.string(),
+  scheduledTime: z.string().optional().default(''),
   dosesPerDay: z.number().default(1),
+  isAsNeeded: booleanField.default(false),
   createdAt: z.string(),
 });
 

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "b9e488f5-0333-4740-9cc9-92ab570c0711",
+  "id": "819d6858-d927-4ac2-87b4-991f173eec71",
   "prevId": "561c0fa0-39e1-4d47-bbbe-2b7d1552f8d5",
   "tables": {
     "activities": {
@@ -1187,14 +1187,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'installments'"
-        },
         "installment_amount": {
           "name": "installment_amount",
           "type": "integer",
@@ -1211,21 +1203,6 @@
         },
         "paid_installments": {
           "name": "paid_installments",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "total_amount": {
-          "name": "total_amount",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "paid_amount": {
-          "name": "paid_amount",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -2210,7 +2187,8 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
+          "autoincrement": false,
+          "default": "''"
         },
         "doses_per_day": {
           "name": "doses_per_day",
@@ -2219,6 +2197,14 @@
           "notNull": true,
           "autoincrement": false,
           "default": 1
+        },
+        "is_as_needed": {
+          "name": "is_as_needed",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         },
         "created_at": {
           "name": "created_at",

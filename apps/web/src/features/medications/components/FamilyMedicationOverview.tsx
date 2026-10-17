@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  AlertCircle,
   Check,
   CheckCircle2,
   Pill,
@@ -209,48 +210,108 @@ function MemberOverviewCard({
             Nenhum medicamento ativo cadastrado.
           </div>
         ) : (
-          <div className="space-y-2">
-            {member.medications.map((med) => {
-              const isLogging = isPending && isLoggingMedId === med.id;
-              return (
-                <div
-                  key={med.id}
-                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 dark:border-slate-800 dark:bg-slate-800/50"
-                >
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-                      <Pill className="h-3.5 w-3.5" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                        {med.name}
-                      </p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                        {med.dosage} · {med.scheduledTime} ({med.dosesTaken}/{med.dosesPerDay})
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {med.isCompleted ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                        <Check className="h-3 w-3" />
-                        Concluído
-                      </span>
-                    ) : (
-                      <Button
-                        onClick={() => onTake(med.id, member.subjectId)}
-                        disabled={isPending}
-                        className="flex items-center gap-1 px-2.5 py-1 text-xs"
+          <div className="space-y-3">
+            {/* Medicamentos de Rotina */}
+            {member.medications.filter((m) => !m.isAsNeeded).length > 0 && (
+              <div className="space-y-2">
+                {member.medications
+                  .filter((m) => !m.isAsNeeded)
+                  .map((med) => {
+                    const isLogging = isPending && isLoggingMedId === med.id;
+                    return (
+                      <div
+                        key={med.id}
+                        className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/60 p-2.5 dark:border-slate-800 dark:bg-slate-800/50"
                       >
-                        <Check className="h-3 w-3" />
-                        {isLogging ? 'Salvando...' : 'Tomar'}
-                      </Button>
-                    )}
-                  </div>
+                        <div className="flex items-center gap-2">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                            <Pill className="h-3.5 w-3.5" />
+                          </div>
+                          <div>
+                            <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                              {med.name}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {med.dosage} · {med.scheduledTime} ({med.dosesTaken}/{med.dosesPerDay})
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          {med.isCompleted ? (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                              <Check className="h-3 w-3" />
+                              Concluído
+                            </span>
+                          ) : (
+                            <Button
+                              onClick={() => onTake(med.id, member.subjectId)}
+                              disabled={isPending}
+                              className="flex items-center gap-1 px-2.5 py-1 text-xs"
+                            >
+                              <Check className="h-3 w-3" />
+                              {isLogging ? 'Salvando...' : 'Tomar'}
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+
+            {/* Medicamentos de Crise / SOS */}
+            {member.medications.filter((m) => m.isAsNeeded).length > 0 && (
+              <div className="pt-1">
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                  Uso em crise / Resgate (Sob demanda)
+                </p>
+                <div className="space-y-1.5">
+                  {member.medications
+                    .filter((m) => m.isAsNeeded)
+                    .map((med) => {
+                      const isLogging = isPending && isLoggingMedId === med.id;
+                      return (
+                        <div
+                          key={med.id}
+                          className="flex items-center justify-between rounded-xl border border-amber-100 bg-amber-50/40 p-2.5 dark:border-amber-950/40 dark:bg-amber-950/20"
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300">
+                              <AlertCircle className="h-3.5 w-3.5" />
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-1.5">
+                                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                  {med.name}
+                                </p>
+                                {med.dosesTaken > 0 && (
+                                  <span className="inline-flex items-center rounded-full bg-emerald-100 px-1.5 py-0.2 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                                    {med.dosesTaken} tomada{med.dosesTaken > 1 ? 's' : ''}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                {med.dosage} · Uso sob demanda
+                              </p>
+                            </div>
+                          </div>
+
+                          <Button
+                            variant="secondary"
+                            onClick={() => onTake(med.id, member.subjectId)}
+                            disabled={isPending}
+                            className="flex items-center gap-1 px-2.5 py-1 text-xs text-amber-800 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/40"
+                          >
+                            <Check className="h-3 w-3" />
+                            {isLogging ? 'Salvando...' : 'Registrar dose'}
+                          </Button>
+                        </div>
+                      );
+                    })}
                 </div>
-              );
-            })}
+              </div>
+            )}
           </div>
         )}
       </div>

@@ -96,8 +96,15 @@
     {
       "idx": 13,
       "version": "6",
-      "when": 1792228262926,
-      "tag": "0013_add_type_and_free_mode_to_finance_debts",
+      "when": 1792225419880,
+      "tag": "0013_worried_golden_guardian",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1792231202755,
+      "tag": "0014_add_type_and_free_mode_to_finance_debts",
       "breakpoints": true
     }
   ]

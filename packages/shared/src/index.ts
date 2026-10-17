@@ -27,8 +27,9 @@ export const medicationSchema = z.object({
   subjectId: z.string().uuid().optional(),
   name: z.string().min(1),
   dosage: z.string().min(1),
-  scheduledTime: z.string(),
-  dosesPerDay: z.number().int().min(1).default(1)
+  scheduledTime: z.string().optional().default(''),
+  dosesPerDay: z.number().int().min(1).default(1),
+  isAsNeeded: z.boolean().default(false),
 });
 
 export type MedicationInput = z.infer<typeof medicationSchema>;
@@ -270,6 +271,7 @@ export type Medication = {
   dosage: string;
   scheduledTime: string;
   dosesPerDay: number;
+  isAsNeeded: boolean;
   createdAt: string;
 };
 
@@ -369,6 +371,7 @@ export type PendingMedication = {
   scheduledTime: string;
   dosesPerDay: number;
   dosesTaken: number;
+  isAsNeeded?: boolean;
   subjectId?: string | null;
   subjectName?: string | null;
   subjectType?: SubjectType | null;
@@ -382,6 +385,7 @@ export type FamilyMemberMedicationItem = {
   dosesPerDay: number;
   dosesTaken: number;
   isCompleted: boolean;
+  isAsNeeded?: boolean;
 };
 
 export type FamilyMemberMedicationStatus = {
@@ -415,6 +419,7 @@ export type DailySummaryResponse = {
   totalLogs: number;
   pendingMedications: PendingMedication[];
   completedMedications: PendingMedication[];
+  asNeededMedications?: PendingMedication[];
   upcomingAppointment: Appointment | null;
   timeline: DailyTimelineItem[];
 };

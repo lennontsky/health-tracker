@@ -110,6 +110,7 @@ describe('MedicationFormModal', () => {
       dosesPerDay: 2,
       subjectId: '00000000-0000-0000-0000-000000000001',
       userId: '00000000-0000-0000-0000-000000000001',
+      isAsNeeded: false,
       createdAt: '2026-10-04T00:00:00Z',
     };
 
@@ -136,6 +137,29 @@ describe('MedicationFormModal', () => {
           subjectId: 'user-2',
         }),
       },
+      expect.any(Object),
+    );
+  });
+
+  it('deve submeter medicamento de crise / SOS quando o checkbox estiver marcado', () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MedicationFormModal open={true} onClose={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Nome/i), { target: { value: 'Dipirona' } });
+    fireEvent.change(screen.getByLabelText(/Dosagem/i), { target: { value: '500mg' } });
+    fireEvent.click(screen.getByLabelText(/Medicamento de crise \/ SOS/i));
+
+    fireEvent.click(screen.getByRole('button', { name: /Salvar/i }));
+
+    expect(mockCreateMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Dipirona',
+        dosage: '500mg',
+        isAsNeeded: true,
+      }),
       expect.any(Object),
     );
   });
