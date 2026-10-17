@@ -591,7 +591,19 @@ export type CalendarEvent = {
   scope?: RecurrenceScope;
 };
 
-export type CalendarEntryType = 'event' | 'appointment';
+export type CalendarEntryType = 'event' | 'appointment' | 'recurring_bill';
+
+export type CalendarBillDetails = {
+  billId: string;
+  expectedAmount: number;
+  paidAmount?: number;
+  paidAt?: string;
+  paidTransactionId?: string;
+  status: 'pending' | 'paid';
+  categoryId?: string;
+  dueDay: number;
+  monthYear: string;
+};
 
 export type CalendarFeedItem = {
   id: string;
@@ -609,7 +621,8 @@ export type CalendarFeedItem = {
   durationMinutes?: number | null;
   photoUrl?: string | null;
   status?: AppointmentStatus;
-  originalItem?: CalendarEvent | Appointment;
+  billDetails?: CalendarBillDetails;
+  originalItem?: CalendarEvent | Appointment | any;
   isRecurring?: boolean;
   recurringEventId?: string | null;
   recurrence?: RecurrenceRule | null;
