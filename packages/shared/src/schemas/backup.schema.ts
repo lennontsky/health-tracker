@@ -174,6 +174,7 @@ export const mealBackupItemSchema = z.object({
   subjectId: z.string().nullable().optional(),
   category: z.enum(['breakfast', 'lunch', 'dinner', 'snack']).or(z.string()),
   description: z.string(),
+  tags: jsonArrayField.default([]),
   photoPath: z.string().nullable().optional(),
   eatenAt: z.string(),
 });

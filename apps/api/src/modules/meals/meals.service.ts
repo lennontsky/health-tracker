@@ -43,16 +43,25 @@ export async function deletePhotoFile(photoPath: string | null) {
   }
 }
 
-export async function listMeals(userId: string, subjectId?: string) {
+export async function listMeals(userId: string, subjectId?: string, tag?: string) {
   const conditions = [eq(meals.userId, userId)];
   if (subjectId) {
     conditions.push(eq(meals.subjectId, subjectId));
   }
-  return db
+  const result = await db
     .select()
     .from(meals)
     .where(and(...conditions))
     .orderBy(desc(meals.eatenAt));
+
+  if (tag) {
+    const normalizedTag = tag.toLowerCase().trim();
+    return result.filter((meal) =>
+      meal.tags?.some((t) => t.toLowerCase() === normalizedTag),
+    );
+  }
+
+  return result;
 }
 
 export async function getMeal(id: string, userId: string) {
@@ -77,6 +86,7 @@ export async function createMeal(userId: string, data: any, photoPath: string | 
       userId,
       category: data.category,
       description: data.description,
+      tags: data.tags ?? [],
       photoPath,
       eatenAt: data.eatenAt
         ? new Date(data.eatenAt).toISOString()
@@ -87,16 +97,20 @@ export async function createMeal(userId: string, data: any, photoPath: string | 
 }
 
 export async function updateMeal(id: string, userId: string, data: any, photoPath?: string) {
+  const updateData: Record<string, any> = {
+    photoPath,
+  };
+
+  if (data.category !== undefined) updateData.category = data.category;
+  if (data.description !== undefined) updateData.description = data.description;
+  if (data.tags !== undefined) updateData.tags = data.tags;
+  if (data.eatenAt !== undefined) {
+    updateData.eatenAt = new Date(data.eatenAt).toISOString();
+  }
+
   const [meal] = await db
     .update(meals)
-    .set({
-      category: data.category,
-      description: data.description,
-      eatenAt: data.eatenAt
-        ? new Date(data.eatenAt).toISOString()
-        : undefined,
-      photoPath,
-    })
+    .set(updateData)
     .where(
       and(
         eq(meals.id, id),
