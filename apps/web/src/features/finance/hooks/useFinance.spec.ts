@@ -188,4 +188,111 @@ describe('useFinance', () => {
     // Fluxo de caixa estrito em conta = 0 - 50.000 = -50.000
     expect(result.current.cashFlowBalance).toBe(-50000);
   });
+
+  it('deve cadastrar dívida/parcelamento, projetar parcela no mês e gerar amortização de 12 meses', () => {
+    const { result } = renderHook(() => useFinance('2026-10'), { wrapper });
+
+    act(() => {
+      result.current.addDebt({
+        title: 'Notebook Dell',
+        creditor: 'Nubank',
+        categoryId: 'cat-lazer',
+        installmentAmount: 50000, // R$ 500,00
+        totalInstallments: 10,
+        paidInstallments: 2,
+        startMonthYear: '2026-08', // Ago=1, Set=2, Out=3
+        dueDay: 15,
+      });
+    });
+
+    expect(result.current.debts).toHaveLength(1);
+    const debt = result.current.debts[0];
+    expect(debt.currentInstallmentInMonth).toBe(3);
+    expect(debt.isProjectedInMonth).toBe(true);
+    expect(debt.statusInMonth).toBe('pending');
+    expect(debt.totalAmount).toBe(500000);
+    expect(debt.amortizedAmount).toBe(100000);
+    expect(debt.remainingBalance).toBe(400000);
+    expect(debt.progressPercentage).toBe(20);
+    expect(result.current.pendingDebtsAmount).toBe(50000);
+    expect(result.current.amortizationSchedule).toHaveLength(12);
+    expect(result.current.amortizationSchedule[0].installmentsTotal).toBe(50000);
+  });
+
+  it('deve quitar parcela da dívida no mês e registrar despesa vinculada no extrato', () => {
+    const { result } = renderHook(() => useFinance('2026-10'), { wrapper });
+
+    let debtId = '';
+    act(() => {
+      const created = result.current.addDebt({
+        title: 'Empréstimo Reforma',
+        creditor: 'Itaú',
+        categoryId: 'cat-moradia',
+        installmentAmount: 120000,
+        totalInstallments: 12,
+        paidInstallments: 0,
+        startMonthYear: '2026-10',
+        dueDay: 10,
+      });
+      debtId = created.id;
+    });
+
+    act(() => {
+      result.current.payDebtInstallment(debtId, 120000, 'Eu Zinho', 'pix');
+    });
+
+    const updatedDebt = result.current.debts.find((d) => d.id === debtId);
+    expect(updatedDebt?.paidInstallments).toBe(1);
+    expect(updatedDebt?.statusInMonth).toBe('paid');
+    expect(result.current.transactions[0].debtId).toBe(debtId);
+    expect(result.current.transactions[0].description).toContain('Empréstimo Reforma - Parcela 1/12');
+  });
+
+  it('deve importar e substituir dívidas via planilha localmente quando offline', async () => {
+    const { result } = renderHook(() => useFinance('2026-10'), { wrapper });
+
+    act(() => {
+      result.current.addDebt({
+        title: 'Dívida Antiga',
+        creditor: 'Banco X',
+        categoryId: 'cat-moradia',
+        installmentAmount: 30000,
+        totalInstallments: 6,
+        paidInstallments: 1,
+        startMonthYear: '2026-09',
+        dueDay: 5,
+      });
+    });
+
+    expect(result.current.debts).toHaveLength(1);
+
+    await act(async () => {
+      await result.current.importSpreadsheet({
+        sheets: [
+          {
+            monthYear: '2026-10',
+            debts: [
+              {
+                title: 'Financiamento Solar',
+                creditor: 'BV Financeira',
+                categoryName: 'Moradia & Contas',
+                installmentAmount: 75000,
+                currentInstallment: 4,
+                totalInstallments: 24,
+                dueDay: 20,
+                status: 'paid',
+              },
+            ],
+            rows: [],
+          },
+        ],
+      });
+    });
+
+    expect(result.current.debts).toHaveLength(1);
+    expect(result.current.debts[0].title).toBe('Financiamento Solar');
+    expect(result.current.debts[0].creditor).toBe('BV Financeira');
+    expect(result.current.debts[0].paidInstallments).toBe(4);
+    expect(result.current.debts[0].startMonthYear).toBe('2026-07');
+  });
 });

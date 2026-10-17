@@ -109,4 +109,46 @@ describe('Finance Spreadsheet Utilities', () => {
 
     expect(imported).toEqual(legacyData);
   });
+
+  it('should round-trip export and import monthly debts section (DÍVIDAS E PARCELAMENTOS)', () => {
+    const exportedWithDebts = {
+      sheets: [
+        {
+          monthYear: '2026-10',
+          budget: {
+            totalIncomeTarget: 850000,
+            categoryBudgets: [{ categoryName: 'Transporte', plannedAmount: 200000 }],
+          },
+          debts: [
+            {
+              title: 'Financiamento Carro',
+              creditor: 'Santander',
+              categoryName: 'Transporte',
+              installmentAmount: 125000,
+              currentInstallment: 3,
+              totalInstallments: 12,
+              dueDay: 15,
+              status: 'paid' as const,
+            },
+            {
+              title: 'Geladeira Frost Free',
+              creditor: 'Nubank',
+              categoryName: 'Moradia',
+              installmentAmount: 35000,
+              currentInstallment: 1,
+              totalInstallments: 10,
+              dueDay: 10,
+              status: 'pending' as const,
+            },
+          ],
+          rows: [],
+        },
+      ],
+    };
+
+    const buffer = buildSpreadsheetWorkbookBuffer(exportedWithDebts);
+    const imported = parseSpreadsheetWorkbookBuffer(buffer);
+
+    expect(imported).toEqual(exportedWithDebts);
+  });
 });

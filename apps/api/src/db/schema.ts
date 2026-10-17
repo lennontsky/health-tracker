@@ -552,6 +552,7 @@ export const financeTransactions = sqliteTable('finance_transactions', {
   paymentMethod: text('payment_method', { enum: ['pix', 'credit_card', 'debit_card', 'meal_voucher', 'cash'] }).notNull(),
   authorName: text('author_name'),
   recurringBillId: text('recurring_bill_id'),
+  debtId: text('debt_id'),
   transactionDate: text('transaction_date').notNull(),
   createdAt: text('created_at').notNull(),
 });
@@ -564,6 +565,22 @@ export const financeRecurringBills = sqliteTable('finance_recurring_bills', {
   title: text('title').notNull(),
   expectedAmount: integer('expected_amount').notNull(), // Em centavos
   dueDay: integer('due_day').notNull(),
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  createdAt: text('created_at').notNull(),
+});
+
+export const financeDebts = sqliteTable('finance_debts', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  familyId: text('family_id').references(() => families.id),
+  categoryId: text('category_id').references(() => financeCategories.id),
+  title: text('title').notNull(),
+  creditor: text('creditor').notNull(),
+  installmentAmount: integer('installment_amount').notNull(), // Em centavos
+  totalInstallments: integer('total_installments').notNull(),
+  paidInstallments: integer('paid_installments').notNull().default(0),
+  startMonthYear: text('start_month_year').notNull(),
+  dueDay: integer('due_day').notNull().default(10),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
   createdAt: text('created_at').notNull(),
 });
@@ -583,6 +600,7 @@ export const financeCategoriesRelations = relations(financeCategories, ({ one, m
   family: one(families, { fields: [financeCategories.familyId], references: [families.id] }),
   transactions: many(financeTransactions),
   recurringBills: many(financeRecurringBills),
+  debts: many(financeDebts),
 }));
 
 export const financeTransactionsRelations = relations(financeTransactions, ({ one }) => ({
@@ -596,6 +614,12 @@ export const financeRecurringBillsRelations = relations(financeRecurringBills, (
   user: one(users, { fields: [financeRecurringBills.userId], references: [users.id] }),
   family: one(families, { fields: [financeRecurringBills.familyId], references: [families.id] }),
   category: one(financeCategories, { fields: [financeRecurringBills.categoryId], references: [financeCategories.id] }),
+}));
+
+export const financeDebtsRelations = relations(financeDebts, ({ one }) => ({
+  user: one(users, { fields: [financeDebts.userId], references: [users.id] }),
+  family: one(families, { fields: [financeDebts.familyId], references: [families.id] }),
+  category: one(financeCategories, { fields: [financeDebts.categoryId], references: [financeCategories.id] }),
 }));
 
 export const financeBudgetsRelations = relations(financeBudgets, ({ one }) => ({

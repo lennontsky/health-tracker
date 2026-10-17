@@ -4,22 +4,27 @@ import { db } from '../../db/client.js';
 import {
   financeBudgets,
   financeCategories,
+  financeDebts,
   financeRecurringBills,
   financeTransactions,
   users,
 } from '../../db/schema.js';
 import type {
   CreateFinanceCategoryInput,
+  CreateFinanceDebtInput,
   CreateFinanceRecurringBillInput,
   CreateFinanceTransactionInput,
   ExportFinanceSpreadsheetResponse,
+  FinanceSpreadsheetDebtRow,
   FinanceSpreadsheetRow,
   FinanceSpreadsheetSheet,
   ImportFinanceSpreadsheetInput,
   ImportFinanceSpreadsheetResult,
+  PayFinanceDebtInstallmentInput,
   PayFinanceRecurringBillInput,
   UpdateFinanceBudgetInput,
   UpdateFinanceCategoryInput,
+  UpdateFinanceDebtInput,
   UpdateFinanceRecurringBillInput,
   UpdateFinanceTransactionInput,
 } from '@health-tracker/shared';
@@ -247,6 +252,7 @@ export async function createFinanceTransaction(
     paymentMethod: data.paymentMethod || 'pix',
     authorName: data.authorName || null,
     recurringBillId: data.recurringBillId || null,
+    debtId: data.debtId || null,
     transactionDate: data.transactionDate || now,
     createdAt: now,
   });
@@ -452,6 +458,242 @@ export async function payFinanceRecurringBill(
 }
 
 // ==========================================
+// DÍVIDAS, EMPRÉSTIMOS E PARCELAMENTOS LONGOS (Issue #129)
+// ==========================================
+
+export function getInstallmentIndexForMonth(
+  startMonthYear: string,
+  targetMonthYear: string,
+): number {
+  const [startY, startM] = startMonthYear.split('-').map(Number);
+  const [targetY, targetM] = targetMonthYear.split('-').map(Number);
+  if (!startY || !startM || !targetY || !targetM) return 0;
+  return (targetY - startY) * 12 + (targetM - startM) + 1;
+}
+
+export function shiftMonthYearString(monthYear: string, deltaMonths: number): string {
+  const [y, m] = monthYear.split('-').map(Number);
+  if (!y || !m) return monthYear;
+  const date = new Date(Date.UTC(y, m - 1 + deltaMonths, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function enrichDebtRecord(
+  debt: typeof financeDebts.$inferSelect,
+  monthYear?: string,
+  paidTxInMonth?: typeof financeTransactions.$inferSelect,
+) {
+  const paidInstallments = Math.min(
+    debt.totalInstallments,
+    Math.max(0, debt.paidInstallments || 0),
+  );
+  const totalAmount = debt.installmentAmount * debt.totalInstallments;
+  const amortizedAmount = debt.installmentAmount * paidInstallments;
+  const remainingInstallments = Math.max(0, debt.totalInstallments - paidInstallments);
+  const remainingBalance = debt.installmentAmount * remainingInstallments;
+  const progressPercentage =
+    debt.totalInstallments > 0
+      ? Math.round((paidInstallments / debt.totalInstallments) * 100)
+      : 0;
+
+  let currentInstallmentInMonth: number | null = null;
+  let isProjectedInMonth = false;
+  let statusInMonth: 'paid' | 'pending' | 'not_applicable' = 'not_applicable';
+
+  if (monthYear && /^\d{4}-\d{2}$/.test(monthYear)) {
+    const idx = getInstallmentIndexForMonth(debt.startMonthYear, monthYear);
+    if (idx >= 1 && idx <= debt.totalInstallments) {
+      currentInstallmentInMonth = idx;
+      isProjectedInMonth = true;
+      const isPaidByOffsetOrTx = Boolean(paidTxInMonth) || idx <= paidInstallments;
+      statusInMonth = isPaidByOffsetOrTx ? 'paid' : 'pending';
+    }
+  }
+
+  return {
+    ...debt,
+    paidInstallments,
+    isActive: Boolean(debt.isActive),
+    currentInstallmentInMonth,
+    isProjectedInMonth,
+    statusInMonth,
+    paidAmountInMonth: paidTxInMonth ? paidTxInMonth.amount : undefined,
+    paidAtInMonth: paidTxInMonth ? paidTxInMonth.transactionDate : undefined,
+    paidTransactionIdInMonth: paidTxInMonth ? paidTxInMonth.id : undefined,
+    totalAmount,
+    amortizedAmount,
+    remainingBalance,
+    remainingInstallments,
+    progressPercentage,
+  };
+}
+
+export async function listFinanceDebts(userId: string, monthYear?: string) {
+  const debts = await db.query.financeDebts.findMany({
+    where: and(eq(financeDebts.userId, userId), eq(financeDebts.isActive, true)),
+    orderBy: [asc(financeDebts.dueDay), asc(financeDebts.createdAt)],
+  });
+
+  if (!monthYear) {
+    return debts.map((d) => enrichDebtRecord(d));
+  }
+
+  const paidTransactions = await listFinanceTransactions(userId, {
+    monthYear,
+    type: 'expense',
+  });
+
+  const paidDebtMap = new Map<string, (typeof paidTransactions)[0]>();
+  for (const tx of paidTransactions) {
+    if (tx.debtId) {
+      paidDebtMap.set(tx.debtId, tx);
+    }
+  }
+
+  return debts.map((d) => enrichDebtRecord(d, monthYear, paidDebtMap.get(d.id)));
+}
+
+export async function createFinanceDebt(userId: string, data: CreateFinanceDebtInput) {
+  const familyId = await getUserFamilyId(userId);
+  const now = new Date().toISOString();
+  const id = crypto.randomUUID();
+  const paidInstallments = Math.min(
+    data.totalInstallments,
+    Math.max(0, data.paidInstallments ?? 0),
+  );
+
+  await db.insert(financeDebts).values({
+    id,
+    userId,
+    familyId,
+    categoryId: data.categoryId,
+    title: data.title.trim(),
+    creditor: data.creditor.trim(),
+    installmentAmount: data.installmentAmount,
+    totalInstallments: data.totalInstallments,
+    paidInstallments,
+    startMonthYear: data.startMonthYear,
+    dueDay: data.dueDay ?? 10,
+    isActive: true,
+    createdAt: now,
+  });
+
+  const created = await db.query.financeDebts.findFirst({
+    where: eq(financeDebts.id, id),
+  });
+
+  return enrichDebtRecord(created!, data.startMonthYear);
+}
+
+export async function updateFinanceDebt(
+  userId: string,
+  id: string,
+  data: UpdateFinanceDebtInput,
+) {
+  const existing = await db.query.financeDebts.findFirst({
+    where: and(eq(financeDebts.id, id), eq(financeDebts.userId, userId)),
+  });
+
+  if (!existing) return null;
+
+  const nextTotal = data.totalInstallments ?? existing.totalInstallments;
+  const nextPaid =
+    data.paidInstallments !== undefined
+      ? Math.min(nextTotal, Math.max(0, data.paidInstallments))
+      : Math.min(nextTotal, existing.paidInstallments);
+
+  await db
+    .update(financeDebts)
+    .set({
+      title: data.title !== undefined ? data.title.trim() : existing.title,
+      creditor: data.creditor !== undefined ? data.creditor.trim() : existing.creditor,
+      categoryId: data.categoryId ?? existing.categoryId,
+      installmentAmount: data.installmentAmount ?? existing.installmentAmount,
+      totalInstallments: nextTotal,
+      paidInstallments: nextPaid,
+      startMonthYear: data.startMonthYear ?? existing.startMonthYear,
+      dueDay: data.dueDay ?? existing.dueDay,
+      isActive: data.isActive !== undefined ? Boolean(data.isActive) : existing.isActive,
+    })
+    .where(eq(financeDebts.id, id));
+
+  const updated = await db.query.financeDebts.findFirst({
+    where: eq(financeDebts.id, id),
+  });
+
+  return enrichDebtRecord(updated!);
+}
+
+export async function deleteFinanceDebt(userId: string, id: string) {
+  const existing = await db.query.financeDebts.findFirst({
+    where: and(eq(financeDebts.id, id), eq(financeDebts.userId, userId)),
+  });
+
+  if (!existing) return false;
+
+  await db.delete(financeDebts).where(eq(financeDebts.id, id));
+  return true;
+}
+
+export async function payFinanceDebtInstallment(
+  userId: string,
+  debtId: string,
+  data: PayFinanceDebtInstallmentInput,
+) {
+  const debt = await db.query.financeDebts.findFirst({
+    where: and(eq(financeDebts.id, debtId), eq(financeDebts.userId, userId)),
+  });
+
+  if (!debt) return null;
+
+  const now = new Date().toISOString();
+  const targetMonthYear = data.monthYear || now.slice(0, 7);
+  const idxInMonth = getInstallmentIndexForMonth(debt.startMonthYear, targetMonthYear);
+  const installmentNumber =
+    idxInMonth >= 1 && idxInMonth <= debt.totalInstallments
+      ? idxInMonth
+      : Math.min(debt.totalInstallments, (debt.paidInstallments || 0) + 1);
+
+  const actualAmount = data.actualAmount ?? debt.installmentAmount;
+  const nextPaidInstallments = Math.min(
+    debt.totalInstallments,
+    Math.max((debt.paidInstallments || 0) + 1, installmentNumber),
+  );
+
+  await db
+    .update(financeDebts)
+    .set({ paidInstallments: nextPaidInstallments })
+    .where(eq(financeDebts.id, debtId));
+
+  const transactionDate = now.startsWith(targetMonthYear)
+    ? now
+    : `${targetMonthYear}-${String(Math.min(28, debt.dueDay || 10)).padStart(2, '0')}T12:00:00.000Z`;
+
+  const transaction = await createFinanceTransaction(userId, {
+    type: 'expense',
+    amount: actualAmount,
+    description: `${debt.title} - Parcela ${installmentNumber}/${debt.totalInstallments} (${debt.creditor})`,
+    categoryId: debt.categoryId || '',
+    paymentMethod: data.paymentMethod || 'pix',
+    authorName: data.authorName,
+    debtId: debt.id,
+    transactionDate,
+  });
+
+  const updatedDebt = await db.query.financeDebts.findFirst({
+    where: eq(financeDebts.id, debtId),
+  });
+
+  return {
+    debtId,
+    paidAmount: actualAmount,
+    installmentNumber,
+    debt: enrichDebtRecord(updatedDebt!, targetMonthYear, transaction),
+    transaction,
+  };
+}
+
+// ==========================================
 // PLANEJAMENTO ORÇAMENTÁRIO (BUDGETS)
 // ==========================================
 
@@ -562,14 +804,19 @@ export async function exportFinanceSpreadsheet(
   userId: string,
   defaultMonthYear: string = '2026-10',
 ): Promise<ExportFinanceSpreadsheetResponse> {
-  const [categories, transactions] = await Promise.all([
+  const [categories, transactions, allDebts] = await Promise.all([
     listFinanceCategories(userId),
     listFinanceTransactions(userId),
+    db.query.financeDebts.findMany({
+      where: and(eq(financeDebts.userId, userId), eq(financeDebts.isActive, true)),
+      orderBy: [asc(financeDebts.dueDay), asc(financeDebts.createdAt)],
+    }),
   ]);
 
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
   const expenseCategories = categories.filter((c) => (c.type || 'expense') === 'expense');
   const sheetsMap = new Map<string, FinanceSpreadsheetRow[]>();
+  const paidDebtTxByMonth = new Map<string, Set<string>>();
 
   if (/^\d{4}-\d{2}$/.test(defaultMonthYear)) {
     sheetsMap.set(defaultMonthYear, []);
@@ -581,6 +828,13 @@ export async function exportFinanceSpreadsheet(
 
     if (!sheetsMap.has(monthYear)) {
       sheetsMap.set(monthYear, []);
+    }
+
+    if (tx.debtId && tx.type === 'expense') {
+      if (!paidDebtTxByMonth.has(monthYear)) {
+        paidDebtTxByMonth.set(monthYear, new Set());
+      }
+      paidDebtTxByMonth.get(monthYear)!.add(tx.debtId);
     }
 
     const catName = (tx.categoryId && categoryMap.get(tx.categoryId)?.name) || 'Outros';
@@ -615,12 +869,34 @@ export async function exportFinanceSpreadsheet(
       actualAmount: actualByCatName.get(cat.name.trim().toLowerCase()) || 0,
     }));
 
+    const paidDebtsInSheet = paidDebtTxByMonth.get(monthYear) || new Set<string>();
+    const sheetDebts: FinanceSpreadsheetDebtRow[] = [];
+
+    for (const debt of allDebts) {
+      const idx = getInstallmentIndexForMonth(debt.startMonthYear, monthYear);
+      if (idx >= 1 && idx <= debt.totalInstallments) {
+        const catName = (debt.categoryId && categoryMap.get(debt.categoryId)?.name) || 'Outros';
+        const isPaid = paidDebtsInSheet.has(debt.id) || idx <= (debt.paidInstallments || 0);
+        sheetDebts.push({
+          title: debt.title,
+          creditor: debt.creditor,
+          categoryName: catName,
+          installmentAmount: debt.installmentAmount,
+          currentInstallment: idx,
+          totalInstallments: debt.totalInstallments,
+          dueDay: debt.dueDay || 10,
+          status: isPaid ? 'paid' : 'pending',
+        });
+      }
+    }
+
     sheets.push({
       monthYear,
       budget: {
         totalIncomeTarget: budget.totalIncomeTarget || 0,
         categoryBudgets,
       },
+      ...(sheetDebts.length > 0 ? { debts: sheetDebts } : {}),
       rows: rows.sort((a, b) => a.date.localeCompare(b.date)),
     });
   }
@@ -640,6 +916,7 @@ export async function importFinanceSpreadsheet(
   let createdCategories = 0;
   let totalTransactions = 0;
   let updatedBudgets = 0;
+  let updatedDebts = 0;
 
   async function resolveOrCreateCategory(
     rawName: string,
@@ -671,6 +948,96 @@ export async function importFinanceSpreadsheet(
     }
 
     return matchedCategory;
+  }
+
+  // Consolida dívidas caso alguma aba possua a seção de Dívidas e Parcelamentos
+  const hasAnyDebtsSection = input.sheets.some((s) => s.debts !== undefined);
+  if (hasAnyDebtsSection) {
+    await db.delete(financeDebts).where(eq(financeDebts.userId, userId));
+
+    const consolidatedDebts = new Map<
+      string,
+      {
+        title: string;
+        creditor: string;
+        categoryName: string;
+        installmentAmount: number;
+        totalInstallments: number;
+        paidInstallments: number;
+        startMonthYear: string;
+        dueDay: number;
+      }
+    >();
+
+    for (const sheet of input.sheets) {
+      if (!sheet.debts) continue;
+      for (const debtRow of sheet.debts) {
+        const title = debtRow.title.trim();
+        const creditor = debtRow.creditor.trim();
+        if (!title || !creditor) continue;
+
+        const key = `${title.toLowerCase()}::${creditor.toLowerCase()}`;
+        const currentInstallment = Math.max(1, debtRow.currentInstallment || 1);
+        const totalInstallments = Math.max(
+          currentInstallment,
+          debtRow.totalInstallments || 1,
+        );
+        const inferredStartMonthYear = shiftMonthYearString(
+          sheet.monthYear,
+          -(currentInstallment - 1),
+        );
+        const inferredPaid =
+          debtRow.status === 'paid'
+            ? currentInstallment
+            : Math.max(0, currentInstallment - 1);
+
+        const prev = consolidatedDebts.get(key);
+        if (!prev) {
+          consolidatedDebts.set(key, {
+            title,
+            creditor,
+            categoryName: debtRow.categoryName || 'Outros',
+            installmentAmount: debtRow.installmentAmount,
+            totalInstallments,
+            paidInstallments: inferredPaid,
+            startMonthYear: inferredStartMonthYear,
+            dueDay: debtRow.dueDay || 10,
+          });
+        } else {
+          prev.installmentAmount = debtRow.installmentAmount;
+          prev.totalInstallments = Math.max(prev.totalInstallments, totalInstallments);
+          prev.paidInstallments = Math.min(
+            prev.totalInstallments,
+            Math.max(prev.paidInstallments, inferredPaid),
+          );
+          if (inferredStartMonthYear < prev.startMonthYear) {
+            prev.startMonthYear = inferredStartMonthYear;
+          }
+          prev.dueDay = debtRow.dueDay || prev.dueDay;
+          prev.categoryName = debtRow.categoryName || prev.categoryName;
+        }
+      }
+    }
+
+    for (const item of consolidatedDebts.values()) {
+      const cat = await resolveOrCreateCategory(item.categoryName, 'expense');
+      await db.insert(financeDebts).values({
+        id: crypto.randomUUID(),
+        userId,
+        familyId,
+        categoryId: cat.id,
+        title: item.title,
+        creditor: item.creditor,
+        installmentAmount: item.installmentAmount,
+        totalInstallments: item.totalInstallments,
+        paidInstallments: item.paidInstallments,
+        startMonthYear: item.startMonthYear,
+        dueDay: item.dueDay,
+        isActive: true,
+        createdAt: now,
+      });
+      updatedDebts++;
+    }
   }
 
   for (const sheet of input.sheets) {
@@ -727,6 +1094,7 @@ export async function importFinanceSpreadsheet(
         paymentMethod: row.paymentMethod || 'pix',
         authorName: row.authorName?.trim() || null,
         recurringBillId: null,
+        debtId: null,
         transactionDate: `${safeDate}T12:00:00.000Z`,
         createdAt: now,
       });
@@ -739,6 +1107,7 @@ export async function importFinanceSpreadsheet(
     totalTransactions,
     createdCategories,
     updatedBudgets,
+    ...(hasAnyDebtsSection ? { updatedDebts } : {}),
   };
 }
 

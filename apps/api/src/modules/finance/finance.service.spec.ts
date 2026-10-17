@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../db/client.js';
 import {
   createFinanceCategory,
+  createFinanceDebt,
   createFinanceRecurringBill,
   createFinanceTransaction,
   deleteFinanceCategory,
+  deleteFinanceDebt,
   deleteFinanceRecurringBill,
   deleteFinanceTransaction,
   exportFinanceSpreadsheet,
@@ -12,11 +14,14 @@ import {
   getFinanceSummary,
   importFinanceSpreadsheet,
   listFinanceCategories,
+  listFinanceDebts,
   listFinanceRecurringBills,
   listFinanceTransactions,
+  payFinanceDebtInstallment,
   payFinanceRecurringBill,
   saveFinanceBudget,
   updateFinanceCategory,
+  updateFinanceDebt,
   updateFinanceRecurringBill,
   updateFinanceTransaction,
 } from './finance.service.js';
@@ -40,6 +45,10 @@ vi.mock('../../db/client.js', () => {
           findMany: vi.fn(),
           findFirst: vi.fn(),
         },
+        financeDebts: {
+          findMany: vi.fn().mockResolvedValue([]),
+          findFirst: vi.fn(),
+        },
         financeBudgets: {
           findFirst: vi.fn(),
         },
@@ -59,6 +68,7 @@ describe('Finance Service', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(db.query.financeDebts.findMany).mockResolvedValue([]);
   });
 
   describe('Categories', () => {
@@ -522,6 +532,210 @@ describe('Finance Service', () => {
         createdCategories: 1,
         updatedBudgets: 1,
       });
+    });
+
+    it('should export projected debts per month and replace existing debts on spreadsheet import', async () => {
+      vi.mocked(db.query.financeCategories.findMany).mockResolvedValue([
+        { id: 'cat-transp', name: 'Transporte', color: 'blue', icon: 'Car', type: 'expense', isDefault: 1 },
+      ] as any);
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValue([]);
+      vi.mocked(db.query.financeDebts.findMany).mockResolvedValueOnce([
+        {
+          id: 'debt-1',
+          userId,
+          categoryId: 'cat-transp',
+          title: 'Financiamento Carro',
+          creditor: 'Santander',
+          installmentAmount: 125000,
+          totalInstallments: 12,
+          paidInstallments: 2,
+          startMonthYear: '2026-08',
+          dueDay: 15,
+          isActive: 1,
+          createdAt: '2026-08-01',
+        },
+      ] as any);
+      vi.mocked(db.query.financeBudgets.findFirst).mockResolvedValue(undefined);
+
+      const exported = await exportFinanceSpreadsheet(userId, '2026-10');
+      expect(exported.sheets[0].debts).toEqual([
+        {
+          title: 'Financiamento Carro',
+          creditor: 'Santander',
+          categoryName: 'Transporte',
+          installmentAmount: 125000,
+          currentInstallment: 3,
+          totalInstallments: 12,
+          dueDay: 15,
+          status: 'pending',
+        },
+      ]);
+
+      vi.mocked(db.query.users.findFirst).mockResolvedValue({ id: userId, familyId: 'fam-1' } as any);
+
+      const importedResult = await importFinanceSpreadsheet(userId, {
+        sheets: [
+          {
+            monthYear: '2026-10',
+            debts: [
+              {
+                title: 'Financiamento Carro',
+                creditor: 'Santander',
+                categoryName: 'Transporte',
+                installmentAmount: 125000,
+                currentInstallment: 3,
+                totalInstallments: 12,
+                dueDay: 15,
+                status: 'paid',
+              },
+            ],
+            rows: [],
+          },
+        ],
+      });
+
+      expect(importedResult.updatedDebts).toBe(1);
+    });
+  });
+
+  describe('Debts & Installments (Issue #129)', () => {
+    it('should list debts and project installment status for a target monthYear', async () => {
+      vi.mocked(db.query.financeDebts.findMany).mockResolvedValueOnce([
+        {
+          id: 'debt-1',
+          userId,
+          categoryId: 'cat-transp',
+          title: 'Financiamento Carro',
+          creditor: 'Santander',
+          installmentAmount: 120000,
+          totalInstallments: 10,
+          paidInstallments: 2,
+          startMonthYear: '2026-08',
+          dueDay: 15,
+          isActive: 1,
+          createdAt: '2026-08-01',
+        },
+      ] as any);
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([]);
+
+      const debtsOct = await listFinanceDebts(userId, '2026-10');
+      expect(debtsOct).toHaveLength(1);
+      expect(debtsOct[0].currentInstallmentInMonth).toBe(3);
+      expect(debtsOct[0].isProjectedInMonth).toBe(true);
+      expect(debtsOct[0].statusInMonth).toBe('pending');
+      expect(debtsOct[0].totalAmount).toBe(1200000);
+      expect(debtsOct[0].amortizedAmount).toBe(240000);
+      expect(debtsOct[0].remainingBalance).toBe(960000);
+      expect(debtsOct[0].progressPercentage).toBe(20);
+    });
+
+    it('should create, update, pay installment, and delete a debt', async () => {
+      vi.mocked(db.query.users.findFirst).mockResolvedValue({ id: userId, familyId: 'fam-1' } as any);
+      vi.mocked(db.query.financeDebts.findFirst).mockResolvedValueOnce({
+        id: 'debt-new',
+        userId,
+        categoryId: 'cat-1',
+        title: 'Geladeira',
+        creditor: 'Nubank',
+        installmentAmount: 35000,
+        totalInstallments: 10,
+        paidInstallments: 0,
+        startMonthYear: '2026-10',
+        dueDay: 10,
+        isActive: 1,
+        createdAt: '2026-10-01',
+      } as any);
+
+      const created = await createFinanceDebt(userId, {
+        title: 'Geladeira',
+        creditor: 'Nubank',
+        categoryId: 'cat-1',
+        installmentAmount: 35000,
+        totalInstallments: 10,
+        paidInstallments: 0,
+        startMonthYear: '2026-10',
+        dueDay: 10,
+      });
+      expect(created.title).toBe('Geladeira');
+      expect(created.currentInstallmentInMonth).toBe(1);
+
+      vi.mocked(db.query.financeDebts.findFirst)
+        .mockResolvedValueOnce({
+          id: 'debt-new',
+          userId,
+          categoryId: 'cat-1',
+          title: 'Geladeira',
+          creditor: 'Nubank',
+          installmentAmount: 35000,
+          totalInstallments: 10,
+          paidInstallments: 0,
+          startMonthYear: '2026-10',
+          dueDay: 10,
+          isActive: 1,
+        } as any)
+        .mockResolvedValueOnce({
+          id: 'debt-new',
+          userId,
+          categoryId: 'cat-1',
+          title: 'Geladeira',
+          creditor: 'Nubank',
+          installmentAmount: 35000,
+          totalInstallments: 10,
+          paidInstallments: 1,
+          startMonthYear: '2026-10',
+          dueDay: 10,
+          isActive: 1,
+        } as any);
+
+      vi.mocked(db.query.financeTransactions.findFirst).mockResolvedValueOnce({
+        id: 'tx-debt-1',
+        amount: 35000,
+        type: 'expense',
+        debtId: 'debt-new',
+        transactionDate: '2026-10-10T12:00:00.000Z',
+      } as any);
+
+      const payResult = await payFinanceDebtInstallment(userId, 'debt-new', {
+        monthYear: '2026-10',
+        paymentMethod: 'pix',
+        authorName: 'Clara',
+      });
+      expect(payResult?.installmentNumber).toBe(1);
+      expect(payResult?.debt.paidInstallments).toBe(1);
+      expect(payResult?.debt.statusInMonth).toBe('paid');
+
+      vi.mocked(db.query.financeDebts.findFirst)
+        .mockResolvedValueOnce({
+          id: 'debt-new',
+          userId,
+          title: 'Geladeira',
+          creditor: 'Nubank',
+          installmentAmount: 35000,
+          totalInstallments: 10,
+          paidInstallments: 1,
+          startMonthYear: '2026-10',
+          dueDay: 10,
+          isActive: 1,
+        } as any)
+        .mockResolvedValueOnce({
+          id: 'debt-new',
+          userId,
+          title: 'Geladeira Inox',
+          creditor: 'Nubank',
+          installmentAmount: 35000,
+          totalInstallments: 10,
+          paidInstallments: 1,
+          startMonthYear: '2026-10',
+          dueDay: 10,
+          isActive: 1,
+        } as any);
+
+      const updated = await updateFinanceDebt(userId, 'debt-new', { title: 'Geladeira Inox' });
+      expect(updated?.title).toBe('Geladeira Inox');
+
+      vi.mocked(db.query.financeDebts.findFirst).mockResolvedValueOnce({ id: 'debt-new' } as any);
+      const deleted = await deleteFinanceDebt(userId, 'debt-new');
+      expect(deleted).toBe(true);
     });
   });
 });

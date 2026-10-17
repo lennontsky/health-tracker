@@ -3,15 +3,26 @@ import { Plus, Trash2, CalendarClock, PiggyBank, Target } from 'lucide-react';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { Modal } from '../../../components/ui/Modal';
-import type { FinanceCategory, FinanceRecurringBill } from '../types';
+import type { FinanceCategory, FinanceDebt, FinanceRecurringBill, PaymentMethod } from '../types';
 import { formatCentsToBRL, parseBRLInputToCents } from '../utils/currency';
 import { BudgetDonutChart, BudgetVsActualBarChart } from './BudgetCharts';
+import { DebtManagementSection } from './DebtManagementSection';
 
 type BudgetPlanningViewProps = {
   categories: FinanceCategory[];
   budgetCaps: Record<string, number>;
   categoryExpenses: Record<string, number>;
   recurringBills: FinanceRecurringBill[];
+  debts?: FinanceDebt[];
+  amortizationSchedule?: Array<{
+    monthYear: string;
+    label: string;
+    installmentsTotal: number;
+    remainingBalance: number;
+    activeDebtsCount: number;
+  }>;
+  selectedMonthYear?: string;
+  familyMembers?: Array<{ id: string; name: string }>;
   plannedIncome: number;
   totalBudgetCaps: number;
   plannedSavings: number;
@@ -24,6 +35,23 @@ type BudgetPlanningViewProps = {
     dueDay: number,
   ) => void;
   onDeleteRecurringBill: (billId: string) => void;
+  onAddDebt?: (data: {
+    title: string;
+    creditor: string;
+    categoryId: string;
+    installmentAmount: number;
+    totalInstallments: number;
+    paidInstallments?: number;
+    startMonthYear: string;
+    dueDay: number;
+  }) => void;
+  onDeleteDebt?: (debtId: string) => void;
+  onPayInstallment?: (
+    debtId: string,
+    actualAmountInCents?: number,
+    author?: string,
+    paymentMethod?: PaymentMethod,
+  ) => void;
 };
 
 export function BudgetPlanningView({
@@ -31,6 +59,10 @@ export function BudgetPlanningView({
   budgetCaps,
   categoryExpenses,
   recurringBills,
+  debts = [],
+  amortizationSchedule = [],
+  selectedMonthYear = '2026-10',
+  familyMembers = [],
   plannedIncome,
   totalBudgetCaps,
   plannedSavings,
@@ -38,6 +70,9 @@ export function BudgetPlanningView({
   onUpdateIncome,
   onAddRecurringBill,
   onDeleteRecurringBill,
+  onAddDebt,
+  onDeleteDebt,
+  onPayInstallment,
 }: BudgetPlanningViewProps) {
   const [isEditingIncome, setIsEditingIncome] = useState(false);
   const [incomeInput, setIncomeInput] = useState((plannedIncome / 100).toFixed(2));
@@ -48,11 +83,14 @@ export function BudgetPlanningView({
   const [billAmount, setBillAmount] = useState('');
   const [billDueDay, setBillDueDay] = useState('10');
 
-  // Total de contas fixas cadastradas no mês
-  const totalRecurringBillsInCents = recurringBills.reduce(
-    (sum, b) => sum + b.expectedAmount,
+  // Total de contas fixas cadastradas no mês + parcelas projetadas de dívidas
+  const projectedDebtsInMonth = debts.filter((d) => d.isProjectedInMonth);
+  const totalProjectedDebtsInCents = projectedDebtsInMonth.reduce(
+    (sum, d) => sum + d.installmentAmount,
     0,
   );
+  const totalRecurringBillsInCents =
+    recurringBills.reduce((sum, b) => sum + b.expectedAmount, 0) + totalProjectedDebtsInCents;
 
   function handleSaveIncome(e: React.FormEvent) {
     e.preventDefault();
@@ -226,8 +264,11 @@ export function BudgetPlanningView({
             const cap = budgetCaps[cat.id] || 0;
             const spent = categoryExpenses[cat.id] || 0;
             const bills = recurringBills.filter((b) => b.categoryId === cat.id);
+            const catDebts = debts.filter((d) => d.categoryId === cat.id && d.isProjectedInMonth);
             const totalBillsInCents = bills.reduce((sum, b) => sum + b.expectedAmount, 0);
-            const variableMargin = cap - totalBillsInCents;
+            const totalDebtsInCents = catDebts.reduce((sum, d) => sum + d.installmentAmount, 0);
+            const totalFixedAndDebtsInCents = totalBillsInCents + totalDebtsInCents;
+            const variableMargin = cap - totalFixedAndDebtsInCents;
             const percentage = cap > 0 ? Math.round((spent / cap) * 100) : 0;
 
             return (
@@ -337,11 +378,45 @@ export function BudgetPlanningView({
                       </div>
                     )}
                   </div>
+
+                  {/* Parcelas de Dívidas / Financiamentos vigentes no mês */}
+                  {catDebts.length > 0 && (
+                    <div className="mt-3.5 space-y-1.5 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        Parcelas de Dívidas / Empréstimos ({catDebts.length})
+                      </span>
+                      <div className="space-y-1">
+                        {catDebts.map((d) => (
+                          <div
+                            key={d.id}
+                            className="flex items-center justify-between rounded-lg bg-indigo-50/50 px-2.5 py-1.5 text-xs dark:bg-indigo-950/20"
+                          >
+                            <div>
+                              <span className="font-medium text-slate-800 dark:text-slate-200">
+                                {d.title}
+                              </span>
+                              <span className="ml-1.5 text-[10px] text-indigo-600 dark:text-indigo-400">
+                                (parc. {d.currentInstallmentInMonth}/{d.totalInstallments} • {d.creditor})
+                              </span>
+                            </div>
+                            <span className="font-semibold text-slate-900 dark:text-slate-100">
+                              {formatCentsToBRL(d.installmentAmount)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Rodapé da Categoria com Divisão Fixos vs Margem Livre */}
-                <div className="mt-4 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400 flex justify-between">
-                  <span>Fixas: <strong>{formatCentsToBRL(totalBillsInCents)}</strong></span>
+                <div className="mt-4 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400 flex flex-wrap justify-between gap-1">
+                  <span>
+                    Comprometido: <strong>{formatCentsToBRL(totalFixedAndDebtsInCents)}</strong>
+                    {totalDebtsInCents > 0 && (
+                      <span className="text-[10px] text-slate-400"> (Fixas: {formatCentsToBRL(totalBillsInCents)} + Dívidas: {formatCentsToBRL(totalDebtsInCents)})</span>
+                    )}
+                  </span>
                   <span className={variableMargin >= 0 ? 'text-slate-600 dark:text-slate-300' : 'text-rose-500 font-semibold'}>
                     Margem p/ variáveis: <strong>{formatCentsToBRL(variableMargin)}</strong>
                   </span>
@@ -445,6 +520,22 @@ export function BudgetPlanningView({
             </div>
           </form>
         </Modal>
+      )}
+
+      {/* Seção de Controle de Dívidas, Empréstimos e Parcelamentos Longos */}
+      {onAddDebt && onDeleteDebt && onPayInstallment && (
+        <div className="pt-6 border-t border-slate-200 dark:border-slate-800">
+          <DebtManagementSection
+            debts={debts}
+            categories={categories}
+            selectedMonthYear={selectedMonthYear}
+            amortizationSchedule={amortizationSchedule}
+            familyMembers={familyMembers.map((m) => ({ id: m.id, displayName: m.name }))}
+            onAddDebt={onAddDebt}
+            onDeleteDebt={onDeleteDebt}
+            onPayInstallment={onPayInstallment}
+          />
+        </div>
       )}
     </div>
   );

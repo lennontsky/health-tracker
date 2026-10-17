@@ -1,6 +1,6 @@
-export type PaymentMethod = 'pix' | 'credit_card' | 'debit_card' | 'meal_voucher' | 'cash';
+import type { PaymentMethod, TransactionType } from '@health-tracker/shared';
 
-export type TransactionType = 'expense' | 'income';
+export type { PaymentMethod, TransactionType };
 
 export type FinanceCategory = {
   id: string;
@@ -24,6 +24,7 @@ export type FinanceTransaction = {
   subjectId?: string | null;
   transactionDate: string; // ISO-8601
   recurringBillId?: string | null;
+  debtId?: string | null;
   createdAt: string;
 };
 
@@ -38,6 +39,32 @@ export type FinanceRecurringBill = {
   paidAt?: string;
   paidTransactionId?: string;
   isActive?: boolean;
+};
+
+export type FinanceDebt = {
+  id: string;
+  title: string;
+  creditor: string;
+  categoryId: string;
+  installmentAmount: number; // Em centavos
+  totalInstallments: number;
+  paidInstallments: number;
+  startMonthYear: string; // 'YYYY-MM'
+  dueDay: number; // 1 a 31
+  isActive?: boolean;
+  createdAt?: string;
+  currentInstallmentInMonth?: number | null;
+  isProjectedInMonth?: boolean;
+  statusInMonth?: 'paid' | 'pending' | 'not_applicable';
+  paidAmountInMonth?: number;
+  paidAtInMonth?: string;
+  paidTransactionIdInMonth?: string;
+  totalAmount?: number;
+  amortizedAmount?: number;
+  remainingBalance?: number;
+  remainingInstallments?: number;
+  progressPercentage?: number;
+  category?: FinanceCategory | null;
 };
 
 export type FinanceBudget = {
