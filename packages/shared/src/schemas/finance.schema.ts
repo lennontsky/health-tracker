@@ -103,14 +103,20 @@ export const financeRecurringBillSchema = createFinanceRecurringBillSchema.exten
 
 export type FinanceRecurringBill = z.infer<typeof financeRecurringBillSchema>;
 
-// Dívidas, Empréstimos e Parcelamentos Longos (Issue #129)
+// Dívidas, Empréstimos e Parcelamentos Longos (Issue #129, #195)
+export const financeDebtTypeSchema = z.enum(['installments', 'free']);
+export type FinanceDebtType = z.infer<typeof financeDebtTypeSchema>;
+
 export const createFinanceDebtSchema = z.object({
   title: z.string().min(1, 'Descrição da dívida é obrigatória'),
   creditor: z.string().min(1, 'Instituição/credor é obrigatório'),
   categoryId: z.string().uuid('ID da categoria inválido'),
-  installmentAmount: z.number().int().min(1, 'O valor da parcela deve ser positivo e em centavos'),
-  totalInstallments: z.number().int().min(1, 'O total de parcelas deve ser pelo menos 1'),
+  type: financeDebtTypeSchema.default('installments'),
+  installmentAmount: z.number().int().min(0, 'O valor da parcela deve ser não-negativo').default(0),
+  totalInstallments: z.number().int().min(1, 'O total de parcelas deve ser pelo menos 1').default(1),
   paidInstallments: z.number().int().min(0).default(0),
+  totalAmount: z.number().int().min(0).optional().nullable(),
+  paidAmount: z.number().int().min(0).default(0),
   startMonthYear: z.string().regex(/^\d{4}-\d{2}$/, 'Mês de início deve ser YYYY-MM'),
   dueDay: z.number().int().min(1).max(31, 'Dia de vencimento deve ser entre 1 e 31').default(10),
 });
@@ -136,6 +142,9 @@ export const financeDebtSchema = createFinanceDebtSchema.extend({
   id: z.string().uuid(),
   userId: z.string().uuid(),
   familyId: z.string().uuid().nullable().optional(),
+  type: financeDebtTypeSchema,
+  totalAmount: z.number().int().optional().nullable(),
+  paidAmount: z.number().int().optional().default(0),
   isActive: z.boolean(),
   createdAt: z.string(),
   currentInstallmentInMonth: z.number().int().nullable().optional(),
@@ -144,7 +153,6 @@ export const financeDebtSchema = createFinanceDebtSchema.extend({
   paidAmountInMonth: z.number().int().optional(),
   paidAtInMonth: z.string().optional(),
   paidTransactionIdInMonth: z.string().optional(),
-  totalAmount: z.number().int().optional(),
   amortizedAmount: z.number().int().optional(),
   remainingBalance: z.number().int().optional(),
   remainingInstallments: z.number().int().optional(),

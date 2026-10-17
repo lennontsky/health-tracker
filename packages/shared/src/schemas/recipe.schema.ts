@@ -35,7 +35,7 @@ export const createRecipeSchema = z.object({
   name: z.string().trim().min(1, 'O nome da receita é obrigatório'),
   description: z.string().trim().optional().nullable(),
   instructions: z.string().trim().optional().nullable(),
-  servings: z.number().int().min(1, 'O rendimento deve ser maior que zero').default(1),
+  servings: z.number().int().min(1, 'O rendimento deve ser no mínimo 1 porção').default(1),
   ingredients: z
     .array(recipeIngredientInputSchema)
     .min(1, 'A receita deve conter pelo menos um ingrediente'),

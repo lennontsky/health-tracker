@@ -38,6 +38,7 @@ import {
 import type {
   FinanceCategory,
   FinanceDebt,
+  FinanceDebtType,
   FinanceRecurringBill,
   FinanceTransaction,
   PaymentMethod,
@@ -68,6 +69,46 @@ function enrichDebtForMonth(
   monthTransactions: FinanceTransaction[],
   categoriesList: FinanceCategory[],
 ): FinanceDebt {
+  const isFree = debt.type === 'free';
+  const cat = categoriesList.find((c) => c.id === debt.categoryId);
+  const paidTxInMonth = monthTransactions.find((tx) => tx.debtId === debt.id);
+
+  if (isFree) {
+    const totalAmount = debt.totalAmount ?? 0;
+    const amortizedAmount = Math.min(totalAmount, Math.max(0, debt.paidAmount ?? 0));
+    const remainingBalance = Math.max(0, totalAmount - amortizedAmount);
+    const progressPercentage =
+      totalAmount > 0 ? Math.min(100, Math.round((amortizedAmount / totalAmount) * 100)) : 100;
+
+    const statusInMonth: 'paid' | 'pending' | 'not_applicable' = paidTxInMonth
+      ? 'paid'
+      : remainingBalance > 0
+        ? 'pending'
+        : 'not_applicable';
+
+    return {
+      ...debt,
+      type: 'free',
+      totalAmount,
+      amortizedAmount,
+      remainingBalance,
+      remainingInstallments: undefined,
+      progressPercentage,
+      currentInstallmentInMonth: null,
+      isProjectedInMonth: false,
+      statusInMonth,
+      paidAmountInMonth: paidTxInMonth ? paidTxInMonth.amount : undefined,
+      category: cat
+        ? {
+            id: cat.id,
+            name: cat.name,
+            icon: cat.icon,
+            color: cat.color,
+          }
+        : debt.category,
+    };
+  }
+
   const [startYear, startMonth] = debt.startMonthYear.split('-').map(Number);
   const [targetYear, targetMonth] = targetMonthYear.split('-').map(Number);
   const diffMonths = (targetYear - startYear) * 12 + (targetMonth - startMonth);
@@ -87,17 +128,15 @@ function enrichDebtForMonth(
       ? Math.min(100, Math.round((debt.paidInstallments / debt.totalInstallments) * 100))
       : 100;
 
-  const paidTxInMonth = monthTransactions.find((tx) => tx.debtId === debt.id);
   const statusInMonth: 'paid' | 'pending' | 'not_applicable' = !isProjectedInMonth
     ? 'not_applicable'
     : paidTxInMonth || installmentInMonth <= debt.paidInstallments
       ? 'paid'
       : 'pending';
 
-  const cat = categoriesList.find((c) => c.id === debt.categoryId);
-
   return {
     ...debt,
+    type: 'installments',
     totalAmount,
     amortizedAmount,
     remainingBalance,
@@ -805,33 +844,46 @@ export function useFinance(monthYear: string = '2026-10') {
     title: string;
     creditor: string;
     categoryId: string;
-    installmentAmount: number;
-    totalInstallments: number;
+    type?: FinanceDebtType;
+    installmentAmount?: number;
+    totalInstallments?: number;
     paidInstallments?: number;
+    totalAmount?: number | null;
+    paidAmount?: number;
     startMonthYear: string;
     dueDay: number;
     notes?: string;
   }) {
-    const paidInstallments = Math.min(data.paidInstallments ?? 0, data.totalInstallments);
+    const isFree = data.type === 'free';
+    const paidInstallments = isFree ? 0 : Math.min(data.paidInstallments ?? 0, data.totalInstallments ?? 1);
+    const totalInstallments = isFree ? 1 : (data.totalInstallments ?? 1);
+    const installmentAmount = isFree ? 0 : (data.installmentAmount ?? 0);
+    const totalAmount = isFree
+      ? (data.totalAmount ?? 0)
+      : installmentAmount * totalInstallments;
+    const paidAmount = isFree
+      ? (data.paidAmount ?? 0)
+      : installmentAmount * paidInstallments;
+
     const baseDebt: FinanceDebt = {
       id: `debt-${Date.now()}`,
       title: data.title,
       creditor: data.creditor,
       categoryId: data.categoryId,
-      installmentAmount: data.installmentAmount,
-      totalInstallments: data.totalInstallments,
+      type: data.type ?? 'installments',
+      installmentAmount,
+      totalInstallments,
       paidInstallments,
+      totalAmount,
+      paidAmount,
       startMonthYear: data.startMonthYear,
       dueDay: data.dueDay,
-      isActive: paidInstallments < data.totalInstallments,
-      totalAmount: data.installmentAmount * data.totalInstallments,
-      amortizedAmount: data.installmentAmount * paidInstallments,
-      remainingBalance: data.installmentAmount * (data.totalInstallments - paidInstallments),
-      remainingInstallments: data.totalInstallments - paidInstallments,
+      isActive: isFree ? paidAmount < totalAmount : paidInstallments < totalInstallments,
+      amortizedAmount: paidAmount,
+      remainingBalance: Math.max(0, totalAmount - paidAmount),
+      remainingInstallments: isFree ? undefined : totalInstallments - paidInstallments,
       progressPercentage:
-        data.totalInstallments > 0
-          ? Math.round((paidInstallments / data.totalInstallments) * 100)
-          : 100,
+        totalAmount > 0 ? Math.round((paidAmount / totalAmount) * 100) : 100,
       currentInstallmentInMonth: null,
       isProjectedInMonth: false,
       statusInMonth: 'not_applicable',
@@ -849,9 +901,12 @@ export function useFinance(monthYear: string = '2026-10') {
         title: data.title,
         creditor: data.creditor,
         categoryId: data.categoryId,
-        installmentAmount: data.installmentAmount,
-        totalInstallments: data.totalInstallments,
+        type: data.type ?? 'installments',
+        installmentAmount,
+        totalInstallments,
         paidInstallments,
+        totalAmount,
+        paidAmount,
         startMonthYear: data.startMonthYear,
         dueDay: data.dueDay,
       });
@@ -866,9 +921,12 @@ export function useFinance(monthYear: string = '2026-10') {
       title: string;
       creditor: string;
       categoryId: string;
+      type: FinanceDebtType;
       installmentAmount: number;
       totalInstallments: number;
       paidInstallments: number;
+      totalAmount: number | null;
+      paidAmount: number;
       startMonthYear: string;
       dueDay: number;
       isActive: boolean;
@@ -918,7 +976,10 @@ export function useFinance(monthYear: string = '2026-10') {
     const debt = debts.find((d) => d.id === debtId);
     if (!debt) return;
 
-    const amountToPay = actualAmountInCents ?? debt.installmentAmount;
+    const isFree = debt.type === 'free';
+    const amountToPay =
+      actualAmountInCents ??
+      (isFree ? (debt.remainingBalance ?? 0) : debt.installmentAmount);
     const installmentNumber =
       debt.currentInstallmentInMonth ?? Math.min(debt.totalInstallments, debt.paidInstallments + 1);
     const nextPaidInstallments = Math.min(
@@ -927,24 +988,38 @@ export function useFinance(monthYear: string = '2026-10') {
     );
 
     setLocalDebts((prev) =>
-      prev.map((d) =>
-        d.id === debtId
-          ? {
-              ...d,
-              paidInstallments: nextPaidInstallments,
-              isActive: nextPaidInstallments < d.totalInstallments,
-            }
-          : d,
-      ),
+      prev.map((d) => {
+        if (d.id !== debtId) return d;
+        if (isFree) {
+          const nextPaidAmount = (d.paidAmount ?? 0) + amountToPay;
+          const totalAmt = d.totalAmount ?? 0;
+          return {
+            ...d,
+            paidAmount: nextPaidAmount,
+            amortizedAmount: Math.min(totalAmt, nextPaidAmount),
+            remainingBalance: Math.max(0, totalAmt - nextPaidAmount),
+            isActive: nextPaidAmount < totalAmt,
+          };
+        }
+        return {
+          ...d,
+          paidInstallments: nextPaidInstallments,
+          isActive: nextPaidInstallments < d.totalInstallments,
+        };
+      }),
     );
 
     const dayPadded = String(Math.min(28, Math.max(1, debt.dueDay))).padStart(2, '0');
     const txDateIso = `${monthYear}-${dayPadded}T12:00:00.000Z`;
+    const description = isFree
+      ? `${debt.title} - Amortização avulsa (${debt.creditor})`
+      : `${debt.title} - Parcela ${installmentNumber}/${debt.totalInstallments} (${debt.creditor})`;
+
     const optimisticTx: FinanceTransaction = {
       id: `tx-debt-${debtId}-${monthYear}`,
       type: 'expense',
       amount: amountToPay,
-      description: `${debt.title} - Parcela ${installmentNumber}/${debt.totalInstallments} (${debt.creditor})`,
+      description,
       categoryId: debt.categoryId,
       author,
       authorName: author,
