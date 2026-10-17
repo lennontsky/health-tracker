@@ -4,7 +4,6 @@ import fastifyStatic from '@fastify/static';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import Fastify from 'fastify';
-import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { registerTenantMiddleware } from './middleware/tenant.js';
 import { moodRoutes } from './modules/mood/mood.routes.js';
@@ -28,27 +27,16 @@ import { backupRoutes } from './modules/backup/backup.routes.js';
 import { biometricRoutes } from './modules/biometrics/biometrics.routes.js';
 
 
-const uploadsRoot = fileURLToPath(new URL('../data/uploads', import.meta.url));
-const mealUploads = fileURLToPath(
-  new URL('../data/uploads/meals', import.meta.url),
-);
-const appointmentUploads = fileURLToPath(
-  new URL('../data/uploads/appointments', import.meta.url),
-);
-const avatarUploads = fileURLToPath(
-  new URL('../data/uploads/avatars', import.meta.url),
-);
-const eventUploads = fileURLToPath(
-  new URL('../data/uploads/events', import.meta.url),
-);
-
+import { getUploadsDir, ensureUploadsDir } from './lib/uploads.js';
 import { ensureDatabaseSetup } from './db/setup.js';
 
 export async function buildServer() {
-  mkdirSync(mealUploads, { recursive: true });
-  mkdirSync(appointmentUploads, { recursive: true });
-  mkdirSync(avatarUploads, { recursive: true });
-  mkdirSync(eventUploads, { recursive: true });
+  await Promise.all([
+    ensureUploadsDir('meals'),
+    ensureUploadsDir('appointments'),
+    ensureUploadsDir('avatars'),
+    ensureUploadsDir('events'),
+  ]);
 
   ensureDatabaseSetup();
 
@@ -143,7 +131,7 @@ export async function buildServer() {
     },
   });
   await app.register(fastifyStatic, {
-    root: uploadsRoot,
+    root: getUploadsDir(),
     prefix: '/uploads/',
     decorateReply: false,
   });
@@ -176,7 +164,6 @@ export async function buildServer() {
     await app.register(fastifyStatic, {
       root: webDistPath,
       prefix: '/',
-      decorateReply: false,
     });
 
     app.setNotFoundHandler((req, reply) => {

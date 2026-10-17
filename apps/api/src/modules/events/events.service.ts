@@ -2,11 +2,11 @@ import { and, asc, eq, gte, lte, or } from 'drizzle-orm';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { extname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { db } from '../../db/client.js';
 import { appointments, events, tags, users } from '../../db/schema.js';
 import type { EventInput, UpdateEventInput } from '@health-tracker/shared';
 import * as tagsService from '../tags/tags.service.js';
+import { getUploadsDir, ensureUploadsDir } from '../../lib/uploads.js';
 
 const ALLOWED_IMAGE_TYPES = new Set([
   'image/jpeg',
@@ -22,20 +22,18 @@ const EXTENSION_MAP: Record<string, string> = {
   'image/gif': '.gif',
 };
 
-const eventUploadsDir = fileURLToPath(
-  new URL('../../../data/uploads/events', import.meta.url),
-);
+export const eventUploadsDir = getUploadsDir('events');
 
 export async function uploadEventPhoto(photo: { buffer: Buffer; filename: string; mimetype: string }) {
   if (!ALLOWED_IMAGE_TYPES.has(photo.mimetype)) {
     return { error: 'invalid_type' as const };
   }
 
+  const dir = await ensureUploadsDir('events');
   const ext = EXTENSION_MAP[photo.mimetype] || extname(photo.filename) || '.jpg';
   const fileName = `${crypto.randomUUID()}${ext}`;
-  const filePath = join(eventUploadsDir, fileName);
+  const filePath = join(dir, fileName);
 
-  await fs.promises.mkdir(eventUploadsDir, { recursive: true });
   await fs.promises.writeFile(filePath, photo.buffer);
   return { photoUrl: `/uploads/events/${fileName}` };
 }
