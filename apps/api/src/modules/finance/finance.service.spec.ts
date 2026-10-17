@@ -737,6 +737,99 @@ describe('Finance Service', () => {
       const deleted = await deleteFinanceDebt(userId, 'debt-new');
       expect(deleted).toBe(true);
     });
+
+    it('should create, calculate amortization and pay free-mode debts (vaquinha/saldo alvo)', async () => {
+      vi.mocked(db.query.financeDebts.findFirst).mockResolvedValueOnce({
+        id: 'debt-free-1',
+        userId,
+        familyId: 'fam-1',
+        categoryId: 'cat-1',
+        title: 'Empréstimo Irmão',
+        creditor: 'Chico',
+        type: 'free',
+        installmentAmount: 0,
+        totalInstallments: 1,
+        paidInstallments: 0,
+        totalAmount: 200000, // R$ 2.000,00
+        paidAmount: 50000, // R$ 500,00 já pago previamente
+        startMonthYear: '2026-10',
+        dueDay: 15,
+        isActive: 1,
+        createdAt: '2026-10-01',
+      } as any);
+
+      const created = await createFinanceDebt(userId, {
+        title: 'Empréstimo Irmão',
+        creditor: 'Chico',
+        categoryId: 'cat-1',
+        type: 'free',
+        totalAmount: 200000,
+        paidAmount: 50000,
+        startMonthYear: '2026-10',
+        dueDay: 15,
+      });
+
+      expect(created.type).toBe('free');
+      expect(created.totalAmount).toBe(200000);
+      expect(created.amortizedAmount).toBe(50000);
+      expect(created.remainingBalance).toBe(150000);
+      expect(created.progressPercentage).toBe(25);
+      expect(created.isProjectedInMonth).toBe(false);
+
+      vi.mocked(db.query.financeDebts.findFirst)
+        .mockResolvedValueOnce({
+          id: 'debt-free-1',
+          userId,
+          title: 'Empréstimo Irmão',
+          creditor: 'Chico',
+          type: 'free',
+          categoryId: 'cat-1',
+          totalAmount: 200000,
+          paidAmount: 50000,
+          startMonthYear: '2026-10',
+          dueDay: 15,
+          isActive: 1,
+        } as any)
+        .mockResolvedValueOnce({
+          id: 'debt-free-1',
+          userId,
+          title: 'Empréstimo Irmão',
+          creditor: 'Chico',
+          type: 'free',
+          categoryId: 'cat-1',
+          totalAmount: 200000,
+          paidAmount: 100000, // 50000 + 50000 amortizados
+          startMonthYear: '2026-10',
+          dueDay: 15,
+          isActive: 1,
+        } as any);
+
+      vi.mocked(db.query.financeTransactions.findFirst).mockResolvedValueOnce({
+        id: 'tx-debt-free',
+        amount: 50000,
+        type: 'expense',
+        debtId: 'debt-free-1',
+        description: 'Empréstimo Irmão - Amortização avulsa (Chico)',
+        transactionDate: '2026-10-15T12:00:00.000Z',
+      } as any);
+
+      const payResult = await payFinanceDebtInstallment(userId, 'debt-free-1', {
+        monthYear: '2026-10',
+        actualAmount: 50000,
+        paymentMethod: 'pix',
+        authorName: 'Clara',
+      });
+
+      expect(payResult).not.toBeNull();
+      expect(payResult?.paidAmount).toBe(50000);
+      expect(payResult?.installmentNumber).toBeNull();
+      expect(payResult?.debt.totalAmount).toBe(200000);
+      expect(payResult?.debt.amortizedAmount).toBe(100000);
+      expect(payResult?.debt.remainingBalance).toBe(100000);
+      expect(payResult?.debt.progressPercentage).toBe(50);
+      expect(payResult?.debt.statusInMonth).toBe('paid');
+      expect(payResult?.transaction.description).toContain('Amortização avulsa');
+    });
   });
 });
 

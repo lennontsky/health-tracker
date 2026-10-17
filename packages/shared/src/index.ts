@@ -113,6 +113,7 @@ export const mealSchema = z.object({
   subjectId: z.string().uuid().optional(),
   category: mealCategorySchema,
   description: z.string().min(1),
+  tags: z.array(z.string()).default([]),
   eatenAt: z.string().datetime().optional(),
   items: z.array(mealItemInputSchema).default([]),
 });
@@ -359,6 +360,7 @@ export type Meal = {
   category: MealCategory;
   description: string;
   photoPath: string | null;
+  tags: string[];
   eatenAt: string;
   items?: MealItem[];
 };

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meal } from '@health-tracker/shared';
-import { Pencil, Trash2, UtensilsCrossed } from 'lucide-react';
+import { Filter, Pencil, Trash2, UtensilsCrossed, X } from 'lucide-react';
 import { useDeleteMeal, useMeals } from '../hooks/useMeals';
 import { formatDateTime } from '../../../lib/date';
 import { Card } from '../../../components/ui/Card';
@@ -8,7 +8,8 @@ import { MEAL_CATEGORY_LABELS } from './meal-categories';
 import { MealEditModal } from './MealEditModal';
 
 export function MealHistoryList() {
-  const { data: meals, isLoading, isError } = useMeals();
+  const [selectedTag, setSelectedTag] = useState<string | undefined>();
+  const { data: meals, isLoading, isError } = useMeals(selectedTag);
   const deleteMeal = useDeleteMeal();
   const [editingMeal, setEditingMeal] = useState<Meal | null>(null);
 
@@ -20,12 +21,31 @@ export function MealHistoryList() {
     return <p className="text-sm text-red-600 dark:text-red-400">Erro ao carregar refeições.</p>;
   }
 
-  if (!meals || meals.length === 0) {
-    return <p className="text-sm text-slate-500 dark:text-slate-400">Nenhuma refeição registrada ainda.</p>;
-  }
-
   return (
     <>
+      {selectedTag && (
+        <div className="mb-3 flex items-center justify-between rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+          <span className="flex items-center gap-1.5">
+            <Filter className="h-3.5 w-3.5" />
+            Filtrando por tag: <span className="font-semibold underline">{selectedTag}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedTag(undefined)}
+            className="flex items-center gap-0.5 rounded px-1.5 py-0.5 hover:bg-indigo-100 dark:hover:bg-indigo-900/60"
+            aria-label="Limpar filtro de tag"
+          >
+            <X className="h-3 w-3" />
+            Limpar
+          </button>
+        </div>
+      )}
+
+      {(!meals || meals.length === 0) ? (
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          {selectedTag ? `Nenhuma refeição encontrada com a tag "${selectedTag}".` : 'Nenhuma refeição registrada ainda.'}
+        </p>
+      ) : (
       <ul className="space-y-3">
         {meals.map((meal) => (
           <li key={meal.id}>
@@ -48,7 +68,6 @@ export function MealHistoryList() {
                   </p>
                   <p className="text-xs text-slate-400 dark:text-slate-500">{formatDateTime(meal.eatenAt)}</p>
                   <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{meal.description}</p>
-
                   {meal.items && meal.items.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {meal.items.map((item) => (
@@ -58,6 +77,26 @@ export function MealHistoryList() {
                         >
                           {item.name} • {item.amount} {item.unit}
                         </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {meal.tags && meal.tags.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {meal.tags.map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => setSelectedTag(tag === selectedTag ? undefined : tag)}
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                            tag === selectedTag
+                              ? 'bg-indigo-600 text-white dark:bg-indigo-500'
+                              : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60'
+                          }`}
+                          title={`Filtrar por "${tag}"`}
+                        >
+                          {tag}
+                        </button>
                       ))}
                     </div>
                   )}
@@ -86,6 +125,7 @@ export function MealHistoryList() {
           </li>
         ))}
       </ul>
+      )}
 
       <MealEditModal
         open={Boolean(editingMeal)}

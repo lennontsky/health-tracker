@@ -17,12 +17,16 @@ vi.mock('../../db/client.js', () => {
           findFirst: vi.fn(),
         },
       },
+      select: vi.fn().mockReturnThis(),
+      from: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      orderBy: vi.fn(),
+      limit: vi.fn(),
       insert: vi.fn().mockReturnThis(),
       update: vi.fn().mockReturnThis(),
       delete: vi.fn().mockReturnThis(),
       values: vi.fn().mockReturnThis(),
       set: vi.fn().mockReturnThis(),
-      where: vi.fn().mockReturnThis(),
       returning: vi.fn(),
       transaction: vi.fn(),
     },
@@ -34,18 +38,19 @@ vi.mock('../../lib/uploads.js', () => ({
   ensureUploadsDir: vi.fn().mockResolvedValue('/uploads/meals'),
 }));
 
-describe('Meals Service with Items & Recipes integration', () => {
+describe('Meals Service with Items & Tags integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('should list meals with consumed items', async () => {
+  it('should list meals with consumed items and filter by tag', async () => {
     const mockMeals = [
       {
         id: 'm1',
         userId: 'user-1',
         category: 'lunch',
         description: 'Almoço saudável',
+        tags: ['Alta proteína'],
         eatenAt: new Date().toISOString(),
         items: [
           {
@@ -56,22 +61,24 @@ describe('Meals Service with Items & Recipes integration', () => {
             amount: 1.5,
             unit: 'portion',
           },
-          {
-            id: 'item-2',
-            mealId: 'm1',
-            recipeId: null,
-            name: 'Suco de Laranja',
-            amount: 250,
-            unit: 'ml',
-          },
         ],
+      },
+      {
+        id: 'm2',
+        userId: 'user-1',
+        category: 'lunch',
+        description: 'Salada',
+        tags: ['Leve', 'Vegetariano'],
+        eatenAt: new Date().toISOString(),
+        items: [],
       },
     ];
 
     vi.mocked(db.query.meals.findMany).mockResolvedValueOnce(mockMeals as any);
 
-    const result = await listMeals('user-1');
-    expect(result).toEqual(mockMeals);
+    const result = await listMeals('user-1', undefined, 'alta proteína');
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe('m1');
     expect(db.query.meals.findMany).toHaveBeenCalled();
   });
 
@@ -100,12 +107,13 @@ describe('Meals Service with Items & Recipes integration', () => {
     expect(db.query.meals.findFirst).toHaveBeenCalled();
   });
 
-  it('should create meal with items in a transaction', async () => {
+  it('should create meal with items and tags in a transaction', async () => {
     const createdMeal = {
       id: 'm1',
       userId: 'user-1',
       category: 'breakfast',
       description: 'Café da manhã',
+      tags: ['Alta proteína'],
       photoPath: null,
       eatenAt: new Date().toISOString(),
     };
@@ -138,6 +146,7 @@ describe('Meals Service with Items & Recipes integration', () => {
       {
         category: 'breakfast',
         description: 'Café da manhã',
+        tags: ['Alta proteína'],
         items: [
           {
             recipeId: 'rec-1',
@@ -157,12 +166,13 @@ describe('Meals Service with Items & Recipes integration', () => {
     expect(db.transaction).toHaveBeenCalled();
   });
 
-  it('should update meal and update items', async () => {
+  it('should update meal and update items and tags', async () => {
     const updatedMeal = {
       id: 'm1',
       userId: 'user-1',
       category: 'snack',
       description: 'Lanche',
+      tags: ['Baixo carboidrato'],
       photoPath: null,
       eatenAt: new Date().toISOString(),
       items: [
@@ -196,6 +206,7 @@ describe('Meals Service with Items & Recipes integration', () => {
 
     const result = await updateMeal('m1', 'user-1', {
       category: 'snack',
+      tags: ['Baixo carboidrato'],
       items: [
         {
           name: 'Iogurte com aveia',

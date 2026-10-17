@@ -11,14 +11,20 @@ function buildMealFormData(input: Partial<MealInput>, photo?: File | null) {
   if (input.items && Array.isArray(input.items)) {
     formData.append('items', JSON.stringify(input.items));
   }
+  if (input.tags) formData.append('tags', JSON.stringify(input.tags));
   if (photo) formData.append('photo', photo);
 
   return formData;
 }
 
 export const mealsApi = {
-  list: (subjectId?: string) =>
-    api.get<Meal[]>(subjectId ? `/api/meals?subjectId=${subjectId}` : '/api/meals'),
+  list: (subjectId?: string, tag?: string) => {
+    const params = new URLSearchParams();
+    if (subjectId) params.append('subjectId', subjectId);
+    if (tag) params.append('tag', tag);
+    const queryString = params.toString();
+    return api.get<Meal[]>(queryString ? `/api/meals?${queryString}` : '/api/meals');
+  },
 
   create: (input: MealInput, photo?: File | null) =>
     api.post<Meal>('/api/meals', buildMealFormData(input, photo)),

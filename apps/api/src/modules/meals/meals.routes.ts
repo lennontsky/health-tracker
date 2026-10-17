@@ -34,14 +34,21 @@ async function parseMultipartRequest(
         mimetype: part.mimetype,
       };
     } else {
-      if (part.fieldname === 'items' && typeof part.value === 'string') {
+      const strVal = part.value as string;
+      if (part.fieldname === 'tags') {
         try {
-          fields[part.fieldname] = JSON.parse(part.value);
+          fields.tags = JSON.parse(strVal);
         } catch {
-          fields[part.fieldname] = part.value;
+          fields.tags = strVal.split(',').map((t) => t.trim()).filter(Boolean);
+        }
+      } else if (part.fieldname === 'items') {
+        try {
+          fields.items = JSON.parse(strVal);
+        } catch {
+          fields.items = strVal;
         }
       } else {
-        fields[part.fieldname] = part.value as string;
+        fields[part.fieldname] = strVal;
       }
     }
   }
@@ -51,10 +58,11 @@ async function parseMultipartRequest(
 
 const listMealsQuerySchema = z.object({
   subjectId: z.string().optional(),
+  tag: z.string().optional(),
 });
 
 export const mealRoutes: FastifyPluginAsync = async (app) => {
-  app.get<{ Querystring: { subjectId?: string } }>(
+  app.get<{ Querystring: { subjectId?: string; tag?: string } }>(
     '/api/meals',
     {
       schema: {
@@ -64,8 +72,8 @@ export const mealRoutes: FastifyPluginAsync = async (app) => {
       },
     },
     async (request) => {
-      const { subjectId } = request.query;
-      return mealsService.listMeals(request.userId, subjectId);
+      const { subjectId, tag } = request.query;
+      return mealsService.listMeals(request.userId, subjectId, tag);
     },
   );
 
