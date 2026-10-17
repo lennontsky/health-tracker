@@ -76,14 +76,18 @@ describe('Recipes Service', () => {
       { id: 'i1', recipeId: 'r1', name: 'Cenoura', amount: 3, unit: 'unit' },
     ];
 
-    vi.mocked(db.transaction).mockImplementationOnce(async (callback: any) => {
+    vi.mocked(db.transaction).mockImplementationOnce((callback: any) => {
       const mockTx = {
-        insert: vi.fn().mockReturnThis(),
-        values: vi.fn().mockReturnThis(),
-        returning: vi
-          .fn()
-          .mockResolvedValueOnce([createdRecipe])
-          .mockResolvedValueOnce(createdIngredients),
+        insert: vi.fn().mockReturnValue({
+          values: vi.fn().mockReturnValue({
+            returning: vi.fn().mockReturnValue({
+              all: vi
+                .fn()
+                .mockReturnValueOnce([createdRecipe])
+                .mockReturnValueOnce(createdIngredients),
+            }),
+          }),
+        }),
       };
       return callback(mockTx);
     });
@@ -116,18 +120,29 @@ describe('Recipes Service', () => {
       { id: 'i2', recipeId: 'r1', name: 'Cenoura', amount: 4, unit: 'unit' },
     ];
 
-    vi.mocked(db.transaction).mockImplementationOnce(async (callback: any) => {
+    vi.mocked(db.transaction).mockImplementationOnce((callback: any) => {
       const mockTx = {
-        update: vi.fn().mockReturnThis(),
-        delete: vi.fn().mockReturnThis(),
-        insert: vi.fn().mockReturnThis(),
-        set: vi.fn().mockReturnThis(),
-        where: vi.fn().mockReturnThis(),
-        values: vi.fn().mockReturnThis(),
-        returning: vi
-          .fn()
-          .mockResolvedValueOnce([updatedRecipe])
-          .mockResolvedValueOnce(updatedIngredients),
+        update: vi.fn().mockReturnValue({
+          set: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              returning: vi.fn().mockReturnValue({
+                all: vi.fn().mockReturnValueOnce([updatedRecipe]),
+              }),
+            }),
+          }),
+        }),
+        delete: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            run: vi.fn(),
+          }),
+        }),
+        insert: vi.fn().mockReturnValue({
+          values: vi.fn().mockReturnValue({
+            returning: vi.fn().mockReturnValue({
+              all: vi.fn().mockReturnValueOnce(updatedIngredients),
+            }),
+          }),
+        }),
       };
       return callback(mockTx);
     });

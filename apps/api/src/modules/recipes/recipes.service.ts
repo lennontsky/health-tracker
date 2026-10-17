@@ -30,8 +30,8 @@ export async function createRecipe(userId: string, input: CreateRecipeInput) {
   const recipeId = crypto.randomUUID();
   const createdAt = new Date().toISOString();
 
-  return db.transaction(async (tx) => {
-    const [created] = await tx
+  return db.transaction((tx) => {
+    const [created] = tx
       .insert(recipes)
       .values({
         id: recipeId,
@@ -42,7 +42,8 @@ export async function createRecipe(userId: string, input: CreateRecipeInput) {
         servings: input.servings ?? 1,
         createdAt,
       })
-      .returning();
+      .returning()
+      .all();
 
     const ingredientValues = input.ingredients.map((ing) => ({
       id: ing.id ?? crypto.randomUUID(),
@@ -52,10 +53,11 @@ export async function createRecipe(userId: string, input: CreateRecipeInput) {
       unit: ing.unit,
     }));
 
-    const insertedIngredients = await tx
+    const insertedIngredients = tx
       .insert(recipeIngredients)
       .values(ingredientValues)
-      .returning();
+      .returning()
+      .all();
 
     return {
       ...created,
@@ -70,7 +72,7 @@ export async function updateRecipe(id: string, userId: string, input: UpdateReci
     return null;
   }
 
-  return db.transaction(async (tx) => {
+  return db.transaction((tx) => {
     const updateData: Record<string, any> = {};
     if (input.name !== undefined) updateData.name = input.name;
     if (input.description !== undefined) updateData.description = input.description;
@@ -79,18 +81,19 @@ export async function updateRecipe(id: string, userId: string, input: UpdateReci
 
     let updatedRecipe = existing;
     if (Object.keys(updateData).length > 0) {
-      const [rec] = await tx
+      const [rec] = tx
         .update(recipes)
         .set(updateData)
         .where(and(eq(recipes.id, id), eq(recipes.userId, userId)))
-        .returning();
+        .returning()
+        .all();
       updatedRecipe = rec as any;
     }
 
     let ingredients = existing.ingredients;
     if (input.ingredients && input.ingredients.length > 0) {
       // Deletar ingredientes antigos e recriar
-      await tx.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id));
+      tx.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id)).run();
 
       const ingredientValues = input.ingredients.map((ing) => ({
         id: ing.id ?? crypto.randomUUID(),
@@ -100,10 +103,11 @@ export async function updateRecipe(id: string, userId: string, input: UpdateReci
         unit: ing.unit,
       }));
 
-      ingredients = await tx
+      ingredients = tx
         .insert(recipeIngredients)
         .values(ingredientValues)
-        .returning();
+        .returning()
+        .all();
     }
 
     return {
