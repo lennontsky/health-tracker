@@ -5,11 +5,12 @@ import type {
   RecipeIngredientInput,
   RecipeUnit,
 } from '@health-tracker/shared';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Scale, Trash2 } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
 import { Field } from '../../../components/ui/Field';
 import { Button } from '../../../components/ui/Button';
 import { useCreateRecipe, useUpdateRecipe } from '../hooks/useRecipes';
+import { RecipeConverterModal } from './RecipeConverterModal';
 
 const UNIT_OPTIONS: { label: string; value: RecipeUnit }[] = [
   { label: 'Gramas (g)', value: 'g' },
@@ -36,6 +37,7 @@ export function RecipeModal({ open, onClose, recipe }: RecipeModalProps) {
     { name: '', amount: 1, unit: 'unit' },
   ]);
   const [formError, setFormError] = useState<string | null>(null);
+  const [converterIndex, setConverterIndex] = useState<number | null>(null);
 
   const createRecipe = useCreateRecipe();
   const updateRecipe = useUpdateRecipe();
@@ -245,6 +247,15 @@ export function RecipeModal({ open, onClose, recipe }: RecipeModalProps) {
                 </select>
                 <button
                   type="button"
+                  onClick={() => setConverterIndex(index)}
+                  className="rounded p-1 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+                  title="Converter medida deste ingrediente"
+                  aria-label="Converter medida"
+                >
+                  <Scale className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
                   onClick={() => handleRemoveIngredient(index)}
                   className="rounded p-1 text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                   aria-label="Remover ingrediente"
@@ -283,6 +294,23 @@ export function RecipeModal({ open, onClose, recipe }: RecipeModalProps) {
           </Button>
         </div>
       </form>
+
+      {converterIndex !== null && (
+        <RecipeConverterModal
+          open={true}
+          onClose={() => setConverterIndex(null)}
+          onApply={(convertedAmount, unit) => {
+            const updated = [...ingredients];
+            updated[converterIndex] = {
+              ...updated[converterIndex],
+              amount: convertedAmount,
+              unit: unit as RecipeUnit,
+            };
+            setIngredients(updated);
+            setConverterIndex(null);
+          }}
+        />
+      )}
     </Modal>
   );
 }
