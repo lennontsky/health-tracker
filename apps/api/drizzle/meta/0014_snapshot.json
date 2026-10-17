@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "f31f181c-5b96-42f1-9b85-f8c9fecb0740",
+  "id": "9f355d6c-ffd6-422b-bd93-aa7a52b25352",
   "prevId": "819d6858-d927-4ac2-87b4-991f173eec71",
   "tables": {
     "activities": {
@@ -1187,14 +1187,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "type": {
-          "name": "type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'installments'"
-        },
         "installment_amount": {
           "name": "installment_amount",
           "type": "integer",
@@ -1211,21 +1203,6 @@
         },
         "paid_installments": {
           "name": "paid_installments",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "total_amount": {
-          "name": "total_amount",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "paid_amount": {
-          "name": "paid_amount",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -1942,6 +1919,14 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "tags": {
+          "name": "tags",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
         },
         "photo_path": {
           "name": "photo_path",

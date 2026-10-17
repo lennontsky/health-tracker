@@ -256,6 +256,7 @@ export const meals = sqliteTable(
     subjectId: text('subject_id'),
     category: text('category', { enum: ['breakfast', 'lunch', 'dinner', 'snack'] }).notNull(),
     description: text('description').notNull(),
+    tags: text('tags', { mode: 'json' }).$type<string[]>().notNull().default([]),
     photoPath: text('photo_path'),
     eatenAt: text('eaten_at').notNull(),
   },
