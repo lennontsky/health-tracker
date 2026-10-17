@@ -1,4 +1,4 @@
-import type { FinanceCategory, FinanceRecurringBill, FinanceTransaction } from './types';
+import type { FinanceCategory, FinanceDebt, FinanceRecurringBill, FinanceTransaction } from './types';
 
 export const INITIAL_CATEGORIES: FinanceCategory[] = [
   // Despesas
@@ -22,5 +22,7 @@ export const INITIAL_CATEGORIES: FinanceCategory[] = [
 export const INITIAL_TRANSACTIONS: FinanceTransaction[] = [];
 
 export const INITIAL_RECURRING_BILLS: FinanceRecurringBill[] = [];
+
+export const INITIAL_DEBTS: FinanceDebt[] = [];
 
 export const INITIAL_BUDGET_CAPS: Record<string, number> = {};

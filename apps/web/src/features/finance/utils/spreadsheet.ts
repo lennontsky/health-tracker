@@ -3,6 +3,7 @@ import type {
   ExportFinanceSpreadsheetResponse,
   FinanceSpreadsheetBudget,
   FinanceSpreadsheetCategoryBudget,
+  FinanceSpreadsheetDebtRow,
   FinanceSpreadsheetRow,
   FinanceSpreadsheetSheet,
   ImportFinanceSpreadsheetInput,
@@ -25,6 +26,16 @@ export const SPREADSHEET_BUDGET_HEADERS = [
   'Categoria / Item',
   'Valor Planejado (R$)',
   'Realizado (R$)',
+] as const;
+
+export const SPREADSHEET_DEBT_HEADERS = [
+  'DÍVIDAS E PARCELAMENTOS',
+  'Credor',
+  'Categoria',
+  'Valor Parcela (R$)',
+  'Parcela',
+  'Dia Vencimento',
+  'Status no Mês',
 ] as const;
 
 const PAYMENT_TO_LABEL: Record<PaymentMethod, string> = {
@@ -91,6 +102,24 @@ export function parseCurrencyToCents(raw: unknown): number {
   const parsed = Number.parseFloat(normalized);
   if (Number.isNaN(parsed) || parsed <= 0) return 0;
   return Math.round(parsed * 100);
+}
+
+export function parseInstallmentFraction(raw: unknown): {
+  currentInstallment: number;
+  totalInstallments: number;
+} {
+  const str = String(raw ?? '').trim();
+  const match = /^(\d+)\s*\/\s*(\d+)$/.exec(str);
+  if (match) {
+    const current = Math.max(1, Number.parseInt(match[1], 10) || 1);
+    const total = Math.max(current, Number.parseInt(match[2], 10) || current);
+    return { currentInstallment: current, totalInstallments: total };
+  }
+  const single = Number.parseInt(str, 10);
+  if (!Number.isNaN(single) && single > 0) {
+    return { currentInstallment: 1, totalInstallments: single };
+  }
+  return { currentInstallment: 1, totalInstallments: 1 };
 }
 
 export function parseTransactionType(raw: unknown): TransactionType {
@@ -209,7 +238,26 @@ export function buildSpreadsheetWorkbookBuffer(
         ]);
       }
 
-      // Linha em branco separando o bloco de Orçamento da tabela de Lançamentos
+      // Linha em branco separando o bloco de Orçamento
+      aoa.push([]);
+    }
+
+    if (sheet.debts && sheet.debts.length > 0) {
+      aoa.push([...SPREADSHEET_DEBT_HEADERS]);
+
+      for (const debt of sheet.debts) {
+        aoa.push([
+          debt.title,
+          debt.creditor,
+          debt.categoryName,
+          Number((debt.installmentAmount / 100).toFixed(2)),
+          `${debt.currentInstallment}/${debt.totalInstallments}`,
+          debt.dueDay,
+          debt.status === 'paid' ? 'Pago' : 'Pendente',
+        ]);
+      }
+
+      // Linha em branco separando o bloco de Dívidas da tabela de Lançamentos
       aoa.push([]);
     }
 
@@ -230,11 +278,11 @@ export function buildSpreadsheetWorkbookBuffer(
     const worksheet = XLSX.utils.aoa_to_sheet(aoa);
 
     worksheet['!cols'] = [
-      { wch: 18 },
+      { wch: 24 },
       { wch: 22 },
       { wch: 22 },
       { wch: 30 },
-      { wch: 14 },
+      { wch: 16 },
       { wch: 20 },
       { wch: 16 },
     ];
@@ -298,6 +346,9 @@ export function parseSpreadsheetWorkbookBuffer(
     let hasBudgetSection = false;
     let totalIncomeTarget = 0;
     const categoryBudgets: FinanceSpreadsheetCategoryBudget[] = [];
+    let hasDebtSection = false;
+    const parsedDebts: FinanceSpreadsheetDebtRow[] = [];
+    let currentSection: 'none' | 'budget' | 'debts' = 'none';
     let txHeaderIndex = -1;
     let txHeaderNames: string[] = [];
 
@@ -318,8 +369,60 @@ export function parseSpreadsheetWorkbookBuffer(
         break;
       }
 
+      if (
+        (col0Norm.includes('divida') || col0Norm.includes('parcelamento')) &&
+        (col1Norm.includes('credor') ||
+          col1Norm.includes('instituicao') ||
+          normalizeHeaderKey(rowCells[4]).includes('parcela'))
+      ) {
+        hasDebtSection = true;
+        currentSection = 'debts';
+        continue;
+      }
+
       if (col0Norm.includes('orcamento')) {
         hasBudgetSection = true;
+        currentSection = 'budget';
+        continue;
+      }
+
+      const isBlankRow = rowCells.every((c) => String(c ?? '').trim() === '');
+      if (isBlankRow) {
+        currentSection = 'none';
+        continue;
+      }
+
+      if (currentSection === 'debts') {
+        const title = String(rowCells[0] ?? '').trim();
+        const creditor = String(rowCells[1] ?? '').trim();
+        const categoryName = String(rowCells[2] ?? 'Outros').trim() || 'Outros';
+        const installmentAmount = parseCurrencyToCents(rowCells[3]);
+        const { currentInstallment, totalInstallments } = parseInstallmentFraction(
+          rowCells[4],
+        );
+        const dueDayRaw = Number.parseInt(String(rowCells[5] ?? '10'), 10);
+        const dueDay =
+          !Number.isNaN(dueDayRaw) && dueDayRaw >= 1 && dueDayRaw <= 31 ? dueDayRaw : 10;
+        const statusNorm = normalizeHeaderKey(rowCells[6]);
+        const status: 'paid' | 'pending' =
+          statusNorm.startsWith('pag') ||
+          statusNorm === 'paid' ||
+          statusNorm === 'quitado'
+            ? 'paid'
+            : 'pending';
+
+        if (title && creditor && installmentAmount > 0) {
+          parsedDebts.push({
+            title,
+            creditor,
+            categoryName,
+            installmentAmount,
+            currentInstallment,
+            totalInstallments,
+            dueDay,
+            status,
+          });
+        }
         continue;
       }
 
@@ -409,6 +512,7 @@ export function parseSpreadsheetWorkbookBuffer(
     sheets.push({
       monthYear: targetMonthYear,
       ...(budget ? { budget } : {}),
+      ...(hasDebtSection ? { debts: parsedDebts } : {}),
       rows: parsedRows,
     });
   }

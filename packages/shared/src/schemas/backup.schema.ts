@@ -255,6 +255,7 @@ export const financeTransactionBackupItemSchema = z.object({
   paymentMethod: z.enum(['pix', 'credit_card', 'debit_card', 'meal_voucher', 'cash']).or(z.string()),
   authorName: z.string().nullable().optional(),
   recurringBillId: z.string().nullable().optional(),
+  debtId: z.string().nullable().optional(),
   transactionDate: z.string(),
   createdAt: z.string(),
 });
@@ -267,6 +268,22 @@ export const financeRecurringBillBackupItemSchema = z.object({
   title: z.string(),
   expectedAmount: z.number(),
   dueDay: z.number(),
+  isActive: booleanField.default(true),
+  createdAt: z.string(),
+});
+
+export const financeDebtBackupItemSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  familyId: z.string().nullable().optional(),
+  categoryId: z.string().nullable().optional(),
+  title: z.string(),
+  creditor: z.string(),
+  installmentAmount: z.number(),
+  totalInstallments: z.number(),
+  paidInstallments: z.number().default(0),
+  startMonthYear: z.string(),
+  dueDay: z.number().default(10),
   isActive: booleanField.default(true),
   createdAt: z.string(),
 });
@@ -302,6 +319,7 @@ export const backupTablesDataSchema = z.object({
   financeCategories: z.array(financeCategoryBackupItemSchema).default([]),
   financeBudgets: z.array(financeBudgetBackupItemSchema).default([]),
   financeRecurringBills: z.array(financeRecurringBillBackupItemSchema).default([]),
+  financeDebts: z.array(financeDebtBackupItemSchema).default([]),
   financeTransactions: z.array(financeTransactionBackupItemSchema).default([]),
   events: z.array(eventBackupItemSchema).default([]),
   medications: z.array(medicationBackupItemSchema).default([]),

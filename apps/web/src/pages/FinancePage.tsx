@@ -44,6 +44,8 @@ export function FinancePage() {
     expenseCategories,
     transactions,
     recurringBills,
+    debts,
+    amortizationSchedule,
     budgetCaps,
     plannedIncome,
     totalBudgetCaps,
@@ -62,6 +64,9 @@ export function FinancePage() {
     addRecurringBill,
     deleteRecurringBill,
     payRecurringBill,
+    addDebt,
+    deleteDebt,
+    payDebtInstallment,
     resetToDefaults,
     exportSpreadsheet,
     importSpreadsheet,
@@ -338,6 +343,10 @@ export function FinancePage() {
           budgetCaps={budgetCaps}
           categoryExpenses={categoryExpenses}
           recurringBills={recurringBills}
+          debts={debts}
+          amortizationSchedule={amortizationSchedule}
+          selectedMonthYear={selectedMonthYear}
+          familyMembers={familyMembers}
           plannedIncome={plannedIncome}
           totalBudgetCaps={totalBudgetCaps}
           plannedSavings={plannedSavings}
@@ -345,6 +354,9 @@ export function FinancePage() {
           onUpdateIncome={setPlannedIncome}
           onAddRecurringBill={addRecurringBill}
           onDeleteRecurringBill={deleteRecurringBill}
+          onAddDebt={addDebt}
+          onDeleteDebt={deleteDebt}
+          onPayInstallment={payDebtInstallment}
         />
       )}
 
