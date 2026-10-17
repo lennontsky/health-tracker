@@ -267,6 +267,36 @@ export const meals = sqliteTable(
   }),
 );
 
+export const recipes = sqliteTable(
+  'recipes',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    description: text('description'),
+    instructions: text('instructions'),
+    servings: real('servings').notNull().default(1),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    userIdIdx: index('recipes_user_id_idx').on(table.userId),
+  }),
+);
+
+export const recipeIngredients = sqliteTable(
+  'recipe_ingredients',
+  {
+    id: text('id').primaryKey(),
+    recipeId: text('recipe_id').notNull().references(() => recipes.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    amount: real('amount').notNull(),
+    unit: text('unit', { enum: ['g', 'ml', 'unit', 'portion', 'tbsp', 'tsp', 'cup'] }).notNull(),
+  },
+  (table) => ({
+    recipeIdIdx: index('recipe_ingredients_recipe_id_idx').on(table.recipeId),
+  }),
+);
+
 export const activities = sqliteTable(
   'activities',
   {
@@ -411,6 +441,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   events: many(events),
   tags: many(tags),
   meals: many(meals),
+  recipes: many(recipes),
   activities: many(activities),
   substanceLogs: many(substanceLogs),
   biometricLogs: many(biometricLogs),
@@ -491,6 +522,15 @@ export const mealsRelations = relations(meals, ({ one }) => ({
   user: one(users, { fields: [meals.userId], references: [users.id] }),
   family: one(families, { fields: [meals.familyId], references: [families.id] }),
   createdBy: one(users, { fields: [meals.createdByUserId], references: [users.id] }),
+}));
+
+export const recipesRelations = relations(recipes, ({ one, many }) => ({
+  user: one(users, { fields: [recipes.userId], references: [users.id] }),
+  ingredients: many(recipeIngredients),
+}));
+
+export const recipeIngredientsRelations = relations(recipeIngredients, ({ one }) => ({
+  recipe: one(recipes, { fields: [recipeIngredients.recipeId], references: [recipes.id] }),
 }));
 
 export const activitiesRelations = relations(activities, ({ one }) => ({
