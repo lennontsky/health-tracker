@@ -589,6 +589,13 @@ export function useFinance(monthYear: string = '2026-10') {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([m, rows]) => ({
         monthYear: m,
+        budget: {
+          totalIncomeTarget: plannedIncome,
+          categoryBudgets: expenseCategories.map((c) => ({
+            categoryName: c.name,
+            plannedAmount: budgetCaps[c.id] ?? 0,
+          })),
+        },
         rows: rows.sort((a, b) => a.date.localeCompare(b.date)),
       }));
 
@@ -603,9 +610,44 @@ export function useFinance(monthYear: string = '2026-10') {
     const nextCategories = [...localCategories];
     let localCreatedCats = 0;
     let localTotalTx = 0;
+    let localUpdatedBudgets = 0;
+    let nextPlannedIncome = localPlannedIncome;
+    const nextBudgetCaps: Record<string, number> = { ...localBudgetCaps };
 
     const newLocalTx: FinanceTransaction[] = [];
     for (const sheet of input.sheets) {
+      if (sheet.budget) {
+        localUpdatedBudgets++;
+        const sheetCaps: Record<string, number> = {};
+        for (const catBudget of sheet.budget.categoryBudgets) {
+          const normalizedName = catBudget.categoryName.trim().toLowerCase();
+          if (!normalizedName) continue;
+          let cat =
+            nextCategories.find(
+              (c) => c.name.trim().toLowerCase() === normalizedName && (c.type || 'expense') === 'expense',
+            ) || nextCategories.find((c) => c.name.trim().toLowerCase() === normalizedName);
+
+          if (!cat) {
+            cat = {
+              id: `cat-${Date.now()}-${localCreatedCats}`,
+              name: catBudget.categoryName.trim(),
+              color: 'indigo',
+              icon: 'Tag',
+              type: 'expense',
+              isDefault: false,
+            };
+            nextCategories.push(cat);
+            localCreatedCats++;
+          }
+          sheetCaps[cat.id] = catBudget.plannedAmount;
+        }
+
+        if (sheet.monthYear === monthYear || input.sheets.length === 1) {
+          nextPlannedIncome = sheet.budget.totalIncomeTarget;
+          Object.assign(nextBudgetCaps, sheetCaps);
+        }
+      }
+
       for (const row of sheet.rows) {
         localTotalTx++;
         const normalizedName = row.categoryName.trim().toLowerCase();
@@ -646,6 +688,11 @@ export function useFinance(monthYear: string = '2026-10') {
       setLocalCategories(nextCategories);
     }
 
+    if (localUpdatedBudgets > 0) {
+      setLocalPlannedIncome(nextPlannedIncome);
+      setLocalBudgetCaps(nextBudgetCaps);
+    }
+
     setLocalTransactions((prev) => {
       const kept = prev.filter((tx) => {
         const m = (tx.transactionDate || '').slice(0, 7);
@@ -663,6 +710,7 @@ export function useFinance(monthYear: string = '2026-10') {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.finance.categories }),
         queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] }),
+        queryClient.invalidateQueries({ queryKey: ['finance', 'budget'] }),
         queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] }),
       ]);
       return apiResult;
@@ -671,6 +719,7 @@ export function useFinance(monthYear: string = '2026-10') {
         importedMonths: input.sheets.map((s) => s.monthYear),
         totalTransactions: localTotalTx,
         createdCategories: localCreatedCats,
+        updatedBudgets: localUpdatedBudgets,
       };
     }
   }

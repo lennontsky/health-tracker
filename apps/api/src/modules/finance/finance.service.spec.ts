@@ -371,7 +371,7 @@ describe('Finance Service', () => {
   });
 
   describe('Spreadsheet Export & Import', () => {
-    it('should export transactions grouped by monthYear sheets and ensure defaultMonthYear sheet', async () => {
+    it('should export transactions and monthly budget grouped by monthYear sheets', async () => {
       vi.mocked(db.query.financeCategories.findMany).mockResolvedValueOnce([
         { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: 1 },
         { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: 1 },
@@ -400,10 +400,32 @@ describe('Finance Service', () => {
         },
       ] as any);
 
+      vi.mocked(db.query.financeBudgets.findFirst)
+        .mockResolvedValueOnce({
+          id: 'b-2026-10',
+          userId,
+          familyId: 'fam-1',
+          monthYear: '2026-10',
+          totalIncomeTarget: 850000,
+          categoryCaps: JSON.stringify({ 'cat-1': 250000 }),
+          createdAt: '2026-10-01',
+        } as any)
+        .mockResolvedValueOnce(undefined);
+
       const exported = await exportFinanceSpreadsheet(userId, '2026-11');
 
       expect(exported.sheets).toHaveLength(2);
       expect(exported.sheets[0].monthYear).toBe('2026-10');
+      expect(exported.sheets[0].budget).toEqual({
+        totalIncomeTarget: 850000,
+        categoryBudgets: [
+          {
+            categoryName: 'Moradia',
+            plannedAmount: 250000,
+            actualAmount: 240000,
+          },
+        ],
+      });
       expect(exported.sheets[0].rows).toEqual([
         {
           date: '2026-10-05',
@@ -426,21 +448,49 @@ describe('Finance Service', () => {
       ]);
       expect(exported.sheets[1]).toEqual({
         monthYear: '2026-11',
+        budget: {
+          totalIncomeTarget: 0,
+          categoryBudgets: [
+            {
+              categoryName: 'Moradia',
+              plannedAmount: 0,
+              actualAmount: 0,
+            },
+          ],
+        },
         rows: [],
       });
     });
 
-    it('should replace month transactions and auto-create missing categories on import', async () => {
+    it('should replace month transactions, save monthly budget, and auto-create missing categories on import', async () => {
       vi.mocked(db.query.financeCategories.findMany).mockResolvedValueOnce([
         { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: 1 },
         { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: 1 },
       ] as any);
-      vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({ id: userId, familyId: 'fam-1' } as any);
+      vi.mocked(db.query.users.findFirst).mockResolvedValue({ id: userId, familyId: 'fam-1' } as any);
+      vi.mocked(db.query.financeBudgets.findFirst)
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce({
+          id: 'b-saved',
+          userId,
+          familyId: 'fam-1',
+          monthYear: '2026-10',
+          totalIncomeTarget: 900000,
+          categoryCaps: JSON.stringify({ 'cat-1': 260000 }),
+          createdAt: '2026-10-01',
+        } as any);
 
       const result = await importFinanceSpreadsheet(userId, {
         sheets: [
           {
             monthYear: '2026-10',
+            budget: {
+              totalIncomeTarget: 900000,
+              categoryBudgets: [
+                { categoryName: 'Moradia', plannedAmount: 260000 },
+                { categoryName: 'Viagem', plannedAmount: 120000 },
+              ],
+            },
             rows: [
               {
                 date: '2026-10-10',
@@ -470,8 +520,10 @@ describe('Finance Service', () => {
         importedMonths: ['2026-10'],
         totalTransactions: 2,
         createdCategories: 1,
+        updatedBudgets: 1,
       });
     });
   });
 });
+
 

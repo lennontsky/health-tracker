@@ -123,6 +123,23 @@ export const financeBudgetSchema = z.object({
 export type FinanceBudget = z.infer<typeof financeBudgetSchema>;
 
 // Exportação e Importação de Planilha Mensal (.xlsx)
+export const financeSpreadsheetCategoryBudgetSchema = z.object({
+  categoryName: z.string().min(1, 'Nome da categoria é obrigatório'),
+  plannedAmount: z.number().int().min(0, 'O valor planejado deve ser não negativo e em centavos'),
+  actualAmount: z.number().int().min(0).optional(),
+});
+
+export type FinanceSpreadsheetCategoryBudget = z.infer<
+  typeof financeSpreadsheetCategoryBudgetSchema
+>;
+
+export const financeSpreadsheetBudgetSchema = z.object({
+  totalIncomeTarget: z.number().int().min(0).default(0),
+  categoryBudgets: z.array(financeSpreadsheetCategoryBudgetSchema).default([]),
+});
+
+export type FinanceSpreadsheetBudget = z.infer<typeof financeSpreadsheetBudgetSchema>;
+
 export const financeSpreadsheetRowSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato YYYY-MM-DD'),
   type: transactionTypeSchema.default('expense'),
@@ -137,6 +154,7 @@ export type FinanceSpreadsheetRow = z.infer<typeof financeSpreadsheetRowSchema>;
 
 export const financeSpreadsheetSheetSchema = z.object({
   monthYear: z.string().regex(/^\d{4}-\d{2}$/, 'Aba deve seguir o formato YYYY-MM'),
+  budget: financeSpreadsheetBudgetSchema.optional(),
   rows: z.array(financeSpreadsheetRowSchema),
 });
 
@@ -158,5 +176,7 @@ export type ImportFinanceSpreadsheetResult = {
   importedMonths: string[];
   totalTransactions: number;
   createdCategories: number;
+  updatedBudgets?: number;
 };
+
 

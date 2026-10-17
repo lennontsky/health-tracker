@@ -22,11 +22,18 @@ describe('Finance Spreadsheet Utilities', () => {
     expect(parseCurrencyToCents('')).toBe(0);
   });
 
-  it('should round-trip export and import multi-sheet .xlsx workbooks', () => {
+  it('should round-trip export and import multi-sheet .xlsx workbooks with monthly budget and transactions', () => {
     const exportedData = {
       sheets: [
         {
           monthYear: '2026-10',
+          budget: {
+            totalIncomeTarget: 850000,
+            categoryBudgets: [
+              { categoryName: 'Moradia', plannedAmount: 250000 },
+              { categoryName: 'Alimentação', plannedAmount: 180000 },
+            ],
+          },
           rows: [
             {
               date: '2026-10-05',
@@ -50,6 +57,12 @@ describe('Finance Spreadsheet Utilities', () => {
         },
         {
           monthYear: '2026-11',
+          budget: {
+            totalIncomeTarget: 900000,
+            categoryBudgets: [
+              { categoryName: 'Viagem', plannedAmount: 150000 },
+            ],
+          },
           rows: [
             {
               date: '2026-11-12',
@@ -69,5 +82,31 @@ describe('Finance Spreadsheet Utilities', () => {
     const imported = parseSpreadsheetWorkbookBuffer(buffer);
 
     expect(imported).toEqual(exportedData);
+  });
+
+  it('should maintain backward compatibility with sheets that only contain transaction rows', () => {
+    const legacyData = {
+      sheets: [
+        {
+          monthYear: '2026-10',
+          rows: [
+            {
+              date: '2026-10-14',
+              type: 'expense' as const,
+              categoryName: 'Alimentação',
+              description: 'Supermercado',
+              amount: 64590,
+              paymentMethod: 'meal_voucher' as const,
+              authorName: 'Clara',
+            },
+          ],
+        },
+      ],
+    };
+
+    const buffer = buildSpreadsheetWorkbookBuffer(legacyData);
+    const imported = parseSpreadsheetWorkbookBuffer(buffer);
+
+    expect(imported).toEqual(legacyData);
   });
 });

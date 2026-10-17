@@ -568,6 +568,7 @@ export async function exportFinanceSpreadsheet(
   ]);
 
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
+  const expenseCategories = categories.filter((c) => (c.type || 'expense') === 'expense');
   const sheetsMap = new Map<string, FinanceSpreadsheetRow[]>();
 
   if (/^\d{4}-\d{2}$/.test(defaultMonthYear)) {
@@ -594,12 +595,35 @@ export async function exportFinanceSpreadsheet(
     });
   }
 
-  const sheets: FinanceSpreadsheetSheet[] = Array.from(sheetsMap.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([monthYear, rows]) => ({
-      monthYear,
-      rows: rows.sort((a, b) => a.date.localeCompare(b.date)),
+  const sortedEntries = Array.from(sheetsMap.entries()).sort(([a], [b]) => a.localeCompare(b));
+  const sheets: FinanceSpreadsheetSheet[] = [];
+
+  for (const [monthYear, rows] of sortedEntries) {
+    const budget = await getFinanceBudget(userId, monthYear);
+    const actualByCatName = new Map<string, number>();
+
+    for (const r of rows) {
+      if (r.type === 'expense') {
+        const key = r.categoryName.trim().toLowerCase();
+        actualByCatName.set(key, (actualByCatName.get(key) || 0) + r.amount);
+      }
+    }
+
+    const categoryBudgets = expenseCategories.map((cat) => ({
+      categoryName: cat.name,
+      plannedAmount: budget.categoryCaps[cat.id] || 0,
+      actualAmount: actualByCatName.get(cat.name.trim().toLowerCase()) || 0,
     }));
+
+    sheets.push({
+      monthYear,
+      budget: {
+        totalIncomeTarget: budget.totalIncomeTarget || 0,
+        categoryBudgets,
+      },
+      rows: rows.sort((a, b) => a.date.localeCompare(b.date)),
+    });
+  }
 
   return { sheets };
 }
@@ -615,6 +639,39 @@ export async function importFinanceSpreadsheet(
   const categoriesPool = [...existingCategories];
   let createdCategories = 0;
   let totalTransactions = 0;
+  let updatedBudgets = 0;
+
+  async function resolveOrCreateCategory(
+    rawName: string,
+    type: 'expense' | 'income',
+  ) {
+    const normalizedCatName = rawName.trim().toLowerCase();
+    let matchedCategory =
+      categoriesPool.find(
+        (c) => c.name.trim().toLowerCase() === normalizedCatName && c.type === type,
+      ) || categoriesPool.find((c) => c.name.trim().toLowerCase() === normalizedCatName);
+
+    if (!matchedCategory) {
+      const newCatId = crypto.randomUUID();
+      const newCat = {
+        id: newCatId,
+        userId,
+        familyId,
+        name: rawName.trim(),
+        color: type === 'income' ? 'emerald' : 'indigo',
+        icon: type === 'income' ? 'TrendingUp' : 'Tag',
+        type,
+        isDefault: false,
+        createdAt: now,
+      };
+      await db.insert(financeCategories).values(newCat);
+      categoriesPool.push(newCat);
+      matchedCategory = newCat;
+      createdCategories++;
+    }
+
+    return matchedCategory;
+  }
 
   for (const sheet of input.sheets) {
     const [yearStr, monthStr] = sheet.monthYear.split('-');
@@ -624,6 +681,21 @@ export async function importFinanceSpreadsheet(
         ? `${parseInt(yearStr, 10) + 1}-01`
         : `${yearStr}-${(parseInt(monthStr, 10) + 1).toString().padStart(2, '0')}`;
     const endOfMonth = `${nextMonth}-01T00:00:00.000Z`;
+
+    if (sheet.budget) {
+      const categoryCaps: Record<string, number> = {};
+      for (const item of sheet.budget.categoryBudgets) {
+        if (!item.categoryName.trim()) continue;
+        const cat = await resolveOrCreateCategory(item.categoryName, 'expense');
+        categoryCaps[cat.id] = Math.max(0, Math.round(item.plannedAmount));
+      }
+
+      await saveFinanceBudget(userId, sheet.monthYear, {
+        totalIncomeTarget: Math.max(0, Math.round(sheet.budget.totalIncomeTarget || 0)),
+        categoryCaps,
+      });
+      updatedBudgets++;
+    }
 
     await db
       .delete(financeTransactions)
@@ -636,30 +708,7 @@ export async function importFinanceSpreadsheet(
       );
 
     for (const row of sheet.rows) {
-      const normalizedCatName = row.categoryName.trim().toLowerCase();
-      let matchedCategory =
-        categoriesPool.find(
-          (c) => c.name.trim().toLowerCase() === normalizedCatName && c.type === row.type,
-        ) || categoriesPool.find((c) => c.name.trim().toLowerCase() === normalizedCatName);
-
-      if (!matchedCategory) {
-        const newCatId = crypto.randomUUID();
-        const newCat = {
-          id: newCatId,
-          userId,
-          familyId,
-          name: row.categoryName.trim(),
-          color: row.type === 'income' ? 'emerald' : 'indigo',
-          icon: row.type === 'income' ? 'TrendingUp' : 'Tag',
-          type: row.type,
-          isDefault: false,
-          createdAt: now,
-        };
-        await db.insert(financeCategories).values(newCat);
-        categoriesPool.push(newCat);
-        matchedCategory = newCat;
-        createdCategories++;
-      }
+      const matchedCategory = await resolveOrCreateCategory(row.categoryName, row.type);
 
       const safeDate = row.date.startsWith(sheet.monthYear)
         ? row.date
@@ -689,6 +738,8 @@ export async function importFinanceSpreadsheet(
     importedMonths: input.sheets.map((s) => s.monthYear),
     totalTransactions,
     createdCategories,
+    updatedBudgets,
   };
 }
+
 

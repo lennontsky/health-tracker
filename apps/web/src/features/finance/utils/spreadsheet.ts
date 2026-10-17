@@ -1,6 +1,8 @@
 import * as XLSX from 'xlsx';
 import type {
   ExportFinanceSpreadsheetResponse,
+  FinanceSpreadsheetBudget,
+  FinanceSpreadsheetCategoryBudget,
   FinanceSpreadsheetRow,
   FinanceSpreadsheetSheet,
   ImportFinanceSpreadsheetInput,
@@ -16,6 +18,13 @@ export const SPREADSHEET_HEADERS = [
   'Valor (R$)',
   'Forma de Pagamento',
   'Responsável',
+] as const;
+
+export const SPREADSHEET_BUDGET_HEADERS = [
+  'ORÇAMENTO DO MÊS',
+  'Categoria / Item',
+  'Valor Planejado (R$)',
+  'Realizado (R$)',
 ] as const;
 
 const PAYMENT_TO_LABEL: Record<PaymentMethod, string> = {
@@ -63,7 +72,7 @@ export function shiftMonthYear(monthYear: string, deltaMonths: number): string {
 
 export function parseCurrencyToCents(raw: unknown): number {
   if (typeof raw === 'number') {
-    return Math.round(raw * 100);
+    return raw > 0 ? Math.round(raw * 100) : 0;
   }
   if (typeof raw !== 'string') return 0;
 
@@ -166,27 +175,64 @@ export function buildSpreadsheetWorkbookBuffer(
       : [{ monthYear: '2026-10', rows: [] }];
 
   for (const sheet of sheetsToWrite) {
-    const sheetRows = sheet.rows.map((row) => ({
-      Data: row.date,
-      Tipo: row.type === 'income' ? 'Receita' : 'Despesa',
-      Categoria: row.categoryName,
-      Descrição: row.description,
-      'Valor (R$)': Number((row.amount / 100).toFixed(2)),
-      'Forma de Pagamento': PAYMENT_TO_LABEL[row.paymentMethod] ?? 'PIX',
-      Responsável: row.authorName ?? '',
-    }));
+    const aoa: unknown[][] = [];
 
-    const worksheet =
-      sheetRows.length > 0
-        ? XLSX.utils.json_to_sheet(sheetRows, {
-            header: [...SPREADSHEET_HEADERS],
-          })
-        : XLSX.utils.aoa_to_sheet([[...SPREADSHEET_HEADERS]]);
+    if (sheet.budget) {
+      const realizedIncome = sheet.rows
+        .filter((r) => r.type === 'income')
+        .reduce((sum, r) => sum + r.amount, 0);
+
+      const realizedByCategory = new Map<string, number>();
+      for (const r of sheet.rows) {
+        if (r.type === 'expense') {
+          const key = r.categoryName.trim().toLowerCase();
+          realizedByCategory.set(key, (realizedByCategory.get(key) ?? 0) + r.amount);
+        }
+      }
+
+      aoa.push([...SPREADSHEET_BUDGET_HEADERS]);
+      aoa.push([
+        'Renda Prevista',
+        'Renda Familiar',
+        Number((sheet.budget.totalIncomeTarget / 100).toFixed(2)),
+        Number((realizedIncome / 100).toFixed(2)),
+      ]);
+
+      for (const catBudget of sheet.budget.categoryBudgets) {
+        const realizedCat =
+          realizedByCategory.get(catBudget.categoryName.trim().toLowerCase()) ?? 0;
+        aoa.push([
+          'Teto Categoria',
+          catBudget.categoryName,
+          Number((catBudget.plannedAmount / 100).toFixed(2)),
+          Number((realizedCat / 100).toFixed(2)),
+        ]);
+      }
+
+      // Linha em branco separando o bloco de Orçamento da tabela de Lançamentos
+      aoa.push([]);
+    }
+
+    aoa.push([...SPREADSHEET_HEADERS]);
+
+    for (const row of sheet.rows) {
+      aoa.push([
+        row.date,
+        row.type === 'income' ? 'Receita' : 'Despesa',
+        row.categoryName,
+        row.description,
+        Number((row.amount / 100).toFixed(2)),
+        PAYMENT_TO_LABEL[row.paymentMethod] ?? 'PIX',
+        row.authorName ?? '',
+      ]);
+    }
+
+    const worksheet = XLSX.utils.aoa_to_sheet(aoa);
 
     worksheet['!cols'] = [
-      { wch: 12 },
-      { wch: 12 },
-      { wch: 20 },
+      { wch: 18 },
+      { wch: 22 },
+      { wch: 22 },
       { wch: 30 },
       { wch: 14 },
       { wch: 20 },
@@ -218,6 +264,14 @@ export function downloadFinanceSpreadsheet(
   URL.revokeObjectURL(url);
 }
 
+function normalizeHeaderKey(raw: unknown): string {
+  return String(raw ?? '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 export function parseSpreadsheetWorkbookBuffer(
   buffer: ArrayBuffer,
   fallbackMonthYear = '2026-10',
@@ -236,49 +290,125 @@ export function parseSpreadsheetWorkbookBuffer(
     const worksheet = workbook.Sheets[sheetName];
     if (!worksheet) continue;
 
-    const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet, {
+    const matrix = XLSX.utils.sheet_to_json<unknown[]>(worksheet, {
+      header: 1,
       defval: '',
     });
 
-    const parsedRows: FinanceSpreadsheetRow[] = [];
-    for (const raw of rawRows) {
-      const description = String(
-        raw['Descrição'] ?? raw['Descricao'] ?? raw['description'] ?? '',
-      ).trim();
-      const categoryName = String(
-        raw['Categoria'] ?? raw['category'] ?? 'Outros',
-      ).trim();
-      const rawValue =
-        raw['Valor (R$)'] ?? raw['Valor'] ?? raw['amount'] ?? 0;
-      const amount = parseCurrencyToCents(rawValue);
+    let hasBudgetSection = false;
+    let totalIncomeTarget = 0;
+    const categoryBudgets: FinanceSpreadsheetCategoryBudget[] = [];
+    let txHeaderIndex = -1;
+    let txHeaderNames: string[] = [];
 
-      if (!description || amount <= 0) {
+    for (let i = 0; i < matrix.length; i++) {
+      const rowCells = matrix[i] ?? [];
+      const col0Norm = normalizeHeaderKey(rowCells[0]);
+      const col1Norm = normalizeHeaderKey(rowCells[1]);
+
+      if (
+        (col0Norm === 'data' || col0Norm === 'date') &&
+        (col1Norm === 'tipo' ||
+          col1Norm === 'type' ||
+          normalizeHeaderKey(rowCells[2]).startsWith('cat') ||
+          normalizeHeaderKey(rowCells[3]).startsWith('desc'))
+      ) {
+        txHeaderIndex = i;
+        txHeaderNames = rowCells.map((c) => String(c ?? '').trim());
+        break;
+      }
+
+      if (col0Norm.includes('orcamento')) {
+        hasBudgetSection = true;
         continue;
       }
 
-      const rawDate = raw['Data'] ?? raw['date'] ?? '';
-      const date = normalizeCellDate(rawDate, targetMonthYear);
-      const type = parseTransactionType(raw['Tipo'] ?? raw['type']);
-      const paymentMethod = parsePaymentMethod(
-        raw['Forma de Pagamento'] ?? raw['Pagamento'] ?? raw['paymentMethod'],
-      );
-      const authorRaw = String(
-        raw['Responsável'] ?? raw['Responsavel'] ?? raw['authorName'] ?? '',
-      ).trim();
+      if (
+        col0Norm === 'renda prevista' ||
+        col0Norm === 'renda familiar' ||
+        col1Norm === 'renda familiar'
+      ) {
+        hasBudgetSection = true;
+        totalIncomeTarget = parseCurrencyToCents(rowCells[2]);
+        continue;
+      }
 
-      parsedRows.push({
-        date,
-        type,
-        categoryName: categoryName || 'Outros',
-        description,
-        amount,
-        paymentMethod,
-        authorName: authorRaw || undefined,
-      });
+      if (
+        col0Norm === 'teto categoria' ||
+        col0Norm === 'meta categoria' ||
+        col0Norm === 'orcamento categoria'
+      ) {
+        hasBudgetSection = true;
+        const categoryName = String(rowCells[1] ?? '').trim();
+        const plannedAmount = parseCurrencyToCents(rowCells[2]);
+        if (categoryName) {
+          categoryBudgets.push({
+            categoryName,
+            plannedAmount,
+          });
+        }
+      }
     }
+
+    const parsedRows: FinanceSpreadsheetRow[] = [];
+
+    if (txHeaderIndex >= 0) {
+      for (let i = txHeaderIndex + 1; i < matrix.length; i++) {
+        const rowCells = matrix[i] ?? [];
+        const raw: Record<string, unknown> = {};
+        for (let c = 0; c < txHeaderNames.length; c++) {
+          const key = txHeaderNames[c];
+          if (key) {
+            raw[key] = rowCells[c] ?? '';
+          }
+        }
+
+        const description = String(
+          raw['Descrição'] ?? raw['Descricao'] ?? raw['description'] ?? '',
+        ).trim();
+        const categoryName = String(
+          raw['Categoria'] ?? raw['category'] ?? 'Outros',
+        ).trim();
+        const rawValue =
+          raw['Valor (R$)'] ?? raw['Valor'] ?? raw['amount'] ?? 0;
+        const amount = parseCurrencyToCents(rawValue);
+
+        if (!description || amount <= 0) {
+          continue;
+        }
+
+        const rawDate = raw['Data'] ?? raw['date'] ?? '';
+        const date = normalizeCellDate(rawDate, targetMonthYear);
+        const type = parseTransactionType(raw['Tipo'] ?? raw['type']);
+        const paymentMethod = parsePaymentMethod(
+          raw['Forma de Pagamento'] ?? raw['Pagamento'] ?? raw['paymentMethod'],
+        );
+        const authorRaw = String(
+          raw['Responsável'] ?? raw['Responsavel'] ?? raw['authorName'] ?? '',
+        ).trim();
+
+        parsedRows.push({
+          date,
+          type,
+          categoryName: categoryName || 'Outros',
+          description,
+          amount,
+          paymentMethod,
+          authorName: authorRaw || undefined,
+        });
+      }
+    }
+
+    const budget: FinanceSpreadsheetBudget | undefined = hasBudgetSection
+      ? {
+          totalIncomeTarget,
+          categoryBudgets,
+        }
+      : undefined;
 
     sheets.push({
       monthYear: targetMonthYear,
+      ...(budget ? { budget } : {}),
       rows: parsedRows,
     });
   }

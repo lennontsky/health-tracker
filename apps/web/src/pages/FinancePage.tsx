@@ -112,11 +112,15 @@ export function FinancePage() {
 
       const newCatText =
         result.createdCategories > 0
-          ? ` e ${result.createdCategories} nova(s) categoria(s) criada(s)`
+          ? `, ${result.createdCategories} nova(s) categoria(s) criada(s)`
+          : '';
+      const budgetText =
+        (result.updatedBudgets ?? 0) > 0
+          ? `, orçamento planejado sincronizado`
           : '';
       setSpreadsheetFeedback({
         type: 'success',
-        message: `Importação concluída: ${result.importedMonths.length} mês(es) atualizado(s) (${result.totalTransactions} transações${newCatText}).`,
+        message: `Importação concluída: ${result.importedMonths.length} mês(es) atualizado(s) (${result.totalTransactions} transações${budgetText}${newCatText}).`,
       });
     } catch (err: any) {
       setSpreadsheetFeedback({
