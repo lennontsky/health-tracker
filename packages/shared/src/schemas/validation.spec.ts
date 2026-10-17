@@ -5,6 +5,7 @@ import {
   appointmentSchema,
   calculateAppointmentEndTime,
   biometricLogSchema,
+  createRecipeSchema,
 } from '../index.js';
 
 
@@ -119,6 +120,53 @@ describe('Zod Schemas Validation', () => {
     it('should reject non-positive weight or height', () => {
       expect(biometricLogSchema.safeParse({ weight: 0 }).success).toBe(false);
       expect(biometricLogSchema.safeParse({ height: -10 }).success).toBe(false);
+    });
+  });
+
+  describe('Recipe Schemas', () => {
+    it('should validate valid createRecipeSchema', () => {
+      const data = {
+        name: 'Panqueca de Banana',
+        description: 'Receita rápida',
+        instructions: 'Misture tudo e asse',
+        servings: 2,
+        ingredients: [
+          { name: 'Banana', amount: 2, unit: 'unit' },
+          { name: 'Aveia', amount: 60, unit: 'g' },
+        ],
+      };
+      const result = createRecipeSchema.safeParse(data);
+      expect(result.success).toBe(true);
+    });
+
+    it('should reject recipe without ingredients', () => {
+      const data = {
+        name: 'Receita vazia',
+        servings: 1,
+        ingredients: [],
+      };
+      const result = createRecipeSchema.safeParse(data);
+      expect(result.success).toBe(false);
+    });
+
+    it('should reject recipe with invalid unit or negative amount', () => {
+      const data = {
+        name: 'Receita inválida',
+        servings: 1,
+        ingredients: [
+          { name: 'Farinha', amount: -50, unit: 'g' },
+        ],
+      };
+      expect(createRecipeSchema.safeParse(data).success).toBe(false);
+
+      const invalidUnitData = {
+        name: 'Receita inválida',
+        servings: 1,
+        ingredients: [
+          { name: 'Farinha', amount: 50, unit: 'quilos_inventados' },
+        ],
+      };
+      expect(createRecipeSchema.safeParse(invalidUnitData).success).toBe(false);
     });
   });
 });
