@@ -284,15 +284,17 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 
 ## 6. 🤖 Agent Skills
 
-Este projeto possui extensões (em `.agents/skills`) para governar os Agentes Autônomos (Google Antigravity, etc):
+Este projeto possui extensões (em `.agents/skills`) para governar os Agentes Autônomos (Google Antigravity, etc), todas padronizadas para gravar descrições e comentários via `--body-file` em UTF-8 no GitHub CLI (`gh`):
 
 - **`bug-to-backlog`**: Recebe prints/erros, faz perguntas iterativas e cria a Issue estruturada do Bug com causa raiz para entrar no backlog de desenvolvimento.
 - **`idea-to-backlog`**: Atua como PM de discovery, convertendo pedidos abstratos do usuário em features fechadinhas e estruturadas na coluna Backlog/Refine.
 - **`organize-dump`**: Analisa, agrupa e refina ideias soltas acumuladas no Dump do GitHub Projects.
 - **`refine-issue`**: Analisa issues no Backlog ou Refine, elabora plano de implementação detalhado e move para Ready após aprovação.
 - **`develop-issue`**: Pega uma issue da coluna Ready, atribui ao desenvolvedor responsável, implementa seguindo o plano aprovado, valida localmente e abre o Pull Request com assignee.
+- **`resolve-issue`**: Automatiza o ciclo ponta a ponta de resolução de uma issue (plano, implementação, auditoria arquitetural e abertura de PR).
 - **`address-feedback`**: Escopo focado. Pega um PR ativo, lê os feedbacks apontados pelo humano via GitHub CLI e aplica correções na branch.
 - **`validate-architecture`**: Audita a branch atual contra as premissas inegociáveis do projeto, decisões arquiteturais (ADRs) e limites do monorepo (`docs/README.md`, `docs/adrs/` e `.agents/rules/`).
+- **`deploy-prod`**: Atualiza o ambiente de produção local sincronizando a branch `main`, fazendo backup do banco SQLite e recriando os containers Docker.
 
 ---
 

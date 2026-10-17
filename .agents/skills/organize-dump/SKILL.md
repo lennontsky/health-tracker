@@ -24,5 +24,5 @@ Apresente ao usuário um relatório estruturado contendo:
 
 ## 4. Atualizar o Board
 Após a aprovação do usuário:
-- Edite as issues no GitHub (`gh issue edit`) aplicando os novos títulos e descrições.
+- Configure o encoding UTF-8 na sessão PowerShell (`[Console]::InputEncoding = [Console]::OutputEncoding = $OutputEncoding = [System.Text.Encoding]::UTF8`) e edite as issues no GitHub salvando a descrição em arquivo UTF-8 temporário e executando `gh issue edit <numero> --title "<titulo>" --body-file "<caminho_arquivo_utf8.md>"`.
 - Mova os cards aprovados para a coluna **Backlog** no GitHub Projects.

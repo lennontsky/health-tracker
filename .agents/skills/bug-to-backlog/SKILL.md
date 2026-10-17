@@ -63,6 +63,10 @@ Apresente o rascunho oficial da issue ao usuário. O padrão OBRIGATÓRIO é est
 
 ## 6. CRIAÇÃO NO GITHUB
 Apenas APÓS a validação do usuário:
-- Execute no terminal: `gh issue create --title "<titulo>" --body "<conteudo_estruturado_inteiro>" --label "bug"`
+- Para evitar corrupção de caracteres UTF-8 e emojis (`??` / `?`) no Windows PowerShell, salve o corpo estruturado da issue em um arquivo temporário em UTF-8 (ex: na pasta `scratch/`) e execute no terminal:
+  ```powershell
+  [Console]::InputEncoding = [Console]::OutputEncoding = $OutputEncoding = [System.Text.Encoding]::UTF8
+  gh issue create --title "<titulo>" --body-file "<caminho_arquivo_utf8.md>" --label "bug"
+  ```
 - Orientações de mover para a coluna do repositório correspondente (se configurado automaticamente) ou realizar comandos do `gh project item-add`.
 - Encerre o relato confirmando que o bug está agora trackeado!
