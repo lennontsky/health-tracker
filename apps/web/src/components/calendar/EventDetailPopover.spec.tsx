@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EventDetailPopover } from './EventDetailPopover';
 import type { CalendarFeedItem } from '@health-tracker/shared';
+import * as financeApi from '../../features/finance/api/finance';
 
+const mockNavigate = vi.fn();
 vi.mock('react-router-dom', () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () => mockNavigate,
 }));
 
 vi.mock('../../hooks/use-calendar', () => ({
@@ -17,6 +20,39 @@ vi.mock('../../features/appointments/hooks/useAppointments', () => ({
   useDeleteAppointment: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateAppointment: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
+
+vi.mock('../../features/family/hooks/useFamily', () => ({
+  useFamily: () => ({
+    data: {
+      members: [{ id: 'm-1', name: 'Stella' }],
+      dependents: [],
+    },
+    isLoading: false,
+  }),
+}));
+
+vi.mock('../../features/finance/api/finance', () => ({
+  payFinanceRecurringBill: vi.fn().mockResolvedValue({
+    billId: 'b1',
+    paidAmount: 12000,
+    transaction: { id: 'tx-1' },
+  }),
+}));
+
+function renderWithProviders(ui: React.ReactElement) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+
+  return render(
+    <QueryClientProvider client={queryClient}>
+      {ui}
+    </QueryClientProvider>
+  );
+}
 
 describe('EventDetailPopover', () => {
   afterEach(() => {
@@ -47,8 +83,59 @@ describe('EventDetailPopover', () => {
     status: 'scheduled',
   };
 
+  const mockRecurringBillPending: CalendarFeedItem = {
+    id: 'bill_b1_2026-10',
+    type: 'recurring_bill',
+    title: 'Internet Fibra',
+    startTime: '2026-10-15T00:00:00.000Z',
+    endTime: '2026-10-15T23:59:59.999Z',
+    isAllDay: true,
+    tag: {
+      id: 't-servicos',
+      name: 'Serviços',
+      color: '#0ea5e9',
+      isSystem: true,
+      userId: 'u1',
+      createdAt: '2026-01-01',
+    },
+    billDetails: {
+      billId: 'b1',
+      expectedAmount: 12000,
+      dueDay: 15,
+      status: 'pending',
+      monthYear: '2026-10',
+    },
+  };
+
+  const mockRecurringBillPaid: CalendarFeedItem = {
+    id: 'bill_b2_2026-10',
+    type: 'recurring_bill',
+    title: 'Aluguel',
+    startTime: '2026-10-10T00:00:00.000Z',
+    endTime: '2026-10-10T23:59:59.999Z',
+    isAllDay: true,
+    tag: {
+      id: 't-moradia',
+      name: 'Moradia',
+      color: '#6366f1',
+      isSystem: true,
+      userId: 'u1',
+      createdAt: '2026-01-01',
+    },
+    billDetails: {
+      billId: 'b2',
+      expectedAmount: 250000,
+      paidAmount: 250000,
+      paidAt: '2026-10-09T15:00:00.000Z',
+      paidTransactionId: 'tx-1',
+      dueDay: 10,
+      status: 'paid',
+      monthYear: '2026-10',
+    },
+  };
+
   it('não deve renderizar quando open for false ou item for nulo', () => {
-    const { container } = render(
+    const { container } = renderWithProviders(
       <EventDetailPopover
         item={null}
         open={false}
@@ -60,7 +147,7 @@ describe('EventDetailPopover', () => {
   });
 
   it('deve renderizar botão "Duplicar" ao lado de "Editar" para eventos comuns', () => {
-    render(
+    renderWithProviders(
       <EventDetailPopover
         item={mockEvent}
         open={true}
@@ -76,7 +163,7 @@ describe('EventDetailPopover', () => {
   });
 
   it('deve renderizar botão "Duplicar" ao lado de "Ver em Consultas" para consultas médicas', () => {
-    render(
+    renderWithProviders(
       <EventDetailPopover
         item={mockAppointment}
         open={true}
@@ -95,7 +182,7 @@ describe('EventDetailPopover', () => {
     const onClose = vi.fn();
     const onDuplicate = vi.fn();
 
-    render(
+    renderWithProviders(
       <EventDetailPopover
         item={mockEvent}
         open={true}
@@ -126,7 +213,7 @@ describe('EventDetailPopover', () => {
       photoUrl: '/uploads/events/reformer.jpg',
     };
 
-    render(
+    renderWithProviders(
       <EventDetailPopover
         item={mockExerciseEvent}
         open={true}
@@ -140,5 +227,70 @@ describe('EventDetailPopover', () => {
     expect(screen.getByText(/50 minutos/)).toBeTruthy();
     const img = screen.getByRole('img', { name: /foto do treino/i }) as HTMLImageElement;
     expect(img.getAttribute('src')).toBe('/uploads/events/reformer.jpg');
+  });
+
+  it('deve renderizar conta fixa com status Pendente e permitir ação rápida de quitação', async () => {
+    renderWithProviders(
+      <EventDetailPopover
+        item={mockRecurringBillPending}
+        open={true}
+        onClose={vi.fn()}
+        onEditEvent={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Internet Fibra')).toBeTruthy();
+    expect(screen.getByText('Conta Fixa Recorrente')).toBeTruthy();
+    expect(screen.getByText('Pendente')).toBeTruthy();
+    expect(screen.getByText(/R\$\s*120,00/)).toBeTruthy();
+    expect(screen.getByText('Quitação Rápida')).toBeTruthy();
+
+    // Não deve exibir botão Duplicar nem Editar de evento
+    expect(screen.queryByRole('button', { name: /duplicar/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /editar/i })).toBeNull();
+
+    // Botão de navegação para o financeiro
+    expect(screen.getByRole('button', { name: /ver no módulo financeiro/i })).toBeTruthy();
+
+    // Confirmar quitação
+    const payBtn = screen.getByRole('button', { name: /confirmar quitação/i });
+    fireEvent.click(payBtn);
+
+    await waitFor(() => {
+      expect(financeApi.payFinanceRecurringBill).toHaveBeenCalledWith('b1', {
+        actualAmount: 12000,
+        authorName: 'Stella',
+        paymentMethod: 'pix',
+      });
+      expect(screen.getByText('Conta quitada com sucesso!')).toBeTruthy();
+    });
+  });
+
+  it('deve renderizar conta fixa Paga com detalhes do valor efetivo pago e link para financeiro', () => {
+    const onClose = vi.fn();
+    renderWithProviders(
+      <EventDetailPopover
+        item={mockRecurringBillPaid}
+        open={true}
+        onClose={onClose}
+        onEditEvent={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Aluguel')).toBeTruthy();
+    expect(screen.getByText('Pago')).toBeTruthy();
+    expect(screen.getByText('Valor Efetivo Pago')).toBeTruthy();
+    expect(screen.getAllByText(/R\$\s*2\.500,00/)).toHaveLength(2);
+    expect(screen.getByText(/Quitado em:\s*09\/10\/2026/)).toBeTruthy();
+
+    // Formulário de quitação não deve aparecer
+    expect(screen.queryByText('Quitação Rápida')).toBeNull();
+
+    // Clicar no botão para ir para o financeiro
+    const finBtn = screen.getByRole('button', { name: /ver no módulo financeiro/i });
+    fireEvent.click(finBtn);
+
+    expect(onClose).toHaveBeenCalled();
+    expect(mockNavigate).toHaveBeenCalledWith('/financeiro');
   });
 });

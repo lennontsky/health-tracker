@@ -127,4 +127,28 @@ describe('MonthView', () => {
     expect(screen.getByText('Dentista')).toBeTruthy();
     expect(screen.queryByTestId('recurring-icon')).toBeNull();
   });
+
+  it('deve exibir conta fixa com ícone de recibo, valor previsto e badge de status pendente/pago', () => {
+    const recurringBill: CalendarFeedItem = {
+      id: 'bill-1-2026-10',
+      type: 'recurring_bill',
+      title: 'Plano de Saúde',
+      startTime: '2026-10-10T00:00:00.000Z',
+      endTime: '2026-10-10T23:59:59.999Z',
+      isAllDay: true,
+      billDetails: {
+        billId: 'b-1',
+        expectedAmount: 45000,
+        dueDay: 10,
+        status: 'pending',
+        monthYear: '2026-10',
+      },
+    };
+
+    render(<MonthView {...defaultProps} feedItems={[recurringBill]} />);
+
+    expect(screen.getByText(/Plano de Saúde · R\$\s*450,00/)).toBeTruthy();
+    expect(screen.getByTestId('bill-icon')).toBeTruthy();
+    expect(screen.getByTestId('bill-status-badge').textContent).toContain('Pendente');
+  });
 });

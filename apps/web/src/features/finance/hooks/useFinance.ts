@@ -200,7 +200,16 @@ export function useFinance(monthYear: string = '2026-10') {
     );
     if (transactionsQuery.data && !transactionsQuery.isError) {
       const apiTxIds = new Set(transactionsQuery.data.map((tx) => tx.id));
-      const localOnly = localForMonth.filter((tx) => !apiTxIds.has(tx.id));
+      const apiBillIds = new Set(
+        transactionsQuery.data
+          .map((tx) => tx.recurringBillId)
+          .filter((id): id is string => Boolean(id)),
+      );
+      const localOnly = localForMonth.filter((tx) => {
+        if (apiTxIds.has(tx.id)) return false;
+        if (tx.recurringBillId && apiBillIds.has(tx.recurringBillId)) return false;
+        return true;
+      });
       return [...localOnly, ...transactionsQuery.data];
     }
     return localForMonth;
@@ -339,10 +348,16 @@ export function useFinance(monthYear: string = '2026-10') {
   const payRecurringBillMutation = useMutation({
     mutationFn: ({ id, ...data }: { id: string; actualAmount: number; authorName?: string; paymentMethod: PaymentMethod }) =>
       payFinanceRecurringBill(id, data),
-    onSuccess: () => {
+    onSuccess: (_result, variables) => {
+      // Remove a transação local otimista criada para esta conta fixa,
+      // permitindo que a transação retornada pela API assuma sem duplicação
+      setLocalTransactions((prev) =>
+        prev.filter((tx) => tx.id !== `tx-bill-${variables.id}` && tx.recurringBillId !== variables.id),
+      );
       queryClient.invalidateQueries({ queryKey: ['finance', 'recurring-bills'] });
       queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
       queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
+      queryClient.invalidateQueries({ queryKey: ['calendar'] });
     },
   });
 
@@ -490,14 +505,28 @@ export function useFinance(monthYear: string = '2026-10') {
       ),
     );
 
-    addTransaction({
+    const now = new Date().toISOString();
+    const optimisticTx: FinanceTransaction = {
+      id: `tx-bill-${billId}`,
       type: 'expense',
       amount: actualAmountInCents,
       description: `${bill.title} (Conta Fixa)`,
       categoryId: bill.categoryId,
       author,
+      authorName: author,
       paymentMethod,
-    });
+      recurringBillId: billId,
+      transactionDate: now,
+      createdAt: now,
+    };
+
+    setLocalTransactions((prev) => [optimisticTx, ...prev]);
+
+    // Atualiza optimisticamente o cache do React Query
+    queryClient.setQueryData<FinanceTransaction[]>(
+      queryKeys.finance.transactions({ monthYear }),
+      (old) => [optimisticTx, ...(old || [])],
+    );
 
     payRecurringBillMutation.mutate({
       id: billId,

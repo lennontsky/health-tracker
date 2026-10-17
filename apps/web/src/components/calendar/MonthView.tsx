@@ -17,7 +17,8 @@ import {
   layoutWeekEvents,
 } from '../../lib/date';
 import { formatAppointmentInterval } from '../../features/appointments/utils/duration';
-import { CalendarClock, RotateCw } from 'lucide-react';
+import { formatCentsToBRL } from '../../features/finance/utils/currency';
+import { CalendarClock, CheckCircle2, Clock, Receipt, RotateCw } from 'lucide-react';
 
 type MonthViewProps = {
   currentDate: Date;
@@ -120,28 +121,36 @@ export function MonthView({
                     isActualEnd,
                   }) => {
                     const isAppointment = item.type === 'appointment';
+                    const isRecurringBill = item.type === 'recurring_bill';
+                    const isPaidBill = isRecurringBill && item.billDetails?.status === 'paid';
+
                     const tagColor =
-                      item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
+                      item.tag?.color || (isRecurringBill ? (isPaidBill ? '#10b981' : '#f59e0b') : isAppointment ? '#10b981' : '#6366f1');
 
                     const durationStr =
                       isAppointment && !item.isAllDay && item.endTime
                         ? formatDurationBetween(item.startTime, item.endTime)
                         : '';
 
-                    const displayTitle = durationStr
+                    const displayTitle = isRecurringBill && item.billDetails
+                      ? `${item.title} · ${formatCentsToBRL(item.billDetails.expectedAmount)}`
+                      : durationStr
                       ? `${item.title} (${durationStr})`
                       : item.title;
 
-                    const tooltip = item.isAllDay
+                    const tooltip = isRecurringBill && item.billDetails
+                      ? `${item.title} • ${formatCentsToBRL(item.billDetails.expectedAmount)} (${isPaidBill ? 'Pago' : 'Pendente'})`
+                      : item.isAllDay
                       ? `${item.title} (Dia Inteiro)`
                       : isAppointment
                         ? `${displayTitle} · ${formatAppointmentInterval(item.startTime, item.endTime)}`
                         : `${item.title} (${formatDate(item.startTime)} às ${formatTime(item.startTime)} até ${formatDate(item.endTime)} às ${formatTime(item.endTime)})`;
 
                     const isRecurring = Boolean(
-                      item.isRecurring ||
-                      item.recurringEventId ||
-                      item.recurrence
+                      !isRecurringBill &&
+                      (item.isRecurring ||
+                        item.recurringEventId ||
+                        item.recurrence)
                     );
 
                     return (
@@ -174,10 +183,35 @@ export function MonthView({
                         {isAppointment && (
                           <CalendarClock className="h-3 w-3 shrink-0" />
                         )}
+                        {isRecurringBill && (
+                          <Receipt className="h-3 w-3 shrink-0" data-testid="bill-icon" />
+                        )}
                         {isRecurring && (
                           <RotateCw className="h-2.5 w-2.5 shrink-0 opacity-80" data-testid="recurring-icon" />
                         )}
                         <span className="truncate">{displayTitle}</span>
+                        {isRecurringBill && item.billDetails && (
+                          <span
+                            data-testid="bill-status-badge"
+                            className={`ml-auto shrink-0 inline-flex items-center gap-0.5 rounded px-1 py-0.2 text-[9px] font-bold ${
+                              isPaidBill
+                                ? 'bg-emerald-600/20 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-amber-600/20 text-amber-700 dark:text-amber-300'
+                            }`}
+                          >
+                            {isPaidBill ? (
+                              <>
+                                <CheckCircle2 className="h-2.5 w-2.5" />
+                                <span>Pago</span>
+                              </>
+                            ) : (
+                              <>
+                                <Clock className="h-2.5 w-2.5" />
+                                <span>Pendente</span>
+                              </>
+                            )}
+                          </span>
+                        )}
                       </div>
                     );
                   }

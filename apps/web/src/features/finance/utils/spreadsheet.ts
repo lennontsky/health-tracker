@@ -314,7 +314,7 @@ export function parseSpreadsheetWorkbookBuffer(
           normalizeHeaderKey(rowCells[3]).startsWith('desc'))
       ) {
         txHeaderIndex = i;
-        txHeaderNames = rowCells.map((c) => String(c ?? '').trim());
+        txHeaderNames = rowCells.map((c: unknown) => String(c ?? '').trim());
         break;
       }
 
