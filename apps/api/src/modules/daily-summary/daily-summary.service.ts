@@ -240,14 +240,18 @@ export async function getDailySummary(
         scheduledTime: med.scheduledTime,
         dosesPerDay: med.dosesPerDay,
         dosesTaken: takenDosesById[med.id] || 0,
+        isAsNeeded: Boolean(med.isAsNeeded),
         subjectId: med.subjectId ?? subject?.id ?? null,
         subjectName: subject?.name ?? null,
         subjectType: subject?.type ?? null,
       };
     });
 
-  const pendingMedications = enrichedMedications.filter((med) => med.dosesTaken < med.dosesPerDay);
-  const completedMedications = enrichedMedications.filter((med) => med.dosesTaken >= med.dosesPerDay);
+  const pendingMedications = enrichedMedications.filter((med) => !med.isAsNeeded && med.dosesTaken < med.dosesPerDay);
+  const completedMedications = enrichedMedications.filter(
+    (med) => (med.isAsNeeded && med.dosesTaken > 0) || (!med.isAsNeeded && med.dosesTaken >= med.dosesPerDay),
+  );
+  const asNeededMedications = enrichedMedications.filter((med) => med.isAsNeeded);
 
   const timeline: DailyTimelineItem[] = [];
 
@@ -366,6 +370,7 @@ export async function getDailySummary(
     totalLogs: timeline.length,
     pendingMedications,
     completedMedications,
+    asNeededMedications,
     upcomingAppointment: upcomingAppointments[0] ? { ...upcomingAppointments[0], subjectId: upcomingAppointments[0].subjectId ?? undefined, returnDate: upcomingAppointments[0].returnDate ?? null, preNotes: upcomingAppointments[0].preNotes ?? null, postNotes: upcomingAppointments[0].postNotes ?? null } : null,
     timeline,
   };
