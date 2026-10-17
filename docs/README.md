@@ -114,11 +114,16 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
 
 * **RF12 - Backup e Restauração de Dados em Formato JSON**:
     * Operação 100% local no navegador e na API local, sem envio de dados para terceiros.
-    * **Exportação Completa**: Download de arquivo JSON padronizado (`health-tracker-backup-YYYY-MM-DD.json`) contendo todas as 22 tabelas do sistema, timestamp UTC e versão do schema.
+    * **Exportação Completa**: Download de arquivo JSON padronizado (`health-tracker-backup-YYYY-MM-DD.json`) contendo todas as 23 tabelas do sistema, timestamp UTC e versão do schema.
     * **Restauração com Dois Modos em Transação Atômica SQLite**:
         * **Substituir tudo (`replace`)**: Limpeza do banco respeitando ordem reversa de chaves estrangeiras e reinserção dos dados do backup.
         * **Mesclar dados (`merge`)**: Preservação dos dados locais e inclusão apenas de novos registros via `onConflictDoNothing` por ID.
     * Tela dedicada `/configuracoes` com avisos de segurança, seleção intuitiva de arquivos e invalidação global imediata de cache no TanStack Query.
+
+* **RF13 - Ficha Clínica e Evolução Biométrica do Membro (`/familia/perfil/:id`)**:
+    * Prontuário individualizado para cada membro adulto ou dependente (criança/pet) da família.
+    * **Evolução Biométrica**: Registro de Peso (kg) e Altura (cm) com data/hora e observações, cálculo automático de IMC estimado e tabela histórica de evolução.
+    * **Resumo Médico Consolidado**: Exibição unificada das prescrições de medicamentos ativas e das próximas/últimas consultas médicas vinculadas ao `subjectId` do perfil.
 
 ---
 
@@ -239,6 +244,18 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
  ├── category (TEXT) ['prescription' | 'certificate' | 'exam_request' | 'report' | 'other']
  ├── expires_at (TIMESTAMP / Opcional)
  └── created_at (TIMESTAMP)
+
+ BiometricLogs
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ ├── family_id (FK -> Families.id / Opcional)
+ ├── created_by_user_id (FK -> Users.id / Opcional)
+ ├── subject_id (UUID / Indexado)
+ ├── weight (REAL / Opcional)
+ ├── height (REAL / Opcional)
+ ├── logged_at (TIMESTAMP)
+ ├── notes (TEXT / Opcional)
+ └── created_at (TIMESTAMP)
 ```
 
 ---
@@ -254,6 +271,7 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 | Sintomas | `GET/POST /api/symptoms`, `GET/POST/PATCH/DELETE /api/symptoms/log` |
 | Sono | `GET/POST/PATCH/DELETE /api/sleep` |
 | Refeições | `GET/POST/DELETE /api/meals` (multipart para foto) |
+| **Biometria** | `GET/POST /api/biometrics` (filtro `?subjectId=`), `DELETE /api/biometrics/:id` |
 | **Consultas** | `GET /api/appointments` (filtro `?status=&subjectId=`), `GET /api/appointments/specialties`, `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id`, `POST /api/appointments/:id/attachments` (multipart), `DELETE /api/appointments/:id/attachments/:attachmentId` |
 | **Família** | `GET /api/family/members-and-dependents`, `POST/PATCH/DELETE /api/family/members`, `POST/DELETE /api/family/members/:id/avatar` (multipart), `POST/PATCH/DELETE /api/family/dependents` |
 | **Tags** | `GET/POST /api/tags`, `PATCH/DELETE /api/tags/:id` |

@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { SymptomCatalogList } from '../features/symptoms/components/SymptomCatalogList';
 import { SymptomLogForm } from '../features/symptoms/components/SymptomLogForm';
 import { SymptomLogHistory } from '../features/symptoms/components/SymptomLogHistory';
 
 export function SymptomsPage() {
+  const [selectedSymptomName, setSelectedSymptomName] = useState('');
+
   return (
     <div>
       <PageHeader
@@ -12,11 +15,17 @@ export function SymptomsPage() {
       />
 
       <div className="mb-6">
-        <SymptomCatalogList />
+        <SymptomCatalogList
+          selectedSymptomName={selectedSymptomName}
+          onSelectSymptom={setSelectedSymptomName}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <SymptomLogForm />
+        <SymptomLogForm
+          selectedSymptomName={selectedSymptomName}
+          onSymptomNameChange={setSelectedSymptomName}
+        />
 
         <div>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">

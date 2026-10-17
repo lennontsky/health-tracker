@@ -6,6 +6,8 @@ import {
   eachDayOfInterval,
   isSameMonth,
   isToday,
+  isBefore,
+  startOfDay,
   format,
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -17,7 +19,8 @@ import {
   layoutWeekEvents,
 } from '../../lib/date';
 import { formatAppointmentInterval } from '../../features/appointments/utils/duration';
-import { CalendarClock, RotateCw } from 'lucide-react';
+import { formatCentsToBRL } from '../../features/finance/utils/currency';
+import { CalendarClock, CheckCircle2, Clock, Receipt, RotateCw } from 'lucide-react';
 
 type MonthViewProps = {
   currentDate: Date;
@@ -38,6 +41,7 @@ export function MonthView({
   const monthEnd = endOfMonth(monthStart);
   const startDate = startOfWeek(monthStart, { locale: ptBR });
   const endDate = endOfWeek(monthEnd, { locale: ptBR });
+  const todayStart = startOfDay(new Date());
 
   const days = eachDayOfInterval({ start: startDate, end: endDate });
 
@@ -73,19 +77,50 @@ export function MonthView({
                 {weekDays.map((day) => {
                   const isCurrentMonth = isSameMonth(day, currentDate);
                   const isCurrentDay = isToday(day);
+                  const isPastDay = isBefore(startOfDay(day), todayStart);
 
                   return (
                     <div
                       key={day.toISOString()}
                       onClick={() => onSelectDay(day)}
-                      className={`h-full p-1.5 transition-colors cursor-pointer group flex flex-col justify-start ${
+                      className={`relative overflow-hidden h-full p-1.5 transition-colors cursor-pointer group flex flex-col justify-start ${
                         !isCurrentMonth
                           ? 'bg-slate-50/50 text-slate-400 dark:bg-slate-950/20 dark:text-slate-600'
                           : 'hover:bg-slate-50 dark:hover:bg-slate-800/30'
                       }`}
                     >
+                      {isPastDay && (
+                        <svg
+                          viewBox="0 0 100 100"
+                          preserveAspectRatio="none"
+                          data-testid="past-day-x"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-2 h-[calc(100%-1rem)] w-[calc(100%-1rem)] text-red-500/25 dark:text-red-500/20"
+                        >
+                          <line
+                            x1="6"
+                            y1="6"
+                            x2="94"
+                            y2="94"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            vectorEffect="non-scaling-stroke"
+                          />
+                          <line
+                            x1="94"
+                            y1="6"
+                            x2="6"
+                            y2="94"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        </svg>
+                      )}
                       <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
+                        className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
                           isCurrentDay
                             ? 'bg-indigo-600 text-white font-bold'
                             : isCurrentMonth
@@ -120,28 +155,36 @@ export function MonthView({
                     isActualEnd,
                   }) => {
                     const isAppointment = item.type === 'appointment';
+                    const isRecurringBill = item.type === 'recurring_bill';
+                    const isPaidBill = isRecurringBill && item.billDetails?.status === 'paid';
+
                     const tagColor =
-                      item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
+                      item.tag?.color || (isRecurringBill ? (isPaidBill ? '#10b981' : '#f59e0b') : isAppointment ? '#10b981' : '#6366f1');
 
                     const durationStr =
                       isAppointment && !item.isAllDay && item.endTime
                         ? formatDurationBetween(item.startTime, item.endTime)
                         : '';
 
-                    const displayTitle = durationStr
+                    const displayTitle = isRecurringBill && item.billDetails
+                      ? `${item.title} · ${formatCentsToBRL(item.billDetails.expectedAmount)}`
+                      : durationStr
                       ? `${item.title} (${durationStr})`
                       : item.title;
 
-                    const tooltip = item.isAllDay
+                    const tooltip = isRecurringBill && item.billDetails
+                      ? `${item.title} • ${formatCentsToBRL(item.billDetails.expectedAmount)} (${isPaidBill ? 'Pago' : 'Pendente'})`
+                      : item.isAllDay
                       ? `${item.title} (Dia Inteiro)`
                       : isAppointment
                         ? `${displayTitle} · ${formatAppointmentInterval(item.startTime, item.endTime)}`
                         : `${item.title} (${formatDate(item.startTime)} às ${formatTime(item.startTime)} até ${formatDate(item.endTime)} às ${formatTime(item.endTime)})`;
 
                     const isRecurring = Boolean(
-                      item.isRecurring ||
-                      item.recurringEventId ||
-                      item.recurrence
+                      !isRecurringBill &&
+                      (item.isRecurring ||
+                        item.recurringEventId ||
+                        item.recurrence)
                     );
 
                     return (
@@ -174,10 +217,35 @@ export function MonthView({
                         {isAppointment && (
                           <CalendarClock className="h-3 w-3 shrink-0" />
                         )}
+                        {isRecurringBill && (
+                          <Receipt className="h-3 w-3 shrink-0" data-testid="bill-icon" />
+                        )}
                         {isRecurring && (
                           <RotateCw className="h-2.5 w-2.5 shrink-0 opacity-80" data-testid="recurring-icon" />
                         )}
                         <span className="truncate">{displayTitle}</span>
+                        {isRecurringBill && item.billDetails && (
+                          <span
+                            data-testid="bill-status-badge"
+                            className={`ml-auto shrink-0 inline-flex items-center gap-0.5 rounded px-1 py-0.2 text-[9px] font-bold ${
+                              isPaidBill
+                                ? 'bg-emerald-600/20 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-amber-600/20 text-amber-700 dark:text-amber-300'
+                            }`}
+                          >
+                            {isPaidBill ? (
+                              <>
+                                <CheckCircle2 className="h-2.5 w-2.5" />
+                                <span>Pago</span>
+                              </>
+                            ) : (
+                              <>
+                                <Clock className="h-2.5 w-2.5" />
+                                <span>Pendente</span>
+                              </>
+                            )}
+                          </span>
+                        )}
                       </div>
                     );
                   }
