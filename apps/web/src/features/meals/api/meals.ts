@@ -8,6 +8,9 @@ function buildMealFormData(input: Partial<MealInput>, photo?: File | null) {
   if (input.description) formData.append('description', input.description);
   if (input.eatenAt) formData.append('eatenAt', input.eatenAt);
   if (input.subjectId) formData.append('subjectId', input.subjectId);
+  if (input.items && Array.isArray(input.items)) {
+    formData.append('items', JSON.stringify(input.items));
+  }
   if (photo) formData.append('photo', photo);
 
   return formData;

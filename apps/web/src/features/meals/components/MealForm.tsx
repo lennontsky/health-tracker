@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ImagePlus, X } from 'lucide-react';
-import type { MealCategory } from '@health-tracker/shared';
+import type { MealCategory, MealItemInput } from '@health-tracker/shared';
 import { useCreateMeal } from '../hooks/useMeals';
 import { localInputToISO, nowForLocalInput } from '../../../lib/date';
 import { Card } from '../../../components/ui/Card';
@@ -8,6 +8,7 @@ import { Select } from '../../../components/ui/Select';
 import { Field } from '../../../components/ui/Field';
 import { Button } from '../../../components/ui/Button';
 import { MEAL_CATEGORIES, MEAL_CATEGORY_LABELS } from './meal-categories';
+import { MealItemsSection } from './MealItemsSection';
 
 type MealFormProps = {
   onSuccess?: () => void;
@@ -18,6 +19,7 @@ export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
   const [category, setCategory] = useState<MealCategory>('lunch');
   const [description, setDescription] = useState('');
   const [eatenAt, setEatenAt] = useState(nowForLocalInput());
+  const [items, setItems] = useState<MealItemInput[]>([]);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -28,6 +30,7 @@ export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
     setCategory('lunch');
     setDescription('');
     setEatenAt(nowForLocalInput());
+    setItems([]);
     setPhoto(null);
     setPhotoPreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -55,6 +58,7 @@ export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
           category,
           description: description.trim(),
           eatenAt: localInputToISO(eatenAt),
+          items,
         },
         photo,
       },
@@ -105,6 +109,8 @@ export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
           required
         />
       </div>
+
+      <MealItemsSection items={items} onChange={setItems} />
 
       <div>
         <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">

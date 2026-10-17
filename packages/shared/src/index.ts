@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { recipeUnitSchema } from './schemas/recipe.schema.js';
 
 export * from './schemas/family.schema.js';
 export * from './schemas/integration.schema.js';
@@ -87,11 +88,33 @@ export const mealCategorySchema = z.enum([
   'snack',
 ]);
 
+export const mealItemInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  recipeId: z.string().uuid().optional().nullable(),
+  name: z.string().trim().min(1, 'O nome do item é obrigatório'),
+  amount: z.number().min(0.0001, 'A quantidade deve ser maior que zero'),
+  unit: recipeUnitSchema,
+});
+
+export type MealItemInput = z.infer<typeof mealItemInputSchema>;
+
+export const mealItemSchema = z.object({
+  id: z.string().uuid(),
+  mealId: z.string().uuid(),
+  recipeId: z.string().uuid().nullable().optional(),
+  name: z.string(),
+  amount: z.number(),
+  unit: recipeUnitSchema,
+});
+
+export type MealItem = z.infer<typeof mealItemSchema>;
+
 export const mealSchema = z.object({
   subjectId: z.string().uuid().optional(),
   category: mealCategorySchema,
   description: z.string().min(1),
   eatenAt: z.string().datetime().optional(),
+  items: z.array(mealItemInputSchema).default([]),
 });
 
 export type MealInput = z.infer<typeof mealSchema>;
@@ -337,6 +360,7 @@ export type Meal = {
   description: string;
   photoPath: string | null;
   eatenAt: string;
+  items?: MealItem[];
 };
 
 export type Activity = {

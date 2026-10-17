@@ -2,7 +2,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import { unlink, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { db } from '../../db/client.js';
-import { meals } from '../../db/schema.js';
+import { mealItems, meals } from '../../db/schema.js';
 import { getUploadsDir, ensureUploadsDir } from '../../lib/uploads.js';
 
 export const ALLOWED_MIME_TYPES = new Set([
@@ -48,63 +48,128 @@ export async function listMeals(userId: string, subjectId?: string) {
   if (subjectId) {
     conditions.push(eq(meals.subjectId, subjectId));
   }
-  return db
-    .select()
-    .from(meals)
-    .where(and(...conditions))
-    .orderBy(desc(meals.eatenAt));
+
+  const result = await db.query.meals.findMany({
+    where: and(...conditions),
+    orderBy: desc(meals.eatenAt),
+    with: {
+      items: true,
+    },
+  });
+
+  return result;
 }
 
 export async function getMeal(id: string, userId: string) {
-  const [current] = await db
-    .select()
-    .from(meals)
-    .where(
-      and(
-        eq(meals.id, id),
-        eq(meals.userId, userId),
-      ),
-    )
-    .limit(1);
-  return current;
+  const current = await db.query.meals.findFirst({
+    where: and(eq(meals.id, id), eq(meals.userId, userId)),
+    with: {
+      items: true,
+    },
+  });
+
+  return current ?? null;
 }
 
 export async function createMeal(userId: string, data: any, photoPath: string | null) {
-  const [meal] = await db
-    .insert(meals)
-    .values({
-      id: crypto.randomUUID(),
-      userId,
-      category: data.category,
-      description: data.description,
-      photoPath,
-      eatenAt: data.eatenAt
-        ? new Date(data.eatenAt).toISOString()
-        : new Date().toISOString(),
-    })
-    .returning();
-  return meal;
+  const mealId = crypto.randomUUID();
+  const eatenAt = data.eatenAt
+    ? new Date(data.eatenAt).toISOString()
+    : new Date().toISOString();
+
+  return db.transaction(async (tx) => {
+    const [meal] = await tx
+      .insert(meals)
+      .values({
+        id: mealId,
+        userId,
+        subjectId: data.subjectId ?? null,
+        category: data.category,
+        description: data.description,
+        photoPath,
+        eatenAt,
+      })
+      .returning();
+
+    let insertedItems: any[] = [];
+    if (Array.isArray(data.items) && data.items.length > 0) {
+      const itemsToInsert = data.items.map((item: any) => ({
+        id: item.id ?? crypto.randomUUID(),
+        mealId,
+        recipeId: item.recipeId ?? null,
+        userId,
+        name: item.name,
+        amount: item.amount,
+        unit: item.unit,
+      }));
+
+      insertedItems = await tx
+        .insert(mealItems)
+        .values(itemsToInsert)
+        .returning();
+    }
+
+    return {
+      ...meal,
+      items: insertedItems,
+    };
+  });
 }
 
 export async function updateMeal(id: string, userId: string, data: any, photoPath?: string) {
-  const [meal] = await db
-    .update(meals)
-    .set({
-      category: data.category,
-      description: data.description,
-      eatenAt: data.eatenAt
-        ? new Date(data.eatenAt).toISOString()
-        : undefined,
-      photoPath,
-    })
-    .where(
-      and(
-        eq(meals.id, id),
-        eq(meals.userId, userId),
-      ),
-    )
-    .returning();
-  return meal;
+  return db.transaction(async (tx) => {
+    const updateValues: Record<string, any> = {};
+    if (data.category !== undefined) updateValues.category = data.category;
+    if (data.description !== undefined) updateValues.description = data.description;
+    if (data.eatenAt !== undefined) {
+      updateValues.eatenAt = new Date(data.eatenAt).toISOString();
+    }
+    if (photoPath !== undefined) updateValues.photoPath = photoPath;
+
+    let updatedMeal;
+    if (Object.keys(updateValues).length > 0) {
+      const [m] = await tx
+        .update(meals)
+        .set(updateValues)
+        .where(and(eq(meals.id, id), eq(meals.userId, userId)))
+        .returning();
+      updatedMeal = m;
+    } else {
+      updatedMeal = await tx.query.meals.findFirst({
+        where: and(eq(meals.id, id), eq(meals.userId, userId)),
+      });
+    }
+
+    if (!updatedMeal) return null;
+
+    if (data.items !== undefined && Array.isArray(data.items)) {
+      // Remove itens anteriores e insere a nova lista atualizada
+      await tx.delete(mealItems).where(and(eq(mealItems.mealId, id), eq(mealItems.userId, userId)));
+
+      if (data.items.length > 0) {
+        const itemsToInsert = data.items.map((item: any) => ({
+          id: item.id ?? crypto.randomUUID(),
+          mealId: id,
+          recipeId: item.recipeId ?? null,
+          userId,
+          name: item.name,
+          amount: item.amount,
+          unit: item.unit,
+        }));
+
+        await tx.insert(mealItems).values(itemsToInsert);
+      }
+    }
+
+    const fullMeal = await tx.query.meals.findFirst({
+      where: and(eq(meals.id, id), eq(meals.userId, userId)),
+      with: {
+        items: true,
+      },
+    });
+
+    return fullMeal ?? null;
+  });
 }
 
 export async function deleteMeal(id: string, userId: string) {

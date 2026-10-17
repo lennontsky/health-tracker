@@ -1,0 +1,221 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+  listMeals,
+  getMeal,
+  createMeal,
+  updateMeal,
+  deleteMeal,
+} from './meals.service.js';
+import { db } from '../../db/client.js';
+
+vi.mock('../../db/client.js', () => {
+  return {
+    db: {
+      query: {
+        meals: {
+          findMany: vi.fn(),
+          findFirst: vi.fn(),
+        },
+      },
+      insert: vi.fn().mockReturnThis(),
+      update: vi.fn().mockReturnThis(),
+      delete: vi.fn().mockReturnThis(),
+      values: vi.fn().mockReturnThis(),
+      set: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      returning: vi.fn(),
+      transaction: vi.fn(),
+    },
+  };
+});
+
+vi.mock('../../lib/uploads.js', () => ({
+  getUploadsDir: vi.fn().mockReturnValue('/uploads/meals'),
+  ensureUploadsDir: vi.fn().mockResolvedValue('/uploads/meals'),
+}));
+
+describe('Meals Service with Items & Recipes integration', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('should list meals with consumed items', async () => {
+    const mockMeals = [
+      {
+        id: 'm1',
+        userId: 'user-1',
+        category: 'lunch',
+        description: 'Almoço saudável',
+        eatenAt: new Date().toISOString(),
+        items: [
+          {
+            id: 'item-1',
+            mealId: 'm1',
+            recipeId: 'rec-1',
+            name: 'Panqueca de Aveia',
+            amount: 1.5,
+            unit: 'portion',
+          },
+          {
+            id: 'item-2',
+            mealId: 'm1',
+            recipeId: null,
+            name: 'Suco de Laranja',
+            amount: 250,
+            unit: 'ml',
+          },
+        ],
+      },
+    ];
+
+    vi.mocked(db.query.meals.findMany).mockResolvedValueOnce(mockMeals as any);
+
+    const result = await listMeals('user-1');
+    expect(result).toEqual(mockMeals);
+    expect(db.query.meals.findMany).toHaveBeenCalled();
+  });
+
+  it('should get meal by id and userId with items', async () => {
+    const mockMeal = {
+      id: 'm1',
+      userId: 'user-1',
+      category: 'lunch',
+      description: 'Almoço',
+      eatenAt: new Date().toISOString(),
+      items: [
+        {
+          id: 'item-1',
+          mealId: 'm1',
+          name: 'Maçã',
+          amount: 1,
+          unit: 'unit',
+        },
+      ],
+    };
+
+    vi.mocked(db.query.meals.findFirst).mockResolvedValueOnce(mockMeal as any);
+
+    const result = await getMeal('m1', 'user-1');
+    expect(result).toEqual(mockMeal);
+    expect(db.query.meals.findFirst).toHaveBeenCalled();
+  });
+
+  it('should create meal with items in a transaction', async () => {
+    const createdMeal = {
+      id: 'm1',
+      userId: 'user-1',
+      category: 'breakfast',
+      description: 'Café da manhã',
+      photoPath: null,
+      eatenAt: new Date().toISOString(),
+    };
+
+    const createdItems = [
+      {
+        id: 'item-1',
+        mealId: 'm1',
+        recipeId: 'rec-1',
+        name: 'Omelete',
+        amount: 1,
+        unit: 'portion',
+      },
+    ];
+
+    vi.mocked(db.transaction).mockImplementationOnce(async (callback: any) => {
+      const mockTx = {
+        insert: vi.fn().mockReturnThis(),
+        values: vi.fn().mockReturnThis(),
+        returning: vi
+          .fn()
+          .mockResolvedValueOnce([createdMeal])
+          .mockResolvedValueOnce(createdItems),
+      };
+      return callback(mockTx);
+    });
+
+    const result = await createMeal(
+      'user-1',
+      {
+        category: 'breakfast',
+        description: 'Café da manhã',
+        items: [
+          {
+            recipeId: 'rec-1',
+            name: 'Omelete',
+            amount: 1,
+            unit: 'portion',
+          },
+        ],
+      },
+      null,
+    );
+
+    expect(result).toEqual({
+      ...createdMeal,
+      items: createdItems,
+    });
+    expect(db.transaction).toHaveBeenCalled();
+  });
+
+  it('should update meal and update items', async () => {
+    const updatedMeal = {
+      id: 'm1',
+      userId: 'user-1',
+      category: 'snack',
+      description: 'Lanche',
+      photoPath: null,
+      eatenAt: new Date().toISOString(),
+      items: [
+        {
+          id: 'item-3',
+          mealId: 'm1',
+          name: 'Iogurte com aveia',
+          amount: 150,
+          unit: 'g',
+        },
+      ],
+    };
+
+    vi.mocked(db.transaction).mockImplementationOnce(async (callback: any) => {
+      const mockTx = {
+        update: vi.fn().mockReturnThis(),
+        set: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        delete: vi.fn().mockReturnThis(),
+        insert: vi.fn().mockReturnThis(),
+        values: vi.fn().mockReturnThis(),
+        returning: vi.fn().mockResolvedValueOnce([updatedMeal]),
+        query: {
+          meals: {
+            findFirst: vi.fn().mockResolvedValueOnce(updatedMeal),
+          },
+        },
+      };
+      return callback(mockTx);
+    });
+
+    const result = await updateMeal('m1', 'user-1', {
+      category: 'snack',
+      items: [
+        {
+          name: 'Iogurte com aveia',
+          amount: 150,
+          unit: 'g',
+        },
+      ],
+    });
+
+    expect(result).toEqual(updatedMeal);
+    expect(db.transaction).toHaveBeenCalled();
+  });
+
+  it('should delete meal and return deleted item', async () => {
+    vi.mocked((db as any).returning).mockResolvedValueOnce([
+      { id: 'm1', photoPath: null },
+    ]);
+
+    const result = await deleteMeal('m1', 'user-1');
+    expect(result).toEqual({ id: 'm1', photoPath: null });
+    expect(db.delete).toHaveBeenCalled();
+  });
+});

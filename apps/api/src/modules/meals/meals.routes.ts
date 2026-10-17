@@ -15,14 +15,14 @@ const mealUpdateSchema = mealSchema
   });
 
 type ParsedMultipart = {
-  fields: Record<string, string>;
+  fields: Record<string, any>;
   photo?: mealsService.PhotoData;
 };
 
 async function parseMultipartRequest(
   request: FastifyRequest,
 ): Promise<ParsedMultipart> {
-  const fields: Record<string, string> = {};
+  const fields: Record<string, any> = {};
   let photo: ParsedMultipart['photo'];
 
   for await (const part of request.parts()) {
@@ -34,7 +34,15 @@ async function parseMultipartRequest(
         mimetype: part.mimetype,
       };
     } else {
-      fields[part.fieldname] = part.value as string;
+      if (part.fieldname === 'items' && typeof part.value === 'string') {
+        try {
+          fields[part.fieldname] = JSON.parse(part.value);
+        } catch {
+          fields[part.fieldname] = part.value;
+        }
+      } else {
+        fields[part.fieldname] = part.value as string;
+      }
     }
   }
 
@@ -131,7 +139,7 @@ export const mealRoutes: FastifyPluginAsync = async (app) => {
         return reply.code(404).send({ error: 'Meal not found' });
       }
 
-      let fields: Record<string, string> = {};
+      let fields: Record<string, any> = {};
       let photo: ParsedMultipart['photo'];
 
       if (request.isMultipart()) {
@@ -139,7 +147,15 @@ export const mealRoutes: FastifyPluginAsync = async (app) => {
         fields = parsedMultipart.fields;
         photo = parsedMultipart.photo;
       } else {
-        fields = (request.body as Record<string, string>) ?? {};
+        const body = (request.body as Record<string, any>) ?? {};
+        fields = { ...body };
+        if (typeof fields.items === 'string') {
+          try {
+            fields.items = JSON.parse(fields.items);
+          } catch {
+            // mantém original
+          }
+        }
       }
 
       const parsedBody = mealUpdateSchema.safeParse(fields);

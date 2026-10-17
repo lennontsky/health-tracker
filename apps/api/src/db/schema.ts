@@ -266,6 +266,24 @@ export const meals = sqliteTable(
   }),
 );
 
+export const mealItems = sqliteTable(
+  'meal_items',
+  {
+    id: text('id').primaryKey(),
+    mealId: text('meal_id').notNull().references(() => meals.id, { onDelete: 'cascade' }),
+    recipeId: text('recipe_id').references(() => recipes.id, { onDelete: 'set null' }),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    amount: real('amount').notNull(),
+    unit: text('unit', { enum: ['g', 'ml', 'unit', 'portion', 'tbsp', 'tsp', 'cup'] }).notNull(),
+  },
+  (table) => ({
+    mealIdIdx: index('meal_items_meal_id_idx').on(table.mealId),
+    recipeIdIdx: index('meal_items_recipe_id_idx').on(table.recipeId),
+    userIdIdx: index('meal_items_user_id_idx').on(table.userId),
+  }),
+);
+
 export const recipes = sqliteTable(
   'recipes',
   {
@@ -517,10 +535,17 @@ export const appointmentAttachmentsRelations = relations(appointmentAttachments,
   user: one(users, { fields: [appointmentAttachments.userId], references: [users.id] }),
 }));
 
-export const mealsRelations = relations(meals, ({ one }) => ({
+export const mealsRelations = relations(meals, ({ one, many }) => ({
   user: one(users, { fields: [meals.userId], references: [users.id] }),
   family: one(families, { fields: [meals.familyId], references: [families.id] }),
   createdBy: one(users, { fields: [meals.createdByUserId], references: [users.id] }),
+  items: many(mealItems),
+}));
+
+export const mealItemsRelations = relations(mealItems, ({ one }) => ({
+  meal: one(meals, { fields: [mealItems.mealId], references: [meals.id] }),
+  recipe: one(recipes, { fields: [mealItems.recipeId], references: [recipes.id] }),
+  user: one(users, { fields: [mealItems.userId], references: [users.id] }),
 }));
 
 export const recipesRelations = relations(recipes, ({ one, many }) => ({

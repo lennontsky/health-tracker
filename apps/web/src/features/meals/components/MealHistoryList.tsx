@@ -48,6 +48,19 @@ export function MealHistoryList() {
                   </p>
                   <p className="text-xs text-slate-400 dark:text-slate-500">{formatDateTime(meal.eatenAt)}</p>
                   <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{meal.description}</p>
+
+                  {meal.items && meal.items.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {meal.items.map((item) => (
+                        <span
+                          key={item.id}
+                          className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                        >
+                          {item.name} • {item.amount} {item.unit}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
