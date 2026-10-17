@@ -10,8 +10,12 @@ export function formatCentsToBRL(cents: number): string {
 
 export function parseBRLInputToCents(val: string): number {
   if (!val) return 0;
-  // Limpa caracteres não numéricos exceto vírgula ou ponto
-  const clean = val.replace(/[^\d.,]/g, '').replace(',', '.');
+  let clean = val.trim().replace(/[^\d.,]/g, '');
+  if (clean.includes('.') && clean.includes(',')) {
+    clean = clean.replace(/\./g, '').replace(',', '.');
+  } else if (clean.includes(',')) {
+    clean = clean.replace(',', '.');
+  }
   const num = parseFloat(clean);
   if (isNaN(num)) return 0;
   return Math.round(num * 100);

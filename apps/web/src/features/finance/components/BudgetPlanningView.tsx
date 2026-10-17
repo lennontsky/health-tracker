@@ -3,7 +3,7 @@ import { Plus, Trash2, CalendarClock, PiggyBank, Target } from 'lucide-react';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { Modal } from '../../../components/ui/Modal';
-import type { FinanceCategory, FinanceDebt, FinanceRecurringBill, PaymentMethod } from '../types';
+import type { FinanceCategory, FinanceDebt, FinanceDebtType, FinanceRecurringBill, PaymentMethod } from '../types';
 import { formatCentsToBRL, parseBRLInputToCents } from '../utils/currency';
 import { BudgetDonutChart, BudgetVsActualBarChart } from './BudgetCharts';
 import { DebtManagementSection } from './DebtManagementSection';
@@ -39,11 +39,15 @@ type BudgetPlanningViewProps = {
     title: string;
     creditor: string;
     categoryId: string;
-    installmentAmount: number;
-    totalInstallments: number;
+    type?: FinanceDebtType;
+    installmentAmount?: number;
+    totalInstallments?: number;
     paidInstallments?: number;
+    totalAmount?: number | null;
+    paidAmount?: number;
     startMonthYear: string;
     dueDay: number;
+    notes?: string;
   }) => void;
   onDeleteDebt?: (debtId: string) => void;
   onPayInstallment?: (

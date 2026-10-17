@@ -149,4 +149,113 @@ describe('DebtManagementSection', () => {
 
     expect(onPayInstallment).toHaveBeenCalledWith('debt-1', 150000, 'Eu Zinho', 'pix');
   });
+
+  it('deve alternar campos no modal para o modo livre (vaquinha) e cadastrar com sucesso', () => {
+    const onAddDebt = vi.fn();
+    render(
+      <DebtManagementSection
+        debts={[]}
+        categories={mockCategories}
+        selectedMonthYear="2026-10"
+        amortizationSchedule={[]}
+        onAddDebt={onAddDebt}
+        onDeleteDebt={vi.fn()}
+        onPayInstallment={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('open-add-debt-modal-btn'));
+
+    // Alternar para modo livre
+    fireEvent.change(screen.getByTestId('debt-type-select'), {
+      target: { value: 'free' },
+    });
+
+    // A linha de parcelas não deve mais existir no DOM
+    expect(screen.queryByTestId('debt-amount-input')).toBeNull();
+    expect(screen.queryByTestId('debt-total-installments-input')).toBeNull();
+    expect(screen.queryByTestId('debt-paid-installments-input')).toBeNull();
+
+    // Os novos campos do modo livre devem existir
+    expect(screen.getByTestId('debt-total-amount-input')).toBeTruthy();
+    expect(screen.getByTestId('debt-paid-amount-input')).toBeTruthy();
+
+    fireEvent.change(screen.getByTestId('debt-title-input'), {
+      target: { value: 'Empréstimo Familiar' },
+    });
+    fireEvent.change(screen.getByTestId('debt-creditor-input'), {
+      target: { value: 'Tio Beto' },
+    });
+    fireEvent.change(screen.getByTestId('debt-total-amount-input'), {
+      target: { value: '2.500,00' },
+    });
+    fireEvent.change(screen.getByTestId('debt-paid-amount-input'), {
+      target: { value: '500,00' },
+    });
+
+    fireEvent.click(screen.getByTestId('submit-debt-btn'));
+
+    expect(onAddDebt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Empréstimo Familiar',
+        creditor: 'Tio Beto',
+        type: 'free',
+        totalAmount: 250000,
+        paidAmount: 50000,
+        installmentAmount: 0,
+        totalInstallments: 1,
+        paidInstallments: 0,
+      }),
+    );
+  });
+
+  it('deve renderizar card no modo livre com barra financeira e permitir abater valor', () => {
+    const onPayInstallment = vi.fn();
+    const freeDebt: FinanceDebt = {
+      id: 'debt-free-1',
+      title: 'Vaquinha Viagem',
+      creditor: 'Família',
+      categoryId: 'cat-moradia',
+      type: 'free',
+      installmentAmount: 0,
+      totalInstallments: 1,
+      paidInstallments: 0,
+      totalAmount: 100000, // R$ 1.000,00
+      paidAmount: 25000, // R$ 250,00
+      amortizedAmount: 25000,
+      remainingBalance: 75000, // R$ 750,00
+      progressPercentage: 25,
+      startMonthYear: '2026-10',
+      dueDay: 20,
+      statusInMonth: 'pending',
+    };
+
+    render(
+      <DebtManagementSection
+        debts={[freeDebt]}
+        categories={mockCategories}
+        selectedMonthYear="2026-10"
+        amortizationSchedule={[]}
+        onAddDebt={vi.fn()}
+        onDeleteDebt={vi.fn()}
+        onPayInstallment={onPayInstallment}
+      />,
+    );
+
+    expect(screen.getByText('Vaquinha Viagem')).toBeTruthy();
+    expect(screen.getByText(/Progresso: R\$ 250,00 de R\$ 1\.000,00 pagos \(25%\)/i)).toBeTruthy();
+    expect(screen.getByText(/Resta R\$ 750,00/i)).toBeTruthy();
+    expect(screen.getByText('Amortização livre')).toBeTruthy();
+
+    // Botão de abater valor
+    const payBtn = screen.getByTestId('pay-debt-btn-debt-free-1');
+    expect(payBtn.textContent).toBe('Abater Valor');
+    fireEvent.click(payBtn);
+
+    // No modal de quitação
+    expect(screen.getByText(/Abater Valor da Dívida - Vaquinha Viagem/i)).toBeTruthy();
+    fireEvent.click(screen.getByTestId('confirm-pay-debt-btn'));
+
+    expect(onPayInstallment).toHaveBeenCalledWith('debt-free-1', 75000, 'Eu Zinho', 'pix');
+  });
 });
