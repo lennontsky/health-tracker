@@ -120,6 +120,13 @@
       "when": 1792261268725,
       "tag": "0016_add_recipes_and_recipe_ingredients_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1792258601950,
+      "tag": "0017_add_meal_items_table",
+      "breakpoints": true
     }
   ]
 }

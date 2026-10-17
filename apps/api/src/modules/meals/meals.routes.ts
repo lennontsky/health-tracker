@@ -41,6 +41,12 @@ async function parseMultipartRequest(
         } catch {
           fields.tags = strVal.split(',').map((t) => t.trim()).filter(Boolean);
         }
+      } else if (part.fieldname === 'items') {
+        try {
+          fields.items = JSON.parse(strVal);
+        } catch {
+          fields.items = strVal;
+        }
       } else {
         fields[part.fieldname] = strVal;
       }
@@ -149,7 +155,15 @@ export const mealRoutes: FastifyPluginAsync = async (app) => {
         fields = parsedMultipart.fields;
         photo = parsedMultipart.photo;
       } else {
-        fields = (request.body as Record<string, any>) ?? {};
+        const body = (request.body as Record<string, any>) ?? {};
+        fields = { ...body };
+        if (typeof fields.items === 'string') {
+          try {
+            fields.items = JSON.parse(fields.items);
+          } catch {
+            // mantém original
+          }
+        }
       }
 
       const parsedBody = mealUpdateSchema.safeParse(fields);

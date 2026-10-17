@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Meal, MealCategory } from '@health-tracker/shared';
+import type { Meal, MealCategory, MealItemInput } from '@health-tracker/shared';
 import { ImagePlus, X } from 'lucide-react';
 import { useUpdateMeal } from '../hooks/useMeals';
 import { isoToLocalInput, localInputToISO } from '../../../lib/date';
@@ -9,6 +9,7 @@ import { Field } from '../../../components/ui/Field';
 import { Button } from '../../../components/ui/Button';
 import { TagInput } from '../../../components/ui/TagInput';
 import { MEAL_CATEGORIES, MEAL_CATEGORY_LABELS, SUGGESTED_MEAL_TAGS } from './meal-categories';
+import { MealItemsSection } from './MealItemsSection';
 
 type MealEditModalProps = {
   open: boolean;
@@ -21,6 +22,7 @@ export function MealEditModal({ open, onClose, meal }: MealEditModalProps) {
   const [description, setDescription] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [eatenAt, setEatenAt] = useState('');
+  const [items, setItems] = useState<MealItemInput[]>([]);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -33,6 +35,17 @@ export function MealEditModal({ open, onClose, meal }: MealEditModalProps) {
     setDescription(meal.description);
     setTags(meal.tags ?? []);
     setEatenAt(isoToLocalInput(meal.eatenAt));
+    setItems(
+      meal.items && meal.items.length > 0
+        ? meal.items.map((it) => ({
+            id: it.id,
+            recipeId: it.recipeId ?? null,
+            name: it.name,
+            amount: it.amount,
+            unit: it.unit,
+          }))
+        : [],
+    );
     setPhoto(null);
     setPhotoPreview(meal.photoPath ?? null);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -62,6 +75,7 @@ export function MealEditModal({ open, onClose, meal }: MealEditModalProps) {
           description: description.trim(),
           tags,
           eatenAt: localInputToISO(eatenAt),
+          items,
         },
         photo,
       },
@@ -121,6 +135,8 @@ export function MealEditModal({ open, onClose, meal }: MealEditModalProps) {
             required
           />
         </div>
+
+        <MealItemsSection items={items} onChange={setItems} />
 
         <div>
           <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
