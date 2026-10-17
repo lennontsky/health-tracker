@@ -351,6 +351,11 @@ export async function getDailySummary(
     });
   }
 
+  const nowMs = Date.now();
+  for (const item of timeline) {
+    item.isPlanned = new Date(item.timestamp).getTime() > nowMs;
+  }
+
   // Sort timeline descending by timestamp
   timeline.sort(
     (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
