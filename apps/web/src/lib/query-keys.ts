@@ -25,6 +25,8 @@ export const queryKeys = {
     ['calendar', filters ?? {}] as const,
   lists: (subjectId?: string) => ['lists', subjectId ?? 'all'] as const,
   listDetail: (id: string, subjectId?: string) => ['lists', id, subjectId ?? 'all'] as const,
+  recipes: () => ['recipes'] as const,
+  recipeDetail: (id: string) => ['recipes', id] as const,
   finance: {
     categories: ['finance', 'categories'] as const,
     transactions: (filters?: Record<string, unknown>) => ['finance', 'transactions', filters ?? {}] as const,
