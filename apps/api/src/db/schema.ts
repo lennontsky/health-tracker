@@ -2,6 +2,7 @@ import {
   check,
   index,
   integer,
+  real,
   sqliteTable,
   text,
 } from 'drizzle-orm/sqlite-core';
@@ -311,6 +312,26 @@ export const substanceLogs = sqliteTable(
   }),
 );
 
+export const biometricLogs = sqliteTable(
+  'biometric_logs',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    familyId: text('family_id').references(() => families.id),
+    createdByUserId: text('created_by_user_id').references(() => users.id),
+    subjectId: text('subject_id'),
+    weight: real('weight'),
+    height: real('height'),
+    loggedAt: text('logged_at').notNull(),
+    notes: text('notes'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    userLoggedAtIdx: index('biometric_logs_user_logged_at_idx').on(table.userId, table.loggedAt),
+    subjectIdIdx: index('biometric_logs_subject_id_idx').on(table.subjectId),
+  }),
+);
+
 export const lists = sqliteTable(
   'lists',
   {
@@ -390,6 +411,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   meals: many(meals),
   activities: many(activities),
   substanceLogs: many(substanceLogs),
+  biometricLogs: many(biometricLogs),
   integrations: many(integrations),
 }));
 
@@ -479,6 +501,12 @@ export const substanceLogsRelations = relations(substanceLogs, ({ one }) => ({
   user: one(users, { fields: [substanceLogs.userId], references: [users.id] }),
   family: one(families, { fields: [substanceLogs.familyId], references: [families.id] }),
   createdBy: one(users, { fields: [substanceLogs.createdByUserId], references: [users.id] }),
+}));
+
+export const biometricLogsRelations = relations(biometricLogs, ({ one }) => ({
+  user: one(users, { fields: [biometricLogs.userId], references: [users.id] }),
+  family: one(families, { fields: [biometricLogs.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [biometricLogs.createdByUserId], references: [users.id] }),
 }));
 
 export const listsRelations = relations(lists, ({ one, many }) => ({

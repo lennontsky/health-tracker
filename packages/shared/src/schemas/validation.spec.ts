@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { moodLogSchema, medicationSchema, appointmentSchema, calculateAppointmentEndTime } from '../index.js';
+import {
+  moodLogSchema,
+  medicationSchema,
+  appointmentSchema,
+  calculateAppointmentEndTime,
+  biometricLogSchema,
+} from '../index.js';
 
 
 describe('Zod Schemas Validation', () => {
@@ -79,5 +85,42 @@ describe('Zod Schemas Validation', () => {
       expect(end).toBe('2026-10-03T11:00:00.000Z');
     });
   });
+
+  describe('biometricLogSchema', () => {
+    it('should validate biometric log with weight, height, loggedAt and subjectId', () => {
+      const data = {
+        subjectId: '00000000-0000-4000-a000-000000000001',
+        weight: 68.5,
+        height: 165,
+        loggedAt: '2026-10-17T10:00:00.000Z',
+        notes: 'Avaliação matinal',
+      };
+      const result = biometricLogSchema.safeParse(data);
+      expect(result.success).toBe(true);
+    });
+
+    it('should validate biometric log with only weight', () => {
+      const data = {
+        weight: 70.2,
+      };
+      const result = biometricLogSchema.safeParse(data);
+      expect(result.success).toBe(true);
+    });
+
+    it('should reject when neither weight nor height is provided', () => {
+      const data = {
+        subjectId: '00000000-0000-4000-a000-000000000001',
+        notes: 'Sem peso ou altura',
+      };
+      const result = biometricLogSchema.safeParse(data);
+      expect(result.success).toBe(false);
+    });
+
+    it('should reject non-positive weight or height', () => {
+      expect(biometricLogSchema.safeParse({ weight: 0 }).success).toBe(false);
+      expect(biometricLogSchema.safeParse({ height: -10 }).success).toBe(false);
+    });
+  });
 });
+
 
