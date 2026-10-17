@@ -3,6 +3,9 @@ import type {
   CreateFinanceCategoryInput,
   CreateFinanceRecurringBillInput,
   CreateFinanceTransactionInput,
+  ExportFinanceSpreadsheetResponse,
+  ImportFinanceSpreadsheetInput,
+  ImportFinanceSpreadsheetResult,
   PayFinanceRecurringBillInput,
   UpdateFinanceBudgetInput,
   UpdateFinanceCategoryInput,
@@ -143,3 +146,26 @@ export async function saveFinanceBudget(
 export async function fetchFinanceSummary(monthYear: string): Promise<FinanceSummary> {
   return api.get<FinanceSummary>(`/api/finance/summary/${monthYear}`);
 }
+
+// ==========================================
+// PLANILHA MENSAL (.XLSX)
+// ==========================================
+
+export async function exportFinanceSpreadsheetData(
+  monthYear?: string,
+): Promise<ExportFinanceSpreadsheetResponse> {
+  const query = monthYear ? `?monthYear=${encodeURIComponent(monthYear)}` : '';
+  return api.get<ExportFinanceSpreadsheetResponse>(
+    `/api/finance/spreadsheet/export${query}`,
+  );
+}
+
+export async function importFinanceSpreadsheetData(
+  data: ImportFinanceSpreadsheetInput,
+): Promise<ImportFinanceSpreadsheetResult> {
+  return api.post<ImportFinanceSpreadsheetResult>(
+    '/api/finance/spreadsheet/import',
+    data,
+  );
+}
+

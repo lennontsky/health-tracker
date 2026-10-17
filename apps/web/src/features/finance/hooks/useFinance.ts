@@ -6,13 +6,22 @@ import {
   createFinanceTransaction,
   deleteFinanceRecurringBill,
   deleteFinanceTransaction,
+  exportFinanceSpreadsheetData,
   fetchFinanceBudget,
   fetchFinanceCategories,
   fetchFinanceRecurringBills,
   fetchFinanceTransactions,
+  importFinanceSpreadsheetData,
   payFinanceRecurringBill,
   saveFinanceBudget,
 } from '../api/finance';
+import type {
+  ExportFinanceSpreadsheetResponse,
+  FinanceSpreadsheetRow,
+  FinanceSpreadsheetSheet,
+  ImportFinanceSpreadsheetInput,
+  ImportFinanceSpreadsheetResult,
+} from '@health-tracker/shared';
 import {
   INITIAL_BUDGET_CAPS,
   INITIAL_CATEGORIES,
@@ -186,13 +195,16 @@ export function useFinance(monthYear: string = '2026-10') {
   }, [categories]);
 
   const transactions: FinanceTransaction[] = useMemo(() => {
+    const localForMonth = localTransactions.filter(
+      (tx) => !tx.transactionDate || tx.transactionDate.slice(0, 7) === monthYear,
+    );
     if (transactionsQuery.data && !transactionsQuery.isError) {
       const apiTxIds = new Set(transactionsQuery.data.map((tx) => tx.id));
-      const localOnly = localTransactions.filter((tx) => !apiTxIds.has(tx.id));
+      const localOnly = localForMonth.filter((tx) => !apiTxIds.has(tx.id));
       return [...localOnly, ...transactionsQuery.data];
     }
-    return localTransactions;
-  }, [transactionsQuery.data, transactionsQuery.isError, localTransactions]);
+    return localForMonth;
+  }, [transactionsQuery.data, transactionsQuery.isError, localTransactions, monthYear]);
 
   const recurringBills: FinanceRecurringBill[] = useMemo(() => {
     if (recurringBillsQuery.data && !recurringBillsQuery.isError) {
@@ -539,6 +551,179 @@ export function useFinance(monthYear: string = '2026-10') {
     localStorage.removeItem(STORAGE_KEY_PLANNED_INCOME);
   }
 
+  async function exportSpreadsheet(): Promise<ExportFinanceSpreadsheetResponse> {
+    try {
+      const apiExport = await exportFinanceSpreadsheetData(monthYear);
+      if (apiExport && apiExport.sheets && apiExport.sheets.length > 0) {
+        const hasAnyRows = apiExport.sheets.some((s) => s.rows.length > 0);
+        if (hasAnyRows || localTransactions.length === 0) {
+          return apiExport;
+        }
+      }
+    } catch {
+      // Fallback para dados locais caso a API esteja indisponível
+    }
+
+    const catMap = new Map(categories.map((c) => [c.id, c.name]));
+    const sheetsMap = new Map<string, FinanceSpreadsheetRow[]>();
+    sheetsMap.set(monthYear, []);
+
+    for (const tx of localTransactions) {
+      const m = (tx.transactionDate || `${monthYear}-01`).slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(m)) continue;
+      if (!sheetsMap.has(m)) {
+        sheetsMap.set(m, []);
+      }
+      sheetsMap.get(m)!.push({
+        date: (tx.transactionDate || `${m}-01`).slice(0, 10),
+        type: tx.type,
+        categoryName: catMap.get(tx.categoryId) || 'Outros',
+        description: tx.description,
+        amount: tx.amount,
+        paymentMethod: tx.paymentMethod,
+        authorName: tx.authorName || tx.author || undefined,
+      });
+    }
+
+    const sheets: FinanceSpreadsheetSheet[] = Array.from(sheetsMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([m, rows]) => ({
+        monthYear: m,
+        budget: {
+          totalIncomeTarget: plannedIncome,
+          categoryBudgets: expenseCategories.map((c) => ({
+            categoryName: c.name,
+            plannedAmount: budgetCaps[c.id] ?? 0,
+          })),
+        },
+        rows: rows.sort((a, b) => a.date.localeCompare(b.date)),
+      }));
+
+    return { sheets };
+  }
+
+  async function importSpreadsheet(
+    input: ImportFinanceSpreadsheetInput,
+  ): Promise<ImportFinanceSpreadsheetResult> {
+    // Atualiza também o estado local para sincronia imediata
+    const importedMonthsSet = new Set(input.sheets.map((s) => s.monthYear));
+    const nextCategories = [...localCategories];
+    let localCreatedCats = 0;
+    let localTotalTx = 0;
+    let localUpdatedBudgets = 0;
+    let nextPlannedIncome = localPlannedIncome;
+    const nextBudgetCaps: Record<string, number> = { ...localBudgetCaps };
+
+    const newLocalTx: FinanceTransaction[] = [];
+    for (const sheet of input.sheets) {
+      if (sheet.budget) {
+        localUpdatedBudgets++;
+        const sheetCaps: Record<string, number> = {};
+        for (const catBudget of sheet.budget.categoryBudgets) {
+          const normalizedName = catBudget.categoryName.trim().toLowerCase();
+          if (!normalizedName) continue;
+          let cat =
+            nextCategories.find(
+              (c) => c.name.trim().toLowerCase() === normalizedName && (c.type || 'expense') === 'expense',
+            ) || nextCategories.find((c) => c.name.trim().toLowerCase() === normalizedName);
+
+          if (!cat) {
+            cat = {
+              id: `cat-${Date.now()}-${localCreatedCats}`,
+              name: catBudget.categoryName.trim(),
+              color: 'indigo',
+              icon: 'Tag',
+              type: 'expense',
+              isDefault: false,
+            };
+            nextCategories.push(cat);
+            localCreatedCats++;
+          }
+          sheetCaps[cat.id] = catBudget.plannedAmount;
+        }
+
+        if (sheet.monthYear === monthYear || input.sheets.length === 1) {
+          nextPlannedIncome = sheet.budget.totalIncomeTarget;
+          Object.assign(nextBudgetCaps, sheetCaps);
+        }
+      }
+
+      for (const row of sheet.rows) {
+        localTotalTx++;
+        const normalizedName = row.categoryName.trim().toLowerCase();
+        let cat =
+          nextCategories.find(
+            (c) => c.name.trim().toLowerCase() === normalizedName && c.type === row.type,
+          ) || nextCategories.find((c) => c.name.trim().toLowerCase() === normalizedName);
+
+        if (!cat) {
+          cat = {
+            id: `cat-${Date.now()}-${localCreatedCats}`,
+            name: row.categoryName.trim(),
+            color: row.type === 'income' ? 'emerald' : 'indigo',
+            icon: row.type === 'income' ? 'TrendingUp' : 'Tag',
+            type: row.type,
+            isDefault: false,
+          };
+          nextCategories.push(cat);
+          localCreatedCats++;
+        }
+
+        newLocalTx.push({
+          id: `tx-imp-${sheet.monthYear}-${localTotalTx}-${Date.now()}`,
+          type: row.type,
+          amount: row.amount,
+          description: row.description,
+          categoryId: cat.id,
+          author: row.authorName || 'Eu',
+          authorName: row.authorName,
+          paymentMethod: row.paymentMethod,
+          transactionDate: `${row.date}T12:00:00.000Z`,
+          createdAt: new Date().toISOString(),
+        });
+      }
+    }
+
+    if (localCreatedCats > 0) {
+      setLocalCategories(nextCategories);
+    }
+
+    if (localUpdatedBudgets > 0) {
+      setLocalPlannedIncome(nextPlannedIncome);
+      setLocalBudgetCaps(nextBudgetCaps);
+    }
+
+    setLocalTransactions((prev) => {
+      const kept = prev.filter((tx) => {
+        const m = (tx.transactionDate || '').slice(0, 7);
+        return !importedMonthsSet.has(m);
+      });
+      return [...newLocalTx, ...kept];
+    });
+
+    try {
+      const apiResult = await importFinanceSpreadsheetData(input);
+      // Como o servidor agora é a fonte da verdade para os meses importados, limpa duplicatas locais daqueles meses
+      setLocalTransactions((prev) =>
+        prev.filter((tx) => !importedMonthsSet.has((tx.transactionDate || '').slice(0, 7))),
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.categories }),
+        queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] }),
+        queryClient.invalidateQueries({ queryKey: ['finance', 'budget'] }),
+        queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] }),
+      ]);
+      return apiResult;
+    } catch {
+      return {
+        importedMonths: input.sheets.map((s) => s.monthYear),
+        totalTransactions: localTotalTx,
+        createdCategories: localCreatedCats,
+        updatedBudgets: localUpdatedBudgets,
+      };
+    }
+  }
+
   return {
     categories,
     expenseCategories,
@@ -576,5 +761,8 @@ export function useFinance(monthYear: string = '2026-10') {
     addRecurringBill,
     deleteRecurringBill,
     resetToDefaults,
+    exportSpreadsheet,
+    importSpreadsheet,
   };
 }
+

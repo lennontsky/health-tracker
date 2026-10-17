@@ -2,6 +2,7 @@ import {
   createFinanceCategorySchema,
   createFinanceRecurringBillSchema,
   createFinanceTransactionSchema,
+  importFinanceSpreadsheetSchema,
   payFinanceRecurringBillSchema,
   updateFinanceBudgetSchema,
   updateFinanceCategorySchema,
@@ -18,8 +19,10 @@ import {
   deleteFinanceCategory,
   deleteFinanceRecurringBill,
   deleteFinanceTransaction,
+  exportFinanceSpreadsheet,
   getFinanceBudget,
   getFinanceSummary,
+  importFinanceSpreadsheet,
   listFinanceCategories,
   listFinanceRecurringBills,
   listFinanceTransactions,
@@ -490,4 +493,49 @@ export const financeRoutes: FastifyPluginAsync = async (app) => {
       return getFinanceSummary(request.userId, paramParsed.data.monthYear);
     },
   );
+
+  // ==========================================
+  // PLANILHA MENSAL (EXPORTAÇÃO E IMPORTAÇÃO)
+  // ==========================================
+
+  app.get<{ Querystring: { monthYear?: string } }>(
+    '/api/finance/spreadsheet/export',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Exportar transações agrupadas por aba mensal (YYYY-MM)',
+      },
+    },
+    async (request) => {
+      const monthYear =
+        typeof request.query?.monthYear === 'string' && /^\d{4}-\d{2}$/.test(request.query.monthYear)
+          ? request.query.monthYear
+          : '2026-10';
+      return exportFinanceSpreadsheet(request.userId, monthYear);
+    },
+  );
+
+  app.post(
+    '/api/finance/spreadsheet/import',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Importar planilha mensal substituindo transações por mês e auto-criando categorias',
+        body: toJsonSchema(importFinanceSpreadsheetSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsed = importFinanceSpreadsheetSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid spreadsheet payload',
+          details: parsed.error.flatten(),
+        });
+      }
+
+      const result = await importFinanceSpreadsheet(request.userId, parsed.data);
+      return reply.code(200).send(result);
+    },
+  );
 };
+
