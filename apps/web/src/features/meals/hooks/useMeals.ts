@@ -4,11 +4,11 @@ import { mealsApi } from '../../../api';
 import { queryKeys } from '../../../lib/query-keys';
 import { useSubject } from '../../../contexts/SubjectContext';
 
-export function useMeals() {
+export function useMeals(tag?: string) {
   const { activeSubjectId } = useSubject();
   return useQuery({
-    queryKey: queryKeys.meals(activeSubjectId),
-    queryFn: () => mealsApi.list(activeSubjectId),
+    queryKey: queryKeys.meals(activeSubjectId, tag),
+    queryFn: () => mealsApi.list(activeSubjectId, tag),
   });
 }
 

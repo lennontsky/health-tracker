@@ -41,14 +41,19 @@ export type FinanceRecurringBill = {
   isActive?: boolean;
 };
 
+export type FinanceDebtType = 'installments' | 'free';
+
 export type FinanceDebt = {
   id: string;
   title: string;
   creditor: string;
   categoryId: string;
+  type?: FinanceDebtType;
   installmentAmount: number; // Em centavos
   totalInstallments: number;
   paidInstallments: number;
+  totalAmount?: number | null; // Em centavos
+  paidAmount?: number; // Em centavos
   startMonthYear: string; // 'YYYY-MM'
   dueDay: number; // 1 a 31
   isActive?: boolean;
@@ -59,7 +64,6 @@ export type FinanceDebt = {
   paidAmountInMonth?: number;
   paidAtInMonth?: string;
   paidTransactionIdInMonth?: string;
-  totalAmount?: number;
   amortizedAmount?: number;
   remainingBalance?: number;
   remainingInstallments?: number;
