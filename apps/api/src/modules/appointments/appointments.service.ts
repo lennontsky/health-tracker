@@ -7,9 +7,9 @@ import {
 import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { unlink, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { db } from '../../db/client.js';
 import { appointmentAttachments, appointments } from '../../db/schema.js';
+import { getUploadsDir, ensureUploadsDir } from '../../lib/uploads.js';
 
 const ALLOWED_ATTACHMENT_TYPES = new Set([
   'application/pdf',
@@ -18,9 +18,7 @@ const ALLOWED_ATTACHMENT_TYPES = new Set([
   'image/webp',
 ]);
 
-export const appointmentsUploadDir = fileURLToPath(
-  new URL('../../data/uploads/appointments', import.meta.url),
-);
+export const appointmentsUploadDir = getUploadsDir('appointments');
 
 async function saveAttachmentFile(
   part: { buffer: Buffer; filename: string; mimetype: string },
@@ -29,9 +27,10 @@ async function saveAttachmentFile(
     return null;
   }
 
+  const uploadDir = await ensureUploadsDir('appointments');
   const extension = extname(part.filename) || (part.mimetype === 'application/pdf' ? '.pdf' : '.jpg');
   const uniqueName = `${crypto.randomUUID()}${extension}`;
-  const diskPath = join(appointmentsUploadDir, uniqueName);
+  const diskPath = join(uploadDir, uniqueName);
 
   await writeFile(diskPath, part.buffer);
 
@@ -44,8 +43,9 @@ async function saveAttachmentFile(
 async function deleteAttachmentDiskFile(filePath: string | null) {
   if (!filePath) return;
 
+  const uploadDir = getUploadsDir('appointments');
   const fileName = filePath.replace('/uploads/appointments/', '');
-  const diskPath = join(appointmentsUploadDir, fileName);
+  const diskPath = join(uploadDir, fileName);
 
   try {
     await unlink(diskPath);

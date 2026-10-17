@@ -1,9 +1,9 @@
 import { and, desc, eq } from 'drizzle-orm';
 import { unlink, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { db } from '../../db/client.js';
 import { meals } from '../../db/schema.js';
+import { getUploadsDir, ensureUploadsDir } from '../../lib/uploads.js';
 
 export const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -12,10 +12,6 @@ export const ALLOWED_MIME_TYPES = new Set([
   'image/gif',
 ]);
 
-const mealUploadsDir = fileURLToPath(
-  new URL('../../data/uploads/meals', import.meta.url),
-);
-
 export type PhotoData = { buffer: Buffer; filename: string; mimetype: string };
 
 export async function savePhoto(photo: PhotoData) {
@@ -23,6 +19,7 @@ export async function savePhoto(photo: PhotoData) {
     return null;
   }
 
+  const mealUploadsDir = await ensureUploadsDir('meals');
   const extension = extname(photo.filename) || '.jpg';
   const fileName = `${crypto.randomUUID()}${extension}`;
   const filePath = join(mealUploadsDir, fileName);
@@ -35,6 +32,7 @@ export async function savePhoto(photo: PhotoData) {
 export async function deletePhotoFile(photoPath: string | null) {
   if (!photoPath) return;
 
+  const mealUploadsDir = getUploadsDir('meals');
   const fileName = photoPath.replace('/uploads/meals/', '');
   const filePath = join(mealUploadsDir, fileName);
 
