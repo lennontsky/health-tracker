@@ -257,4 +257,68 @@ describe('Daily Summary Service', () => {
       },
     ]);
   });
+
+  it('should mark timeline items in the future with isPlanned = true and past items with isPlanned = false', async () => {
+    vi.mocked(familyService.getFamilyDirectory).mockResolvedValueOnce({
+      currentUser: { id: 'user-1', name: 'Alice' } as any,
+      familyId: 'fam-1',
+      familyUsers: [{ id: 'user-1', name: 'Alice' } as any],
+      familyDeps: [],
+      subjectMap: new Map([
+        ['user-1', { id: 'user-1', name: 'Alice', type: 'member' }],
+      ]),
+    });
+
+    const pastIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const futureIso = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+
+    const mockMeals = [
+      {
+        id: 'meal-past',
+        userId: 'user-1',
+        category: 'lunch',
+        description: 'Almoço passado',
+        eatenAt: pastIso,
+      },
+      {
+        id: 'meal-future',
+        userId: 'user-1',
+        category: 'dinner',
+        description: 'Jantar planejado',
+        eatenAt: futureIso,
+      },
+    ];
+
+    const makePromise = (data: any) => {
+      const p: any = Promise.resolve(data);
+      p.limit = vi.fn().mockResolvedValue(data);
+      return p;
+    };
+
+    let selectCallCount = 0;
+    (db.select as any).mockImplementation(() => {
+      selectCallCount++;
+      const queryObj: any = {
+        from: vi.fn().mockReturnThis(),
+        innerJoin: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        orderBy: vi.fn().mockImplementation(() => {
+          // 6th select call is meals
+          if (selectCallCount === 6) return makePromise(mockMeals);
+          return makePromise([]);
+        }),
+        limit: vi.fn().mockResolvedValue([]),
+      };
+      return queryObj;
+    });
+
+    const result = await getDailySummary('user-1', '2026-10-17', 0, undefined, 'mine');
+
+    expect(result.timeline).toHaveLength(2);
+    const futureItem = result.timeline.find((i) => i.id === 'meal-future');
+    const pastItem = result.timeline.find((i) => i.id === 'meal-past');
+
+    expect(futureItem?.isPlanned).toBe(true);
+    expect(pastItem?.isPlanned).toBe(false);
+  });
 });
