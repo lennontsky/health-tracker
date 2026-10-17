@@ -88,8 +88,9 @@ export const medications = sqliteTable(
     subjectId: text('subject_id'),
     name: text('name').notNull(),
     dosage: text('dosage').notNull(),
-    scheduledTime: text('scheduled_time').notNull(),
+    scheduledTime: text('scheduled_time').notNull().default(''),
     dosesPerDay: integer('doses_per_day').notNull().default(1),
+    isAsNeeded: integer('is_as_needed', { mode: 'boolean' }).notNull().default(false),
     createdAt: text('created_at').notNull(),
   },
   (table) => ({

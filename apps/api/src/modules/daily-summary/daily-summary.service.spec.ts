@@ -114,6 +114,7 @@ describe('Daily Summary Service', () => {
       subjectId: 'user-1',
       subjectName: 'Alice',
       subjectType: 'member',
+      isAsNeeded: false,
     });
 
     expect(result.pendingMedications[1]).toEqual({
@@ -126,6 +127,7 @@ describe('Daily Summary Service', () => {
       subjectId: 'user-1',
       subjectName: 'Alice',
       subjectType: 'member',
+      isAsNeeded: false,
     });
   });
 
@@ -228,6 +230,7 @@ describe('Daily Summary Service', () => {
       subjectId: 'user-1',
       subjectName: 'Alice',
       subjectType: 'member',
+      isAsNeeded: false,
     });
 
     const rexMed = result.pendingMedications.find((m) => m.id === 'med-3');
@@ -241,6 +244,7 @@ describe('Daily Summary Service', () => {
       subjectId: 'pet-1',
       subjectName: 'Rex',
       subjectType: 'pet',
+      isAsNeeded: false,
     });
 
     expect(result.completedMedications).toEqual([
@@ -254,6 +258,7 @@ describe('Daily Summary Service', () => {
         subjectId: 'user-2',
         subjectName: 'Bob',
         subjectType: 'member',
+        isAsNeeded: false,
       },
     ]);
   });
@@ -345,6 +350,7 @@ describe('Daily Summary Service', () => {
         subjectId: 'user-1',
         subjectName: 'Alice',
         subjectType: 'member',
+        isAsNeeded: false,
       },
     ]);
 
@@ -359,6 +365,7 @@ describe('Daily Summary Service', () => {
         subjectId: 'user-1',
         subjectName: 'Alice',
         subjectType: 'member',
+        isAsNeeded: false,
       },
     ]);
   });
@@ -425,6 +432,75 @@ describe('Daily Summary Service', () => {
 
     expect(futureItem?.isPlanned).toBe(true);
     expect(pastItem?.isPlanned).toBe(false);
+  });
+
+  it('should exclude asNeeded medications from pendingMedications and include in asNeededMedications', async () => {
+    vi.mocked(familyService.getFamilyDirectory).mockResolvedValueOnce({
+      currentUser: { id: 'user-1', name: 'Alice' } as any,
+      familyId: 'fam-1',
+      familyUsers: [{ id: 'user-1', name: 'Alice' } as any],
+      familyDeps: [],
+      subjectMap: new Map([
+        ['user-1', { id: 'user-1', name: 'Alice', type: 'member' }],
+      ]),
+    });
+
+    const mockMeds = [
+      {
+        id: 'med-routine',
+        userId: 'user-1',
+        subjectId: 'user-1',
+        name: 'Sertralina',
+        dosage: '50mg',
+        scheduledTime: '08:00',
+        dosesPerDay: 1,
+        isAsNeeded: false,
+      },
+      {
+        id: 'med-sos',
+        userId: 'user-1',
+        subjectId: 'user-1',
+        name: 'Dipirona',
+        dosage: '500mg',
+        scheduledTime: '',
+        dosesPerDay: 1,
+        isAsNeeded: true,
+      },
+    ];
+
+    const makePromise = (data: any) => {
+      const p: any = Promise.resolve(data);
+      p.limit = vi.fn().mockResolvedValue(data);
+      return p;
+    };
+
+    let selectCallCount = 0;
+    (db.select as any).mockImplementation(() => {
+      selectCallCount++;
+      const queryObj: any = {
+        from: vi.fn().mockReturnThis(),
+        innerJoin: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        orderBy: vi.fn().mockImplementation(() => {
+          // 1st select is medications
+          if (selectCallCount === 1) return makePromise(mockMeds);
+          return makePromise([]);
+        }),
+        limit: vi.fn().mockResolvedValue([]),
+      };
+      return queryObj;
+    });
+
+    const result = await getDailySummary('user-1', '2026-10-17', 0, undefined, 'mine');
+
+    // Somente a rotina (Sertralina) deve constar em pendingMedications
+    expect(result.pendingMedications).toHaveLength(1);
+    expect(result.pendingMedications[0].id).toBe('med-routine');
+
+    // Dipirona deve constar em asNeededMedications
+    expect(result.asNeededMedications).toHaveLength(1);
+    expect(result.asNeededMedications?.[0].id).toBe('med-sos');
+    expect(result.asNeededMedications?.[0].isAsNeeded).toBe(true);
   });
 });
 

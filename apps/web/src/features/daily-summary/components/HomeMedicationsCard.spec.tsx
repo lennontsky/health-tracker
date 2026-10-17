@@ -112,6 +112,40 @@ describe('HomeMedicationsCard', () => {
       renderCard('mine');
       expect(overviewHook.useFamilyMedicationsOverview).not.toHaveBeenCalled();
     });
+
+    it('mostra medicamentos de crise na seção SOS e permite tomada', () => {
+      const sosMed: PendingMedication = {
+        id: 'med-sos',
+        name: 'Dipirona',
+        dosage: '500mg',
+        scheduledTime: '',
+        dosesPerDay: 1,
+        dosesTaken: 0,
+        isAsNeeded: true,
+      };
+
+      render(
+        <BrowserRouter>
+          <HomeMedicationsCard
+            summary={{
+              pendingMedications: [],
+              completedMedications: [],
+              asNeededMedications: [sosMed],
+            }}
+            scope="mine"
+            onScopeChange={vi.fn()}
+          />
+        </BrowserRouter>,
+      );
+
+      expect(screen.getByText(/Medicamentos de Crise \/ SOS/i)).toBeTruthy();
+      expect(screen.getByText('Dipirona')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: /Tomei agora/ }));
+      expect(mutate).toHaveBeenCalledWith(
+        { medicationId: 'med-sos', subjectId: undefined },
+        expect.any(Object),
+      );
+    });
   });
 
   describe('escopo "Toda a família"', () => {
@@ -149,6 +183,49 @@ describe('HomeMedicationsCard', () => {
       } as any);
       renderCard('family');
       expect(screen.getByText('Carregando medicamentos da família...')).toBeTruthy();
+    });
+
+    it('renderiza medicamentos de crise sem status pendente no familiar ativo', () => {
+      const overviewWithSos: FamilyMedicationsOverviewResponse = {
+        date: '2026-10-06',
+        members: [
+          {
+            subjectId: 'user-1',
+            subjectName: 'Eu Zinho',
+            subjectType: 'member',
+            totalDosesExpected: 0,
+            totalDosesTaken: 0,
+            allCompleted: true,
+            medications: [
+              {
+                id: 'med-sos-fam',
+                name: 'Salbutamol SOS',
+                dosage: '100mcg',
+                scheduledTime: '',
+                dosesPerDay: 1,
+                dosesTaken: 0,
+                isCompleted: false,
+                isAsNeeded: true,
+              },
+            ],
+          },
+        ],
+      };
+
+      vi.mocked(overviewHook.useFamilyMedicationsOverview).mockReturnValue({
+        data: overviewWithSos,
+        isLoading: false,
+        isError: false,
+      } as any);
+
+      renderCard('family');
+
+      expect(screen.getByText('Medicamentos de Crise / SOS')).toBeTruthy();
+      expect(screen.getByText('Salbutamol SOS')).toBeTruthy();
+      expect(screen.getByText('Nenhuma tomada hoje')).toBeTruthy();
+      // Não deve exibir "Pendente" nem botões
+      expect(screen.queryByText('Pendente')).toBeNull();
+      expect(screen.queryByRole('button', { name: /Tomei agora/ })).toBeNull();
     });
   });
 

@@ -31,6 +31,7 @@ describe('MedicationList', () => {
       dosage: '50mg',
       dosesPerDay: 1,
       scheduledTime: '08:00',
+      isAsNeeded: false,
       createdAt: '2026-10-01T00:00:00.000Z',
     },
     {
@@ -41,6 +42,18 @@ describe('MedicationList', () => {
       dosage: '500mg',
       dosesPerDay: 2,
       scheduledTime: '12:00',
+      isAsNeeded: false,
+      createdAt: '2026-10-01T00:00:00.000Z',
+    },
+    {
+      id: 'med-3',
+      userId: 'user-1',
+      subjectId: 'user-1',
+      name: 'Dipirona',
+      dosage: '500mg',
+      dosesPerDay: 1,
+      scheduledTime: '',
+      isAsNeeded: true,
       createdAt: '2026-10-01T00:00:00.000Z',
     },
   ];
@@ -209,5 +222,45 @@ describe('MedicationList', () => {
 
     fireEvent.click(deleteBtn);
     expect(mockDeleteMutate).toHaveBeenCalledWith('med-1');
+  });
+
+  it('deve exibir o indicador de doses diárias e frequência para medicamentos de rotina', () => {
+    vi.mocked(medHooks.useMedications).mockReturnValue({
+      data: [mockMedications[1]], // Metformina: 2 doses/dia
+      isLoading: false,
+      isError: false,
+    } as any);
+
+    vi.mocked(medHooks.useMedicationLogs).mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+    } as any);
+
+    renderComponent();
+
+    expect(screen.getByText('0/2 doses')).toBeDefined();
+    expect(screen.getByText(/2x ao dia/i)).toBeDefined();
+  });
+
+  it('deve exibir medicamentos de crise na seção SOS com badge e texto sob demanda', () => {
+    vi.mocked(medHooks.useMedications).mockReturnValue({
+      data: [mockMedications[0], mockMedications[2]], // Losartana (rotina) e Dipirona (crise)
+      isLoading: false,
+      isError: false,
+    } as any);
+
+    vi.mocked(medHooks.useMedicationLogs).mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+    } as any);
+
+    renderComponent();
+
+    expect(screen.getByText(/Uso contínuo \/ Rotina/i)).toBeDefined();
+    expect(screen.getByText(/Uso em crise \/ SOS/i)).toBeDefined();
+    expect(screen.getByText('SOS / Crise')).toBeDefined();
+    expect(screen.getByText(/Uso sob demanda/i)).toBeDefined();
   });
 });

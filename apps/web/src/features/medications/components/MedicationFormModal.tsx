@@ -33,6 +33,7 @@ export function MedicationFormModal({
   const [dosage, setDosage] = useState('');
   const [scheduledTime, setScheduledTime] = useState('08:00');
   const [dosesPerDay, setDosesPerDay] = useState(1);
+  const [isAsNeeded, setIsAsNeeded] = useState(false);
   const [subjectId, setSubjectId] = useState('');
 
   useEffect(() => {
@@ -40,14 +41,16 @@ export function MedicationFormModal({
       if (medication) {
         setName(medication.name);
         setDosage(medication.dosage);
-        setScheduledTime(medication.scheduledTime);
-        setDosesPerDay(medication.dosesPerDay);
+        setScheduledTime(medication.scheduledTime || '08:00');
+        setDosesPerDay(medication.dosesPerDay || 1);
+        setIsAsNeeded(Boolean(medication.isAsNeeded));
         setSubjectId(medication.subjectId || DEFAULT_USER_ID);
       } else {
         setName('');
         setDosage('');
         setScheduledTime('08:00');
         setDosesPerDay(1);
+        setIsAsNeeded(false);
         setSubjectId(activeSubjectId || DEFAULT_USER_ID);
       }
     }
@@ -58,6 +61,7 @@ export function MedicationFormModal({
     setDosage('');
     setScheduledTime('08:00');
     setDosesPerDay(1);
+    setIsAsNeeded(false);
     setSubjectId('');
     onClose();
   }
@@ -69,8 +73,9 @@ export function MedicationFormModal({
     const payload = {
       name: name.trim(),
       dosage: dosage.trim(),
-      scheduledTime,
-      dosesPerDay,
+      scheduledTime: isAsNeeded ? '' : scheduledTime,
+      dosesPerDay: isAsNeeded ? 1 : dosesPerDay,
+      isAsNeeded,
       subjectId: subjectId || activeSubjectId || DEFAULT_USER_ID,
     };
 
@@ -133,23 +138,43 @@ export function MedicationFormModal({
           placeholder="ex: 300mg, 2x ao dia"
           required
         />
-        <Field
-          id="medication-time"
-          label="Horário recomendado"
-          type="time"
-          value={scheduledTime}
-          onChange={(event) => setScheduledTime(event.target.value)}
-          required
-        />
-        <Field
-          id="medication-doses"
-          label="Doses por dia"
-          type="number"
-          min="1"
-          value={dosesPerDay}
-          onChange={(event) => setDosesPerDay(Number(event.target.value))}
-          required
-        />
+        <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/40">
+          <input
+            id="medication-as-needed"
+            type="checkbox"
+            checked={isAsNeeded}
+            onChange={(e) => setIsAsNeeded(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800"
+          />
+          <label htmlFor="medication-as-needed" className="cursor-pointer text-xs text-slate-700 dark:text-slate-300">
+            <span className="block text-sm font-semibold text-slate-800 dark:text-slate-200">
+              Medicamento de crise / SOS (uso sob demanda)
+            </span>
+            Não gera cobrança de pendência diária obrigatória na rotina.
+          </label>
+        </div>
+
+        {!isAsNeeded ? (
+          <>
+            <Field
+              id="medication-time"
+              label="Horário recomendado"
+              type="time"
+              value={scheduledTime}
+              onChange={(event) => setScheduledTime(event.target.value)}
+              required
+            />
+            <Field
+              id="medication-doses"
+              label="Doses por dia"
+              type="number"
+              min="1"
+              value={dosesPerDay}
+              onChange={(event) => setDosesPerDay(Number(event.target.value))}
+              required
+            />
+          </>
+        ) : null}
 
         {isError && (
           <p className="text-sm text-red-600">

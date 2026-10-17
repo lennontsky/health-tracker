@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, CheckCircle2, Clock, Pill, User } from 'lucide-react';
+import { AlertCircle, Check, CheckCircle2, Clock, Pill, User } from 'lucide-react';
 import type {
   DailySummaryResponse,
   FamilyMemberMedicationItem,
@@ -15,7 +15,9 @@ import { FamilyMemberNavigator } from './FamilyMemberNavigator';
 export type MedicationScope = 'mine' | 'family';
 
 type HomeMedicationsCardProps = {
-  summary: Pick<DailySummaryResponse, 'pendingMedications' | 'completedMedications'>;
+  summary: Pick<DailySummaryResponse, 'pendingMedications' | 'completedMedications'> & {
+    asNeededMedications?: PendingMedication[];
+  };
   scope: MedicationScope;
   onScopeChange: (scope: MedicationScope) => void;
 };
@@ -85,9 +87,11 @@ function AllDoneMessage({ detail }: { detail: string }) {
 function MineMedicationList({
   pending,
   completed,
+  asNeeded = [],
 }: {
   pending: PendingMedication[];
   completed: PendingMedication[];
+  asNeeded?: PendingMedication[];
 }) {
   const createMedicationLog = useCreateMedicationLog();
   const [justLoggedMedId, setJustLoggedMedId] = useState<string | null>(null);
@@ -100,7 +104,7 @@ function MineMedicationList({
     );
   }
 
-  if (pending.length === 0 && completed.length === 0) {
+  if (pending.length === 0 && completed.length === 0 && asNeeded.length === 0) {
     return (
       <p className="py-4 text-center text-sm text-slate-500 dark:text-slate-400">
         Nenhum medicamento agendado para hoje.
@@ -112,60 +116,108 @@ function MineMedicationList({
     <div className="space-y-3">
       {pending.length === 0 && <AllDoneMessage detail="Nenhuma tomada pendente para o seu perfil." />}
 
-      <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-        {pending.map((med) => {
-          const isLogging = createMedicationLog.isPending && justLoggedMedId === med.id;
-          return (
-            <li key={med.id} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+      {(pending.length > 0 || completed.length > 0) && (
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+          {pending.map((med) => {
+            const isLogging = createMedicationLog.isPending && justLoggedMedId === med.id;
+            return (
+              <li key={med.id} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <Clock className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{med.name}</p>
+                      <PatientBadge med={med} />
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {med.dosage} · Horário base: {med.scheduledTime}
+                      <DosesCounter taken={med.dosesTaken} perDay={med.dosesPerDay} />
+                    </p>
+                  </div>
+                </div>
+
+                <Button
+                  onClick={() => handleTake(med)}
+                  disabled={createMedicationLog.isPending}
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  {isLogging ? 'Salvando...' : 'Tomei agora'}
+                </Button>
+              </li>
+            );
+          })}
+
+          {completed.map((med) => (
+            <li
+              key={med.id}
+              data-testid="completed-medication"
+              className="flex items-center justify-between py-3 opacity-60 first:pt-0 last:pb-0"
+            >
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  <Clock className="h-5 w-5" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                  <Check className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{med.name}</p>
-                    <PatientBadge med={med} />
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-sm font-semibold text-slate-800 line-through dark:text-slate-100">{med.name}</p>
+                  <p className="text-xs text-slate-500 line-through dark:text-slate-400">
                     {med.dosage} · Horário base: {med.scheduledTime}
-                    <DosesCounter taken={med.dosesTaken} perDay={med.dosesPerDay} />
                   </p>
                 </div>
               </div>
-
-              <Button
-                onClick={() => handleTake(med)}
-                disabled={createMedicationLog.isPending}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs"
-              >
-                <Check className="h-3.5 w-3.5" />
-                {isLogging ? 'Salvando...' : 'Tomei agora'}
-              </Button>
+              <CompletedBadge />
             </li>
-          );
-        })}
+          ))}
+        </ul>
+      )}
 
-        {completed.map((med) => (
-          <li
-            key={med.id}
-            data-testid="completed-medication"
-            className="flex items-center justify-between py-3 opacity-60 first:pt-0 last:pb-0"
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-                <Check className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-slate-800 line-through dark:text-slate-100">{med.name}</p>
-                <p className="text-xs text-slate-500 line-through dark:text-slate-400">
-                  {med.dosage} · Horário base: {med.scheduledTime}
-                </p>
-              </div>
-            </div>
-            <CompletedBadge />
-          </li>
-        ))}
-      </ul>
+      {asNeeded.length > 0 && (
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            Medicamentos de Crise / SOS
+          </p>
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {asNeeded.map((med) => {
+              const isLogging = createMedicationLog.isPending && justLoggedMedId === med.id;
+              return (
+                <li key={med.id} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+                      <AlertCircle className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{med.name}</p>
+                        <PatientBadge med={med} />
+                        {med.dosesTaken > 0 && (
+                          <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                            {med.dosesTaken} tomada{med.dosesTaken > 1 ? 's' : ''} hoje
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {med.dosage} · Uso sob demanda
+                      </p>
+                    </div>
+                  </div>
+
+                  <Button
+                    onClick={() => handleTake(med)}
+                    disabled={createMedicationLog.isPending}
+                    variant="secondary"
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    {isLogging ? 'Salvando...' : 'Tomei agora'}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
@@ -204,18 +256,22 @@ function FamilyMedicationList() {
 
   const active = subjects[Math.min(activeIndex, subjects.length - 1)];
   const meds: FamilyMemberMedicationItem[] = active.medications;
+  const routineMeds = meds.filter((m) => !m.isAsNeeded);
+  const sosMeds = meds.filter((m) => m.isAsNeeded);
 
   return (
     <div className="space-y-3">
       <FamilyMemberNavigator subjects={subjects} activeIndex={activeIndex} onChange={setActiveIndex} />
 
-      {meds.length === 0 ? (
+      {routineMeds.length === 0 ? (
         <p className="py-4 text-center text-sm text-slate-500 dark:text-slate-400">
-          Nenhum medicamento agendado para {active.subjectName} hoje.
+          {sosMeds.length > 0
+            ? `Nenhum medicamento de rotina agendado para ${active.subjectName} hoje.`
+            : `Nenhum medicamento agendado para ${active.subjectName} hoje.`}
         </p>
       ) : (
         <ul className="divide-y divide-slate-100 dark:divide-slate-800" aria-label={`Medicamentos de ${active.subjectName}`}>
-          {meds.map((med) => (
+          {routineMeds.map((med) => (
             <li
               key={med.id}
               data-testid="family-medication"
@@ -250,6 +306,46 @@ function FamilyMedicationList() {
             </li>
           ))}
         </ul>
+      )}
+
+      {sosMeds.length > 0 && (
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            Medicamentos de Crise / SOS
+          </p>
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {sosMeds.map((med) => (
+              <li
+                key={med.id}
+                data-testid="family-sos-medication"
+                className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+                    <AlertCircle className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{med.name}</p>
+                      {med.dosesTaken > 0 ? (
+                        <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                          {med.dosesTaken} tomada{med.dosesTaken > 1 ? 's' : ''} hoje
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                          Nenhuma tomada hoje
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {med.dosage} · Uso sob demanda
+                    </p>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
@@ -311,6 +407,7 @@ export function HomeMedicationsCard({ summary, scope, onScopeChange }: HomeMedic
         <MineMedicationList
           pending={summary.pendingMedications}
           completed={summary.completedMedications ?? []}
+          asNeeded={summary.asNeededMedications ?? []}
         />
       )}
     </Card>
