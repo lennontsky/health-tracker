@@ -4,11 +4,12 @@ import { appointmentsApi } from '../../../api';
 import { queryKeys } from '../../../lib/query-keys';
 import { useSubject } from '../../../contexts/SubjectContext';
 
-export function useAppointments(status?: AppointmentStatus) {
+export function useAppointments(status?: AppointmentStatus, subjectIdOverride?: string) {
   const { activeSubjectId } = useSubject();
+  const effectiveSubjectId = subjectIdOverride ?? activeSubjectId;
   return useQuery({
-    queryKey: queryKeys.appointments(status, activeSubjectId),
-    queryFn: () => appointmentsApi.list(status, activeSubjectId),
+    queryKey: queryKeys.appointments(status, effectiveSubjectId),
+    queryFn: () => appointmentsApi.list(status, effectiveSubjectId),
   });
 }
 
