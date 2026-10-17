@@ -6,6 +6,7 @@ export * from './schemas/finance.schema.js';
 export * from './schemas/backup.schema.js';
 export * from './schemas/biometrics.schema.js';
 export * from './schemas/recipe.schema.js';
+export * from './utils/cooking-conversions.js';
 
 export const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000001';
 

@@ -1,21 +1,39 @@
 import { useState } from 'react';
-import { BookOpen, Utensils } from 'lucide-react';
+import { BookOpen, Scale, Utensils } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
+import { Button } from '../components/ui/Button';
 import { MealForm } from '../features/meals/components/MealForm';
 import { MealHistoryList } from '../features/meals/components/MealHistoryList';
 import { RecipeList } from '../features/recipes/components/RecipeList';
+import { RecipeConverterModal } from '../features/recipes/components/RecipeConverterModal';
 
 type Tab = 'meals' | 'recipes';
 
 export function MealsPage() {
   const [activeTab, setActiveTab] = useState<Tab>('meals');
+  const [converterOpen, setConverterOpen] = useState(false);
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Refeições & Nutrição"
-        description="Registre refeições diárias e gerencie seu catálogo de receitas culinárias"
-      />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <PageHeader
+          title="Refeições & Nutrição"
+          description="Registre refeições diárias e gerencie seu catálogo de receitas culinárias"
+        />
+
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setConverterOpen(true)}
+            className="flex items-center gap-1.5"
+            title="Conversor de medidas culinárias"
+          >
+            <Scale className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <span className="text-xs">Conversor de Medidas</span>
+          </Button>
+        </div>
+      </div>
 
       {/* Navegação por Abas */}
       <div className="flex gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
@@ -60,6 +78,11 @@ export function MealsPage() {
       ) : (
         <RecipeList />
       )}
+
+      <RecipeConverterModal
+        open={converterOpen}
+        onClose={() => setConverterOpen(false)}
+      />
     </div>
   );
 }
