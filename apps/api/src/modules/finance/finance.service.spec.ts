@@ -7,8 +7,10 @@ import {
   deleteFinanceCategory,
   deleteFinanceRecurringBill,
   deleteFinanceTransaction,
+  exportFinanceSpreadsheet,
   getFinanceBudget,
   getFinanceSummary,
+  importFinanceSpreadsheet,
   listFinanceCategories,
   listFinanceRecurringBills,
   listFinanceTransactions,
@@ -367,4 +369,109 @@ describe('Finance Service', () => {
       expect(summary.pendingBillsCount).toBe(1);
     });
   });
+
+  describe('Spreadsheet Export & Import', () => {
+    it('should export transactions grouped by monthYear sheets and ensure defaultMonthYear sheet', async () => {
+      vi.mocked(db.query.financeCategories.findMany).mockResolvedValueOnce([
+        { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: 1 },
+        { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: 1 },
+      ] as any);
+
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([
+        {
+          id: 'tx-1',
+          type: 'income',
+          amount: 850000,
+          description: 'Salário Outubro',
+          categoryId: 'cat-2',
+          paymentMethod: 'pix',
+          authorName: 'Clara',
+          transactionDate: '2026-10-05T12:00:00.000Z',
+        },
+        {
+          id: 'tx-2',
+          type: 'expense',
+          amount: 240000,
+          description: 'Aluguel',
+          categoryId: 'cat-1',
+          paymentMethod: 'pix',
+          authorName: 'Clara',
+          transactionDate: '2026-10-10T12:00:00.000Z',
+        },
+      ] as any);
+
+      const exported = await exportFinanceSpreadsheet(userId, '2026-11');
+
+      expect(exported.sheets).toHaveLength(2);
+      expect(exported.sheets[0].monthYear).toBe('2026-10');
+      expect(exported.sheets[0].rows).toEqual([
+        {
+          date: '2026-10-05',
+          type: 'income',
+          categoryName: 'Salário',
+          description: 'Salário Outubro',
+          amount: 850000,
+          paymentMethod: 'pix',
+          authorName: 'Clara',
+        },
+        {
+          date: '2026-10-10',
+          type: 'expense',
+          categoryName: 'Moradia',
+          description: 'Aluguel',
+          amount: 240000,
+          paymentMethod: 'pix',
+          authorName: 'Clara',
+        },
+      ]);
+      expect(exported.sheets[1]).toEqual({
+        monthYear: '2026-11',
+        rows: [],
+      });
+    });
+
+    it('should replace month transactions and auto-create missing categories on import', async () => {
+      vi.mocked(db.query.financeCategories.findMany).mockResolvedValueOnce([
+        { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: 1 },
+        { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: 1 },
+      ] as any);
+      vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({ id: userId, familyId: 'fam-1' } as any);
+
+      const result = await importFinanceSpreadsheet(userId, {
+        sheets: [
+          {
+            monthYear: '2026-10',
+            rows: [
+              {
+                date: '2026-10-10',
+                type: 'expense',
+                categoryName: 'moradia',
+                description: 'Aluguel Atualizado',
+                amount: 260000,
+                paymentMethod: 'pix',
+                authorName: 'Clara',
+              },
+              {
+                date: '2026-10-15',
+                type: 'expense',
+                categoryName: 'Viagem',
+                description: 'Hotel Feriado',
+                amount: 95000,
+                paymentMethod: 'credit_card',
+                authorName: 'Clara',
+              },
+            ],
+          },
+        ],
+      });
+
+      expect(db.delete).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({
+        importedMonths: ['2026-10'],
+        totalTransactions: 2,
+        createdCategories: 1,
+      });
+    });
+  });
 });
+
