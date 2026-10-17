@@ -6,6 +6,8 @@ import {
   eachDayOfInterval,
   isSameMonth,
   isToday,
+  isBefore,
+  startOfDay,
   format,
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -39,6 +41,7 @@ export function MonthView({
   const monthEnd = endOfMonth(monthStart);
   const startDate = startOfWeek(monthStart, { locale: ptBR });
   const endDate = endOfWeek(monthEnd, { locale: ptBR });
+  const todayStart = startOfDay(new Date());
 
   const days = eachDayOfInterval({ start: startDate, end: endDate });
 
@@ -74,19 +77,50 @@ export function MonthView({
                 {weekDays.map((day) => {
                   const isCurrentMonth = isSameMonth(day, currentDate);
                   const isCurrentDay = isToday(day);
+                  const isPastDay = isBefore(startOfDay(day), todayStart);
 
                   return (
                     <div
                       key={day.toISOString()}
                       onClick={() => onSelectDay(day)}
-                      className={`h-full p-1.5 transition-colors cursor-pointer group flex flex-col justify-start ${
+                      className={`relative overflow-hidden h-full p-1.5 transition-colors cursor-pointer group flex flex-col justify-start ${
                         !isCurrentMonth
                           ? 'bg-slate-50/50 text-slate-400 dark:bg-slate-950/20 dark:text-slate-600'
                           : 'hover:bg-slate-50 dark:hover:bg-slate-800/30'
                       }`}
                     >
+                      {isPastDay && (
+                        <svg
+                          viewBox="0 0 100 100"
+                          preserveAspectRatio="none"
+                          data-testid="past-day-x"
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-2 h-[calc(100%-1rem)] w-[calc(100%-1rem)] text-red-500/25 dark:text-red-500/20"
+                        >
+                          <line
+                            x1="6"
+                            y1="6"
+                            x2="94"
+                            y2="94"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            vectorEffect="non-scaling-stroke"
+                          />
+                          <line
+                            x1="94"
+                            y1="6"
+                            x2="6"
+                            y2="94"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            vectorEffect="non-scaling-stroke"
+                          />
+                        </svg>
+                      )}
                       <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
+                        className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
                           isCurrentDay
                             ? 'bg-indigo-600 text-white font-bold'
                             : isCurrentMonth
