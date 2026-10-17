@@ -129,14 +129,18 @@ describe('Meals Service with Items & Tags integration', () => {
       },
     ];
 
-    vi.mocked(db.transaction).mockImplementationOnce(async (callback: any) => {
+    vi.mocked(db.transaction).mockImplementationOnce((callback: any) => {
       const mockTx = {
-        insert: vi.fn().mockReturnThis(),
-        values: vi.fn().mockReturnThis(),
-        returning: vi
-          .fn()
-          .mockResolvedValueOnce([createdMeal])
-          .mockResolvedValueOnce(createdItems),
+        insert: vi.fn().mockReturnValue({
+          values: vi.fn().mockReturnValue({
+            returning: vi.fn().mockReturnValue({
+              all: vi
+                .fn()
+                .mockReturnValueOnce([createdMeal])
+                .mockReturnValueOnce(createdItems),
+            }),
+          }),
+        }),
       };
       return callback(mockTx);
     });
@@ -167,6 +171,18 @@ describe('Meals Service with Items & Tags integration', () => {
   });
 
   it('should update meal and update items and tags', async () => {
+    const existingMeal = {
+      id: 'm1',
+      userId: 'user-1',
+      category: 'lunch',
+      description: 'Lanche anterior',
+      tags: [],
+      items: [],
+      photoPath: null,
+      eatenAt: new Date().toISOString(),
+    };
+    vi.mocked(db.query.meals.findFirst).mockResolvedValueOnce(existingMeal as any);
+
     const updatedMeal = {
       id: 'm1',
       userId: 'user-1',
@@ -175,31 +191,41 @@ describe('Meals Service with Items & Tags integration', () => {
       tags: ['Baixo carboidrato'],
       photoPath: null,
       eatenAt: new Date().toISOString(),
-      items: [
-        {
-          id: 'item-3',
-          mealId: 'm1',
-          name: 'Iogurte com aveia',
-          amount: 150,
-          unit: 'g',
-        },
-      ],
     };
 
-    vi.mocked(db.transaction).mockImplementationOnce(async (callback: any) => {
+    const updatedItems = [
+      {
+        id: 'item-3',
+        mealId: 'm1',
+        name: 'Iogurte com aveia',
+        amount: 150,
+        unit: 'g',
+      },
+    ];
+
+    vi.mocked(db.transaction).mockImplementationOnce((callback: any) => {
       const mockTx = {
-        update: vi.fn().mockReturnThis(),
-        set: vi.fn().mockReturnThis(),
-        where: vi.fn().mockReturnThis(),
-        delete: vi.fn().mockReturnThis(),
-        insert: vi.fn().mockReturnThis(),
-        values: vi.fn().mockReturnThis(),
-        returning: vi.fn().mockResolvedValueOnce([updatedMeal]),
-        query: {
-          meals: {
-            findFirst: vi.fn().mockResolvedValueOnce(updatedMeal),
-          },
-        },
+        update: vi.fn().mockReturnValue({
+          set: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              returning: vi.fn().mockReturnValue({
+                all: vi.fn().mockReturnValueOnce([updatedMeal]),
+              }),
+            }),
+          }),
+        }),
+        delete: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            run: vi.fn(),
+          }),
+        }),
+        insert: vi.fn().mockReturnValue({
+          values: vi.fn().mockReturnValue({
+            returning: vi.fn().mockReturnValue({
+              all: vi.fn().mockReturnValueOnce(updatedItems),
+            }),
+          }),
+        }),
       };
       return callback(mockTx);
     });
@@ -216,7 +242,10 @@ describe('Meals Service with Items & Tags integration', () => {
       ],
     });
 
-    expect(result).toEqual(updatedMeal);
+    expect(result).toEqual({
+      ...updatedMeal,
+      items: updatedItems,
+    });
     expect(db.transaction).toHaveBeenCalled();
   });
 
