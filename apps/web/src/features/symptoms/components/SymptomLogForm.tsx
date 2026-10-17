@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSymptoms, useCreateSymptomLog } from '../hooks/useSymptoms';
 import { useMedicationLogs, useMedications } from '../../medications/hooks/useMedications';
 import { formatDateTime } from '../../../lib/date';
@@ -18,26 +18,64 @@ const INTENSITY_LABELS: Record<number, string> = {
 type SymptomLogFormProps = {
   onSuccess?: () => void;
   unstyled?: boolean;
+  selectedSymptomName?: string;
+  onSymptomNameChange?: (symptomName: string) => void;
 };
 
-export function SymptomLogForm({ onSuccess, unstyled = false }: SymptomLogFormProps = {}) {
+export function SymptomLogForm({
+  onSuccess,
+  unstyled = false,
+  selectedSymptomName,
+  onSymptomNameChange,
+}: SymptomLogFormProps = {}) {
   const { data: symptoms } = useSymptoms();
   const { data: medicationLogs } = useMedicationLogs();
   const { data: medications } = useMedications();
 
-  const [symptomName, setSymptomName] = useState('');
+  const [symptomName, setSymptomName] = useState(selectedSymptomName ?? '');
   const [intensity, setIntensity] = useState(3);
   const [medicationLogId, setMedicationLogId] = useState('');
   const [notes, setNotes] = useState('');
 
   const createSymptomLog = useCreateSymptomLog();
 
+  useEffect(() => {
+    if (selectedSymptomName !== undefined && selectedSymptomName !== symptomName) {
+      setSymptomName(selectedSymptomName);
+    }
+  }, [selectedSymptomName]);
+
+  useEffect(() => {
+    if (!symptoms) return;
+    if (symptoms.length === 0) {
+      if (symptomName !== '') {
+        setSymptomName('');
+        onSymptomNameChange?.('');
+      }
+      return;
+    }
+
+    const exists = symptoms.some((symptom) => symptom.name === symptomName);
+    if (!exists) {
+      const defaultName = symptoms[0].name;
+      setSymptomName(defaultName);
+      onSymptomNameChange?.(defaultName);
+    }
+  }, [symptoms]);
+
   const medicationNameById = new Map(
     medications?.map((medication) => [medication.id, medication.name]) ?? [],
   );
 
+  function handleSymptomSelectChange(nextName: string) {
+    setSymptomName(nextName);
+    onSymptomNameChange?.(nextName);
+  }
+
   function resetForm() {
-    setSymptomName('');
+    const defaultName = symptoms?.[0]?.name ?? '';
+    setSymptomName(defaultName);
+    onSymptomNameChange?.(defaultName);
     setIntensity(3);
     setMedicationLogId('');
     setNotes('');
@@ -71,7 +109,7 @@ export function SymptomLogForm({ onSuccess, unstyled = false }: SymptomLogFormPr
         id="symptom-select"
         label="Sintoma"
         value={symptomName}
-        onChange={(event) => setSymptomName(event.target.value)}
+        onChange={(event) => handleSymptomSelectChange(event.target.value)}
         required
         disabled={!hasSymptoms}
       >
