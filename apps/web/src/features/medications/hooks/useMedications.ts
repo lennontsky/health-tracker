@@ -4,18 +4,18 @@ import { medicationsApi } from '../../../api';
 import { queryKeys } from '../../../lib/query-keys';
 import { useSubject } from '../../../contexts/SubjectContext';
 
-export function useMedications() {
+export function useMedications(subjectIdOverride?: string) {
   const { activeSubjectId } = useSubject();
-  const effectiveSubjectId = activeSubjectId || DEFAULT_USER_ID;
+  const effectiveSubjectId = subjectIdOverride || activeSubjectId || DEFAULT_USER_ID;
   return useQuery({
     queryKey: queryKeys.medications(effectiveSubjectId),
     queryFn: () => medicationsApi.list(effectiveSubjectId),
   });
 }
 
-export function useMedicationLogs() {
+export function useMedicationLogs(subjectIdOverride?: string) {
   const { activeSubjectId } = useSubject();
-  const effectiveSubjectId = activeSubjectId || DEFAULT_USER_ID;
+  const effectiveSubjectId = subjectIdOverride || activeSubjectId || DEFAULT_USER_ID;
   return useQuery({
     queryKey: queryKeys.medicationLogs(effectiveSubjectId),
     queryFn: () => medicationsApi.listLogs(effectiveSubjectId),

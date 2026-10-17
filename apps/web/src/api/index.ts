@@ -10,4 +10,6 @@ export * from '../features/daily-summary/api/daily-summary';
 export * from '../features/calendar/api/calendar';
 export * from '../features/lists/api/lists';
 export * from '../features/integrations/api/integrations';
+export * from '../features/biometrics/api/biometrics';
+
 

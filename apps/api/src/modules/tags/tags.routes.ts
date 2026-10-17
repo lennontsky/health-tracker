@@ -40,8 +40,12 @@ export const tagRoutes: FastifyPluginAsync = async (app) => {
         });
       }
 
-      const created = await tagsService.createTag(request.userId, parsed.data);
-      return reply.code(201).send(created);
+      try {
+        const created = await tagsService.createTag(request.userId, parsed.data);
+        return reply.code(201).send(created);
+      } catch (err: any) {
+        return reply.code(409).send({ error: err.message });
+      }
     },
   );
 
@@ -69,17 +73,21 @@ export const tagRoutes: FastifyPluginAsync = async (app) => {
         });
       }
 
-      const updated = await tagsService.updateTag(
-        request.userId,
-        paramsParsed.data.id,
-        bodyParsed.data,
-      );
+      try {
+        const updated = await tagsService.updateTag(
+          request.userId,
+          paramsParsed.data.id,
+          bodyParsed.data,
+        );
 
-      if (!updated) {
-        return reply.code(404).send({ error: 'Tag not found' });
+        if (!updated) {
+          return reply.code(404).send({ error: 'Tag not found' });
+        }
+
+        return reply.send(updated);
+      } catch (err: any) {
+        return reply.code(409).send({ error: err.message });
       }
-
-      return reply.send(updated);
     },
   );
 

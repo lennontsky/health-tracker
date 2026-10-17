@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import crypto from 'node:crypto';
 import { db } from '../../db/client.js';
 import { tags } from '../../db/schema.js';
@@ -23,23 +23,30 @@ export async function getTagById(userId: string, id: string) {
 }
 
 export async function findTagByName(userId: string, name: string) {
+  const normalizedName = name.trim().toLowerCase();
   const [tag] = await db
     .select()
     .from(tags)
-    .where(and(eq(tags.userId, userId), eq(tags.name, name)))
+    .where(and(eq(tags.userId, userId), sql`lower(trim(${tags.name})) = ${normalizedName}`))
     .limit(1);
 
   return tag || null;
 }
 
 export async function createTag(userId: string, data: TagInput) {
+  const trimmedName = data.name.trim();
+  const existing = await findTagByName(userId, trimmedName);
+  if (existing) {
+    throw new Error('Já existe uma tag com este nome');
+  }
+
   const now = new Date().toISOString();
   const [tag] = await db
     .insert(tags)
     .values({
       id: crypto.randomUUID(),
       userId,
-      name: data.name.trim(),
+      name: trimmedName,
       color: data.color.toLowerCase(),
       isSystem: data.isSystem ?? false,
       createdAt: now,
@@ -50,6 +57,14 @@ export async function createTag(userId: string, data: TagInput) {
 }
 
 export async function updateTag(userId: string, id: string, data: Partial<TagInput>) {
+  if (data.name !== undefined) {
+    const trimmedName = data.name.trim();
+    const existing = await findTagByName(userId, trimmedName);
+    if (existing && existing.id !== id) {
+      throw new Error('Já existe uma tag com este nome');
+    }
+  }
+
   const [updated] = await db
     .update(tags)
     .set({

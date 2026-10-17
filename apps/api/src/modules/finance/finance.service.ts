@@ -12,6 +12,11 @@ import type {
   CreateFinanceCategoryInput,
   CreateFinanceRecurringBillInput,
   CreateFinanceTransactionInput,
+  ExportFinanceSpreadsheetResponse,
+  FinanceSpreadsheetRow,
+  FinanceSpreadsheetSheet,
+  ImportFinanceSpreadsheetInput,
+  ImportFinanceSpreadsheetResult,
   PayFinanceRecurringBillInput,
   UpdateFinanceBudgetInput,
   UpdateFinanceCategoryInput,
@@ -548,3 +553,193 @@ export async function getFinanceSummary(userId: string, monthYear: string) {
     pendingBillsCount,
   };
 }
+
+// ==========================================
+// EXPORTAÇÃO E IMPORTAÇÃO DE PLANILHA (.XLSX)
+// ==========================================
+
+export async function exportFinanceSpreadsheet(
+  userId: string,
+  defaultMonthYear: string = '2026-10',
+): Promise<ExportFinanceSpreadsheetResponse> {
+  const [categories, transactions] = await Promise.all([
+    listFinanceCategories(userId),
+    listFinanceTransactions(userId),
+  ]);
+
+  const categoryMap = new Map(categories.map((c) => [c.id, c]));
+  const expenseCategories = categories.filter((c) => (c.type || 'expense') === 'expense');
+  const sheetsMap = new Map<string, FinanceSpreadsheetRow[]>();
+
+  if (/^\d{4}-\d{2}$/.test(defaultMonthYear)) {
+    sheetsMap.set(defaultMonthYear, []);
+  }
+
+  for (const tx of transactions) {
+    const monthYear = tx.transactionDate.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(monthYear)) continue;
+
+    if (!sheetsMap.has(monthYear)) {
+      sheetsMap.set(monthYear, []);
+    }
+
+    const catName = (tx.categoryId && categoryMap.get(tx.categoryId)?.name) || 'Outros';
+    sheetsMap.get(monthYear)!.push({
+      date: tx.transactionDate.slice(0, 10),
+      type: tx.type === 'income' ? 'income' : 'expense',
+      categoryName: catName,
+      description: tx.description,
+      amount: tx.amount,
+      paymentMethod: tx.paymentMethod,
+      authorName: tx.authorName || undefined,
+    });
+  }
+
+  const sortedEntries = Array.from(sheetsMap.entries()).sort(([a], [b]) => a.localeCompare(b));
+  const sheets: FinanceSpreadsheetSheet[] = [];
+
+  for (const [monthYear, rows] of sortedEntries) {
+    const budget = await getFinanceBudget(userId, monthYear);
+    const actualByCatName = new Map<string, number>();
+
+    for (const r of rows) {
+      if (r.type === 'expense') {
+        const key = r.categoryName.trim().toLowerCase();
+        actualByCatName.set(key, (actualByCatName.get(key) || 0) + r.amount);
+      }
+    }
+
+    const categoryBudgets = expenseCategories.map((cat) => ({
+      categoryName: cat.name,
+      plannedAmount: budget.categoryCaps[cat.id] || 0,
+      actualAmount: actualByCatName.get(cat.name.trim().toLowerCase()) || 0,
+    }));
+
+    sheets.push({
+      monthYear,
+      budget: {
+        totalIncomeTarget: budget.totalIncomeTarget || 0,
+        categoryBudgets,
+      },
+      rows: rows.sort((a, b) => a.date.localeCompare(b.date)),
+    });
+  }
+
+  return { sheets };
+}
+
+export async function importFinanceSpreadsheet(
+  userId: string,
+  input: ImportFinanceSpreadsheetInput,
+): Promise<ImportFinanceSpreadsheetResult> {
+  const existingCategories = await listFinanceCategories(userId);
+  const familyId = await getUserFamilyId(userId);
+  const now = new Date().toISOString();
+
+  const categoriesPool = [...existingCategories];
+  let createdCategories = 0;
+  let totalTransactions = 0;
+  let updatedBudgets = 0;
+
+  async function resolveOrCreateCategory(
+    rawName: string,
+    type: 'expense' | 'income',
+  ) {
+    const normalizedCatName = rawName.trim().toLowerCase();
+    let matchedCategory =
+      categoriesPool.find(
+        (c) => c.name.trim().toLowerCase() === normalizedCatName && c.type === type,
+      ) || categoriesPool.find((c) => c.name.trim().toLowerCase() === normalizedCatName);
+
+    if (!matchedCategory) {
+      const newCatId = crypto.randomUUID();
+      const newCat = {
+        id: newCatId,
+        userId,
+        familyId,
+        name: rawName.trim(),
+        color: type === 'income' ? 'emerald' : 'indigo',
+        icon: type === 'income' ? 'TrendingUp' : 'Tag',
+        type,
+        isDefault: false,
+        createdAt: now,
+      };
+      await db.insert(financeCategories).values(newCat);
+      categoriesPool.push(newCat);
+      matchedCategory = newCat;
+      createdCategories++;
+    }
+
+    return matchedCategory;
+  }
+
+  for (const sheet of input.sheets) {
+    const [yearStr, monthStr] = sheet.monthYear.split('-');
+    const startOfMonth = `${sheet.monthYear}-01T00:00:00.000Z`;
+    const nextMonth =
+      monthStr === '12'
+        ? `${parseInt(yearStr, 10) + 1}-01`
+        : `${yearStr}-${(parseInt(monthStr, 10) + 1).toString().padStart(2, '0')}`;
+    const endOfMonth = `${nextMonth}-01T00:00:00.000Z`;
+
+    if (sheet.budget) {
+      const categoryCaps: Record<string, number> = {};
+      for (const item of sheet.budget.categoryBudgets) {
+        if (!item.categoryName.trim()) continue;
+        const cat = await resolveOrCreateCategory(item.categoryName, 'expense');
+        categoryCaps[cat.id] = Math.max(0, Math.round(item.plannedAmount));
+      }
+
+      await saveFinanceBudget(userId, sheet.monthYear, {
+        totalIncomeTarget: Math.max(0, Math.round(sheet.budget.totalIncomeTarget || 0)),
+        categoryCaps,
+      });
+      updatedBudgets++;
+    }
+
+    await db
+      .delete(financeTransactions)
+      .where(
+        and(
+          eq(financeTransactions.userId, userId),
+          gte(financeTransactions.transactionDate, startOfMonth),
+          sql`${financeTransactions.transactionDate} < ${endOfMonth}`,
+        ),
+      );
+
+    for (const row of sheet.rows) {
+      const matchedCategory = await resolveOrCreateCategory(row.categoryName, row.type);
+
+      const safeDate = row.date.startsWith(sheet.monthYear)
+        ? row.date
+        : `${sheet.monthYear}-${row.date.slice(8, 10) || '01'}`;
+
+      await db.insert(financeTransactions).values({
+        id: crypto.randomUUID(),
+        userId,
+        familyId,
+        createdByUserId: userId,
+        subjectId: null,
+        categoryId: matchedCategory.id,
+        type: row.type,
+        amount: row.amount,
+        description: row.description.trim(),
+        paymentMethod: row.paymentMethod || 'pix',
+        authorName: row.authorName?.trim() || null,
+        recurringBillId: null,
+        transactionDate: `${safeDate}T12:00:00.000Z`,
+        createdAt: now,
+      });
+      totalTransactions++;
+    }
+  }
+
+  return {
+    importedMonths: input.sheets.map((s) => s.monthYear),
+    totalTransactions,
+    createdCategories,
+    updatedBudgets,
+  };
+}
+
+

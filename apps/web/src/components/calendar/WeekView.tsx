@@ -9,7 +9,8 @@ import {
 import { ptBR } from 'date-fns/locale';
 import type { CalendarFeedItem } from '@health-tracker/shared';
 import { formatTime, formatDurationBetween, isMultiDayInterval, layoutWeekEvents } from '../../lib/date';
-import { CalendarClock, RotateCw } from 'lucide-react';
+import { formatCentsToBRL } from '../../features/finance/utils/currency';
+import { CalendarClock, CheckCircle2, Clock, Receipt, RotateCw } from 'lucide-react';
 import { useRef, useEffect } from 'react';
 
 type WeekViewProps = {
@@ -190,13 +191,29 @@ export function WeekView({
                   isActualEnd,
                 }) => {
                   const isAppointment = item.type === 'appointment';
+                  const isRecurringBill = item.type === 'recurring_bill';
+                  const isPaidBill = isRecurringBill && item.billDetails?.status === 'paid';
+
                   const tagColor =
-                    item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
+                    item.tag?.color || (isRecurringBill ? (isPaidBill ? '#10b981' : '#f59e0b') : isAppointment ? '#10b981' : '#6366f1');
                   const isRecurring = Boolean(
-                    item.isRecurring ||
-                    item.recurringEventId ||
-                    item.recurrence
+                    !isRecurringBill &&
+                    (item.isRecurring ||
+                      item.recurringEventId ||
+                      item.recurrence)
                   );
+
+                  const displayTitle = isRecurringBill && item.billDetails
+                    ? `${item.title} · ${formatCentsToBRL(item.billDetails.expectedAmount)}`
+                    : item.title;
+
+                  const tooltip = isRecurringBill && item.billDetails
+                    ? `${item.title} • ${formatCentsToBRL(item.billDetails.expectedAmount)} (${isPaidBill ? 'Pago' : 'Pendente'})`
+                    : `${item.title} (${
+                        item.isAllDay
+                          ? 'Dia Inteiro'
+                          : `${formatTime(item.startTime)} - ${formatTime(item.endTime)}`
+                      })`;
 
                   return (
                     <div
@@ -220,19 +237,40 @@ export function WeekView({
                       } ${
                         isActualEnd ? 'rounded-r-md mr-0.5' : 'rounded-r-none mr-0'
                       }`}
-                      title={`${item.title} (${
-                        item.isAllDay
-                          ? 'Dia Inteiro'
-                          : `${formatTime(item.startTime)} - ${formatTime(item.endTime)}`
-                      })`}
+                      title={tooltip}
                     >
                       {isAppointment && (
                         <CalendarClock className="h-2.5 w-2.5 shrink-0" />
                       )}
+                      {isRecurringBill && (
+                        <Receipt className="h-2.5 w-2.5 shrink-0" data-testid="bill-icon" />
+                      )}
                       {isRecurring && (
                         <RotateCw className="h-2.5 w-2.5 shrink-0 opacity-80" data-testid="recurring-icon" />
                       )}
-                      <span className="truncate">{item.title}</span>
+                      <span className="truncate">{displayTitle}</span>
+                      {isRecurringBill && item.billDetails && (
+                        <span
+                          data-testid="bill-status-badge"
+                          className={`ml-auto shrink-0 inline-flex items-center gap-0.5 rounded px-1 py-0.2 text-[8px] font-bold ${
+                            isPaidBill
+                              ? 'bg-emerald-600/20 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-amber-600/20 text-amber-700 dark:text-amber-300'
+                          }`}
+                        >
+                          {isPaidBill ? (
+                            <>
+                              <CheckCircle2 className="h-2 w-2" />
+                              <span>Pago</span>
+                            </>
+                          ) : (
+                            <>
+                              <Clock className="h-2 w-2" />
+                              <span>Pendente</span>
+                            </>
+                          )}
+                        </span>
+                      )}
                     </div>
                   );
                 }

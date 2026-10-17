@@ -127,4 +127,55 @@ describe('MonthView', () => {
     expect(screen.getByText('Dentista')).toBeTruthy();
     expect(screen.queryByTestId('recurring-icon')).toBeNull();
   });
+
+  it('deve exibir conta fixa com ícone de recibo, valor previsto e badge de status pendente/pago', () => {
+    const recurringBill: CalendarFeedItem = {
+      id: 'bill-1-2026-10',
+      type: 'recurring_bill',
+      title: 'Plano de Saúde',
+      startTime: '2026-10-10T00:00:00.000Z',
+      endTime: '2026-10-10T23:59:59.999Z',
+      isAllDay: true,
+      billDetails: {
+        billId: 'b-1',
+        expectedAmount: 45000,
+        dueDay: 10,
+        status: 'pending',
+        monthYear: '2026-10',
+      },
+    };
+
+    render(<MonthView {...defaultProps} feedItems={[recurringBill]} />);
+
+    expect(screen.getByText(/Plano de Saúde · R\$\s*450,00/)).toBeTruthy();
+    expect(screen.getByTestId('bill-icon')).toBeTruthy();
+    expect(screen.getByTestId('bill-status-badge').textContent).toContain('Pendente');
+  });
+
+  it('deve marcar um X vermelho apenas nos dias anteriores a hoje e manter hoje/futuro sem X', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-15T12:00:00.000Z'));
+
+    try {
+      render(<MonthView {...defaultProps} feedItems={[]} />);
+
+      // Na grade de outubro de 2026 (iniciando em 27/09/2026):
+      // De 27/09 até 14/10 são 18 dias estritamente anteriores a 15/10
+      const pastMarks = screen.getAllByTestId('past-day-x');
+      expect(pastMarks).toHaveLength(18);
+
+      // O dia 14 (ontem) deve ter o X vermelho
+      const day14Cell = screen.getByText('14').closest('.group')!;
+      expect(day14Cell.querySelector('[data-testid="past-day-x"]')).toBeTruthy();
+
+      // O dia 15 (hoje) e o dia 16 (amanhã) NÃO devem ter o X vermelho
+      const day15Cell = screen.getByText('15').closest('.group')!;
+      const day16Cell = screen.getByText('16').closest('.group')!;
+      expect(day15Cell.querySelector('[data-testid="past-day-x"]')).toBeNull();
+      expect(day16Cell.querySelector('[data-testid="past-day-x"]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
+

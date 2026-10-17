@@ -7,8 +7,10 @@ import {
   deleteFinanceCategory,
   deleteFinanceRecurringBill,
   deleteFinanceTransaction,
+  exportFinanceSpreadsheet,
   getFinanceBudget,
   getFinanceSummary,
+  importFinanceSpreadsheet,
   listFinanceCategories,
   listFinanceRecurringBills,
   listFinanceTransactions,
@@ -367,4 +369,161 @@ describe('Finance Service', () => {
       expect(summary.pendingBillsCount).toBe(1);
     });
   });
+
+  describe('Spreadsheet Export & Import', () => {
+    it('should export transactions and monthly budget grouped by monthYear sheets', async () => {
+      vi.mocked(db.query.financeCategories.findMany).mockResolvedValueOnce([
+        { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: 1 },
+        { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: 1 },
+      ] as any);
+
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([
+        {
+          id: 'tx-1',
+          type: 'income',
+          amount: 850000,
+          description: 'Salário Outubro',
+          categoryId: 'cat-2',
+          paymentMethod: 'pix',
+          authorName: 'Clara',
+          transactionDate: '2026-10-05T12:00:00.000Z',
+        },
+        {
+          id: 'tx-2',
+          type: 'expense',
+          amount: 240000,
+          description: 'Aluguel',
+          categoryId: 'cat-1',
+          paymentMethod: 'pix',
+          authorName: 'Clara',
+          transactionDate: '2026-10-10T12:00:00.000Z',
+        },
+      ] as any);
+
+      vi.mocked(db.query.financeBudgets.findFirst)
+        .mockResolvedValueOnce({
+          id: 'b-2026-10',
+          userId,
+          familyId: 'fam-1',
+          monthYear: '2026-10',
+          totalIncomeTarget: 850000,
+          categoryCaps: JSON.stringify({ 'cat-1': 250000 }),
+          createdAt: '2026-10-01',
+        } as any)
+        .mockResolvedValueOnce(undefined);
+
+      const exported = await exportFinanceSpreadsheet(userId, '2026-11');
+
+      expect(exported.sheets).toHaveLength(2);
+      expect(exported.sheets[0].monthYear).toBe('2026-10');
+      expect(exported.sheets[0].budget).toEqual({
+        totalIncomeTarget: 850000,
+        categoryBudgets: [
+          {
+            categoryName: 'Moradia',
+            plannedAmount: 250000,
+            actualAmount: 240000,
+          },
+        ],
+      });
+      expect(exported.sheets[0].rows).toEqual([
+        {
+          date: '2026-10-05',
+          type: 'income',
+          categoryName: 'Salário',
+          description: 'Salário Outubro',
+          amount: 850000,
+          paymentMethod: 'pix',
+          authorName: 'Clara',
+        },
+        {
+          date: '2026-10-10',
+          type: 'expense',
+          categoryName: 'Moradia',
+          description: 'Aluguel',
+          amount: 240000,
+          paymentMethod: 'pix',
+          authorName: 'Clara',
+        },
+      ]);
+      expect(exported.sheets[1]).toEqual({
+        monthYear: '2026-11',
+        budget: {
+          totalIncomeTarget: 0,
+          categoryBudgets: [
+            {
+              categoryName: 'Moradia',
+              plannedAmount: 0,
+              actualAmount: 0,
+            },
+          ],
+        },
+        rows: [],
+      });
+    });
+
+    it('should replace month transactions, save monthly budget, and auto-create missing categories on import', async () => {
+      vi.mocked(db.query.financeCategories.findMany).mockResolvedValueOnce([
+        { id: 'cat-1', name: 'Moradia', color: 'indigo', icon: 'Home', type: 'expense', isDefault: 1 },
+        { id: 'cat-2', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: 1 },
+      ] as any);
+      vi.mocked(db.query.users.findFirst).mockResolvedValue({ id: userId, familyId: 'fam-1' } as any);
+      vi.mocked(db.query.financeBudgets.findFirst)
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce({
+          id: 'b-saved',
+          userId,
+          familyId: 'fam-1',
+          monthYear: '2026-10',
+          totalIncomeTarget: 900000,
+          categoryCaps: JSON.stringify({ 'cat-1': 260000 }),
+          createdAt: '2026-10-01',
+        } as any);
+
+      const result = await importFinanceSpreadsheet(userId, {
+        sheets: [
+          {
+            monthYear: '2026-10',
+            budget: {
+              totalIncomeTarget: 900000,
+              categoryBudgets: [
+                { categoryName: 'Moradia', plannedAmount: 260000 },
+                { categoryName: 'Viagem', plannedAmount: 120000 },
+              ],
+            },
+            rows: [
+              {
+                date: '2026-10-10',
+                type: 'expense',
+                categoryName: 'moradia',
+                description: 'Aluguel Atualizado',
+                amount: 260000,
+                paymentMethod: 'pix',
+                authorName: 'Clara',
+              },
+              {
+                date: '2026-10-15',
+                type: 'expense',
+                categoryName: 'Viagem',
+                description: 'Hotel Feriado',
+                amount: 95000,
+                paymentMethod: 'credit_card',
+                authorName: 'Clara',
+              },
+            ],
+          },
+        ],
+      });
+
+      expect(db.delete).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({
+        importedMonths: ['2026-10'],
+        totalTransactions: 2,
+        createdCategories: 1,
+        updatedBudgets: 1,
+      });
+    });
+  });
 });
+
+

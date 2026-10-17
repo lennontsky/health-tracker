@@ -1,11 +1,18 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, or } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { medicationLogs, symptomLogs, symptoms } from '../../db/schema.js';
 
 export async function listSymptoms(userId: string, subjectId?: string) {
   const conditions = [eq(symptoms.userId, userId)];
-  if (subjectId) {
-    conditions.push(eq(symptoms.subjectId, subjectId));
+  if (subjectId === 'all') {
+    // Retorna todos os sintomas do tenant sem filtro de subject
+  } else {
+    const targetSubjectId = subjectId || userId;
+    conditions.push(
+      targetSubjectId === userId
+        ? or(eq(symptoms.subjectId, targetSubjectId), isNull(symptoms.subjectId))!
+        : eq(symptoms.subjectId, targetSubjectId),
+    );
   }
   return db
     .select()
@@ -20,7 +27,10 @@ export async function findSymptomByName(
   subjectId?: string,
   exactSubject = false,
 ) {
-  if (subjectId) {
+  const targetSubjectId = subjectId || userId;
+  const isDefaultSubject = targetSubjectId === userId;
+
+  if (!isDefaultSubject) {
     const [specificSymptom] = await db
       .select({ id: symptoms.id, subjectId: symptoms.subjectId })
       .from(symptoms)
@@ -28,7 +38,7 @@ export async function findSymptomByName(
         and(
           eq(symptoms.userId, userId),
           eq(symptoms.name, name),
-          eq(symptoms.subjectId, subjectId),
+          eq(symptoms.subjectId, targetSubjectId),
         ),
       )
       .limit(1);
@@ -38,7 +48,7 @@ export async function findSymptomByName(
     }
   }
 
-  // Busca sintoma padrão (onde subjectId é nulo)
+  // Busca sintoma padrão (onde subjectId é nulo ou igual ao userId)
   const [defaultSymptom] = await db
     .select({ id: symptoms.id, subjectId: symptoms.subjectId })
     .from(symptoms)
@@ -46,7 +56,7 @@ export async function findSymptomByName(
       and(
         eq(symptoms.userId, userId),
         eq(symptoms.name, name),
-        isNull(symptoms.subjectId),
+        or(eq(symptoms.subjectId, userId), isNull(symptoms.subjectId)),
       ),
     )
     .limit(1);
@@ -91,8 +101,15 @@ export async function deleteSymptom(userId: string, id: string) {
 
 export async function listSymptomLogs(userId: string, subjectId?: string) {
   const conditions = [eq(symptomLogs.userId, userId)];
-  if (subjectId) {
-    conditions.push(eq(symptomLogs.subjectId, subjectId));
+  if (subjectId === 'all') {
+    // Retorna todas as ocorrências do tenant sem filtro de subject
+  } else {
+    const targetSubjectId = subjectId || userId;
+    conditions.push(
+      targetSubjectId === userId
+        ? or(eq(symptomLogs.subjectId, targetSubjectId), isNull(symptomLogs.subjectId))!
+        : eq(symptomLogs.subjectId, targetSubjectId),
+    );
   }
   return db
     .select({
