@@ -114,11 +114,16 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
 
 * **RF12 - Backup e Restauração de Dados em Formato JSON**:
     * Operação 100% local no navegador e na API local, sem envio de dados para terceiros.
-    * **Exportação Completa**: Download de arquivo JSON padronizado (`health-tracker-backup-YYYY-MM-DD.json`) contendo todas as 22 tabelas do sistema, timestamp UTC e versão do schema.
+    * **Exportação Completa**: Download de arquivo JSON padronizado (`health-tracker-backup-YYYY-MM-DD.json`) contendo todas as 23 tabelas do sistema, timestamp UTC e versão do schema.
     * **Restauração com Dois Modos em Transação Atômica SQLite**:
         * **Substituir tudo (`replace`)**: Limpeza do banco respeitando ordem reversa de chaves estrangeiras e reinserção dos dados do backup.
         * **Mesclar dados (`merge`)**: Preservação dos dados locais e inclusão apenas de novos registros via `onConflictDoNothing` por ID.
     * Tela dedicada `/configuracoes` com avisos de segurança, seleção intuitiva de arquivos e invalidação global imediata de cache no TanStack Query.
+
+* **RF13 - Ficha Clínica e Evolução Biométrica do Membro (`/familia/perfil/:id`)**:
+    * Prontuário individualizado para cada membro adulto ou dependente (criança/pet) da família.
+    * **Evolução Biométrica**: Registro de Peso (kg) e Altura (cm) com data/hora e observações, cálculo automático de IMC estimado e tabela histórica de evolução.
+    * **Resumo Médico Consolidado**: Exibição unificada das prescrições de medicamentos ativas e das próximas/últimas consultas médicas vinculadas ao `subjectId` do perfil.
 
 ---
 
