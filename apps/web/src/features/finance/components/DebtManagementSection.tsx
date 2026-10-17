@@ -23,7 +23,7 @@ import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { Modal } from '../../../components/ui/Modal';
 import { useTheme } from '../../../contexts/ThemeContext';
-import type { FinanceCategory, FinanceDebt, PaymentMethod } from '../types';
+import type { FinanceCategory, FinanceDebt, FinanceDebtType, PaymentMethod } from '../types';
 import { formatCentsToBRL, parseBRLInputToCents } from '../utils/currency';
 
 type AmortizationScheduleItem = {
@@ -44,9 +44,12 @@ type DebtManagementSectionProps = {
     title: string;
     creditor: string;
     categoryId: string;
-    installmentAmount: number;
-    totalInstallments: number;
+    type?: FinanceDebtType;
+    installmentAmount?: number;
+    totalInstallments?: number;
     paidInstallments?: number;
+    totalAmount?: number | null;
+    paidAmount?: number;
     startMonthYear: string;
     dueDay: number;
     notes?: string;
@@ -74,12 +77,15 @@ export function DebtManagementSection({
   const isDark = theme === 'dark';
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [debtType, setDebtType] = useState<FinanceDebtType>('installments');
   const [title, setTitle] = useState('');
   const [creditor, setCreditor] = useState('');
   const [categoryId, setCategoryId] = useState(categories[0]?.id || 'cat-moradia');
   const [installmentAmountInput, setInstallmentAmountInput] = useState('');
   const [totalInstallmentsInput, setTotalInstallmentsInput] = useState('12');
   const [paidInstallmentsInput, setPaidInstallmentsInput] = useState('0');
+  const [totalAmountInput, setTotalAmountInput] = useState('');
+  const [paidAmountInput, setPaidAmountInput] = useState('');
   const [startMonthYearInput, setStartMonthYearInput] = useState(selectedMonthYear);
   const [dueDayInput, setDueDayInput] = useState('10');
 
@@ -107,12 +113,15 @@ export function DebtManagementSection({
   }));
 
   function handleOpenAddModal() {
+    setDebtType('installments');
     setTitle('');
     setCreditor('');
     setCategoryId(categories[0]?.id || 'cat-moradia');
     setInstallmentAmountInput('');
     setTotalInstallmentsInput('12');
     setPaidInstallmentsInput('0');
+    setTotalAmountInput('');
+    setPaidAmountInput('');
     setStartMonthYearInput(selectedMonthYear);
     setDueDayInput('10');
     setIsAddModalOpen(true);
@@ -122,33 +131,60 @@ export function DebtManagementSection({
     e.preventDefault();
     if (!title.trim() || !creditor.trim()) return;
 
-    const installmentAmount = parseBRLInputToCents(installmentAmountInput);
-    const totalInstallments = Math.max(1, parseInt(totalInstallmentsInput, 10) || 1);
-    const paidInstallments = Math.min(
-      totalInstallments,
-      Math.max(0, parseInt(paidInstallmentsInput, 10) || 0),
-    );
     const dueDay = Math.min(31, Math.max(1, parseInt(dueDayInput, 10) || 10));
 
-    if (installmentAmount <= 0) return;
+    if (debtType === 'free') {
+      const totalAmount = parseBRLInputToCents(totalAmountInput);
+      const paidAmount = parseBRLInputToCents(paidAmountInput) || 0;
+      if (totalAmount <= 0) return;
 
-    onAddDebt({
-      title: title.trim(),
-      creditor: creditor.trim(),
-      categoryId: categoryId || categories[0]?.id || 'cat-moradia',
-      installmentAmount,
-      totalInstallments,
-      paidInstallments,
-      startMonthYear: startMonthYearInput || selectedMonthYear,
-      dueDay,
-    });
+      onAddDebt({
+        title: title.trim(),
+        creditor: creditor.trim(),
+        categoryId: categoryId || categories[0]?.id || 'cat-moradia',
+        type: 'free',
+        totalAmount,
+        paidAmount,
+        installmentAmount: 0,
+        totalInstallments: 1,
+        paidInstallments: 0,
+        startMonthYear: startMonthYearInput || selectedMonthYear,
+        dueDay,
+      });
+    } else {
+      const installmentAmount = parseBRLInputToCents(installmentAmountInput);
+      const totalInstallments = Math.max(1, parseInt(totalInstallmentsInput, 10) || 1);
+      const paidInstallments = Math.min(
+        totalInstallments,
+        Math.max(0, parseInt(paidInstallmentsInput, 10) || 0),
+      );
+
+      if (installmentAmount <= 0) return;
+
+      onAddDebt({
+        title: title.trim(),
+        creditor: creditor.trim(),
+        categoryId: categoryId || categories[0]?.id || 'cat-moradia',
+        type: 'installments',
+        installmentAmount,
+        totalInstallments,
+        paidInstallments,
+        startMonthYear: startMonthYearInput || selectedMonthYear,
+        dueDay,
+      });
+    }
 
     setIsAddModalOpen(false);
   }
 
   function handleOpenPayModal(debt: FinanceDebt) {
     setPayingDebt(debt);
-    setPayAmountInput((debt.installmentAmount / 100).toFixed(2));
+    if (debt.type === 'free') {
+      const rem = debt.remainingBalance ?? 0;
+      setPayAmountInput(rem > 0 ? (rem / 100).toFixed(2) : '0,00');
+    } else {
+      setPayAmountInput((debt.installmentAmount / 100).toFixed(2));
+    }
     setPayAuthor(familyMembers[0]?.displayName || 'Eu Zinho');
     setPayMethod('pix');
   }
@@ -353,7 +389,10 @@ export function DebtManagementSection({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {debts.map((debt) => {
             const cat = categories.find((c) => c.id === debt.categoryId);
-            const isPaidOff = debt.paidInstallments >= debt.totalInstallments;
+            const isFree = debt.type === 'free';
+            const isPaidOff = isFree
+              ? (debt.remainingBalance ?? 0) <= 0
+              : debt.paidInstallments >= debt.totalInstallments;
 
             return (
               <Card
@@ -387,10 +426,12 @@ export function DebtManagementSection({
                     <div className="flex items-center gap-2">
                       <div className="text-right">
                         <span className="block text-[10px] uppercase tracking-wider text-slate-400">
-                          Parcela Mensal
+                          {isFree ? 'Saldo Devedor' : 'Parcela Mensal'}
                         </span>
                         <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                          {formatCentsToBRL(debt.installmentAmount)}
+                          {formatCentsToBRL(
+                            isFree ? (debt.remainingBalance || 0) : debt.installmentAmount,
+                          )}
                         </span>
                       </div>
                       <button
@@ -409,11 +450,20 @@ export function DebtManagementSection({
                   <div className="mt-3">
                     <div className="mb-1 flex items-center justify-between text-xs">
                       <span className="font-semibold text-slate-700 dark:text-slate-300">
-                        Progresso: {debt.paidInstallments}/{debt.totalInstallments} parcelas pagas (
-                        {debt.progressPercentage}%)
+                        {isFree ? (
+                          `Progresso: ${formatCentsToBRL(debt.amortizedAmount || 0)} de ${formatCentsToBRL(
+                            debt.totalAmount || 0,
+                          )} pagos (${debt.progressPercentage}%)`
+                        ) : (
+                          `Progresso: ${debt.paidInstallments}/${debt.totalInstallments} parcelas pagas (${debt.progressPercentage}%)`
+                        )}
                       </span>
                       <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Restam {debt.remainingInstallments}x
+                        {isFree ? (
+                          `Resta ${formatCentsToBRL(debt.remainingBalance || 0)}`
+                        ) : (
+                          `Restam ${debt.remainingInstallments}x`
+                        )}
                       </span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
@@ -449,9 +499,42 @@ export function DebtManagementSection({
                   </div>
                 </div>
 
-                {/* Status da Parcela no Mês Selecionado & Ação de Quitação */}
+                {/* Status no Mês Selecionado & Ação de Quitação / Amortização */}
                 <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
-                  {debt.isProjectedInMonth && debt.currentInstallmentInMonth ? (
+                  {isFree ? (
+                    <>
+                      <div className="flex items-center gap-1.5 text-xs">
+                        {debt.statusInMonth === 'paid' && debt.paidAmountInMonth ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Amortizado no mês: {formatCentsToBRL(debt.paidAmountInMonth)}
+                          </span>
+                        ) : isPaidOff ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Dívida 100% quitada 🎉
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                            <Wallet className="h-3 w-3" />
+                            Amortização livre
+                          </span>
+                        )}
+                      </div>
+
+                      {!isPaidOff && (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => handleOpenPayModal(debt)}
+                          className="h-7 px-2.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400"
+                          data-testid={`pay-debt-btn-${debt.id}`}
+                        >
+                          {debt.statusInMonth === 'paid' ? 'Abater Mais' : 'Abater Valor'}
+                        </Button>
+                      )}
+                    </>
+                  ) : debt.isProjectedInMonth && debt.currentInstallmentInMonth ? (
                     <>
                       <div className="flex items-center gap-1.5 text-xs">
                         {debt.statusInMonth === 'paid' ? (
@@ -518,7 +601,22 @@ export function DebtManagementSection({
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Tipo de Dívida / Empréstimo*
+                </label>
+                <select
+                  value={debtType}
+                  onChange={(e) => setDebtType(e.target.value as FinanceDebtType)}
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                  data-testid="debt-type-select"
+                >
+                  <option value="installments">Com Parcelas</option>
+                  <option value="free">Livre (Vaquinha / Saldo)</option>
+                </select>
+              </div>
+
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Instituição / Credor*
@@ -526,7 +624,7 @@ export function DebtManagementSection({
                 <input
                   type="text"
                   required
-                  placeholder="Ex: Nubank, Itaú, Caixa"
+                  placeholder="Ex: Nubank, Chico, Irmão"
                   value={creditor}
                   onChange={(e) => setCreditor(e.target.value)}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
@@ -553,53 +651,86 @@ export function DebtManagementSection({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Valor Parcela (R$)*
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="0,00"
-                  value={installmentAmountInput}
-                  onChange={(e) => setInstallmentAmountInput(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
-                  data-testid="debt-amount-input"
-                />
-              </div>
+            {debtType === 'free' ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Valor Total da Dívida (R$)*
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="0,00"
+                    value={totalAmountInput}
+                    onChange={(e) => setTotalAmountInput(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                    data-testid="debt-total-amount-input"
+                  />
+                </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Total de Parcelas*
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="600"
-                  required
-                  value={totalInstallmentsInput}
-                  onChange={(e) => setTotalInstallmentsInput(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
-                  data-testid="debt-total-installments-input"
-                />
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Valor Já Pago Anteriormente (R$)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="0,00"
+                    value={paidAmountInput}
+                    onChange={(e) => setPaidAmountInput(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                    data-testid="debt-paid-amount-input"
+                  />
+                </div>
               </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Valor Parcela (R$)*
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="0,00"
+                    value={installmentAmountInput}
+                    onChange={(e) => setInstallmentAmountInput(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                    data-testid="debt-amount-input"
+                  />
+                </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Parcelas Já Pagas
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  max="600"
-                  value={paidInstallmentsInput}
-                  onChange={(e) => setPaidInstallmentsInput(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
-                  data-testid="debt-paid-installments-input"
-                />
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Total de Parcelas*
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="600"
+                    required
+                    value={totalInstallmentsInput}
+                    onChange={(e) => setTotalInstallmentsInput(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                    data-testid="debt-total-installments-input"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Parcelas Já Pagas
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="600"
+                    value={paidInstallmentsInput}
+                    onChange={(e) => setPaidInstallmentsInput(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                    data-testid="debt-paid-installments-input"
+                  />
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -650,12 +781,18 @@ export function DebtManagementSection({
         <Modal
           open={!!payingDebt}
           onClose={() => setPayingDebt(null)}
-          title={`Quitar Parcela ${payingDebt.currentInstallmentInMonth}/${payingDebt.totalInstallments} - ${payingDebt.title}`}
+          title={
+            payingDebt.type === 'free'
+              ? `Abater Valor da Dívida - ${payingDebt.title}`
+              : `Quitar Parcela ${payingDebt.currentInstallmentInMonth}/${payingDebt.totalInstallments} - ${payingDebt.title}`
+          }
         >
           <form onSubmit={handleConfirmPay} className="space-y-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Valor Pago na Parcela (R$)
+                {payingDebt.type === 'free'
+                  ? 'Valor a Abater (R$)*'
+                  : 'Valor Pago na Parcela (R$)'}
               </label>
               <input
                 type="text"

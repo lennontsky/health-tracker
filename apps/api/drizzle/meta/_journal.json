@@ -92,6 +92,13 @@
       "when": 1792219156666,
       "tag": "0012_add_finance_debts_table",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1792228262926,
+      "tag": "0013_add_type_and_free_mode_to_finance_debts",
+      "breakpoints": true
     }
   ]
 }

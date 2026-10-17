@@ -295,4 +295,42 @@ describe('useFinance', () => {
     expect(result.current.debts[0].paidInstallments).toBe(4);
     expect(result.current.debts[0].startMonthYear).toBe('2026-07');
   });
+
+  it('deve cadastrar dívida em modo livre (vaquinha) e amortizar valor avulso', () => {
+    const { result } = renderHook(() => useFinance('2026-10'), { wrapper });
+
+    let debtId = '';
+    act(() => {
+      const created = result.current.addDebt({
+        title: 'Empréstimo Familiar',
+        creditor: 'Chico',
+        categoryId: 'cat-moradia',
+        type: 'free',
+        totalAmount: 300000, // R$ 3.000,00
+        paidAmount: 50000, // R$ 500,00
+        startMonthYear: '2026-10',
+        dueDay: 15,
+      });
+      debtId = created.id;
+    });
+
+    const debt = result.current.debts.find((d) => d.id === debtId);
+    expect(debt?.type).toBe('free');
+    expect(debt?.totalAmount).toBe(300000);
+    expect(debt?.amortizedAmount).toBe(50000);
+    expect(debt?.remainingBalance).toBe(250000);
+    expect(debt?.progressPercentage).toBe(17);
+    expect(debt?.isProjectedInMonth).toBe(false);
+
+    act(() => {
+      result.current.payDebtInstallment(debtId, 100000, 'Eu Zinho', 'pix');
+    });
+
+    const updated = result.current.debts.find((d) => d.id === debtId);
+    expect(updated?.paidAmount).toBe(150000);
+    expect(updated?.amortizedAmount).toBe(150000);
+    expect(updated?.remainingBalance).toBe(150000);
+    expect(result.current.transactions[0].description).toContain('Empréstimo Familiar - Amortização avulsa (Chico)');
+    expect(result.current.transactions[0].amount).toBe(100000);
+  });
 });
