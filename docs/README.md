@@ -239,6 +239,18 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
  ├── category (TEXT) ['prescription' | 'certificate' | 'exam_request' | 'report' | 'other']
  ├── expires_at (TIMESTAMP / Opcional)
  └── created_at (TIMESTAMP)
+
+ BiometricLogs
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ ├── family_id (FK -> Families.id / Opcional)
+ ├── created_by_user_id (FK -> Users.id / Opcional)
+ ├── subject_id (UUID / Indexado)
+ ├── weight (REAL / Opcional)
+ ├── height (REAL / Opcional)
+ ├── logged_at (TIMESTAMP)
+ ├── notes (TEXT / Opcional)
+ └── created_at (TIMESTAMP)
 ```
 
 ---
@@ -254,6 +266,7 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 | Sintomas | `GET/POST /api/symptoms`, `GET/POST/PATCH/DELETE /api/symptoms/log` |
 | Sono | `GET/POST/PATCH/DELETE /api/sleep` |
 | Refeições | `GET/POST/DELETE /api/meals` (multipart para foto) |
+| **Biometria** | `GET/POST /api/biometrics` (filtro `?subjectId=`), `DELETE /api/biometrics/:id` |
 | **Consultas** | `GET /api/appointments` (filtro `?status=&subjectId=`), `GET /api/appointments/specialties`, `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id`, `POST /api/appointments/:id/attachments` (multipart), `DELETE /api/appointments/:id/attachments/:attachmentId` |
 | **Família** | `GET /api/family/members-and-dependents`, `POST/PATCH/DELETE /api/family/members`, `POST/DELETE /api/family/members/:id/avatar` (multipart), `POST/PATCH/DELETE /api/family/dependents` |
 | **Tags** | `GET/POST /api/tags`, `PATCH/DELETE /api/tags/:id` |

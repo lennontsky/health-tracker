@@ -25,6 +25,7 @@ import { listRoutes } from './modules/lists/lists.routes.js';
 import { integrationRoutes } from './modules/integrations/integrations.routes.js';
 import { financeRoutes } from './modules/finance/finance.routes.js';
 import { backupRoutes } from './modules/backup/backup.routes.js';
+import { biometricRoutes } from './modules/biometrics/biometrics.routes.js';
 
 
 const uploadsRoot = fileURLToPath(new URL('../data/uploads', import.meta.url));
@@ -109,6 +110,7 @@ export async function buildServer() {
         { name: 'meals', description: 'Refeições e fotos' },
         { name: 'activities', description: 'Atividades e eventos do dia' },
         { name: 'appointments', description: 'Consultas médicas' },
+        { name: 'biometrics', description: 'Registros biométricos (peso e altura)' },
         { name: 'dashboard', description: 'Dados agregados para o gráfico e visão diária' },
         { name: 'family', description: 'Gerenciamento de membros e dependentes' },
         { name: 'tags', description: 'Catálogo e categorização de tags' },
@@ -154,6 +156,7 @@ export async function buildServer() {
   await app.register(activityRoutes);
   await app.register(substanceRoutes);
   await app.register(appointmentRoutes);
+  await app.register(biometricRoutes);
   await app.register(dashboardRoutes);
   await app.register(dailySummaryRoutes);
   await app.register(familyRoutes);

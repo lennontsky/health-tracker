@@ -281,6 +281,19 @@ export const financeBudgetBackupItemSchema = z.object({
   createdAt: z.string(),
 });
 
+export const biometricLogBackupItemSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  familyId: z.string().nullable().optional(),
+  createdByUserId: z.string().nullable().optional(),
+  subjectId: z.string().nullable().optional(),
+  weight: z.number().nullable().optional(),
+  height: z.number().nullable().optional(),
+  loggedAt: z.string(),
+  notes: z.string().nullable().optional(),
+  createdAt: z.string(),
+});
+
 export const backupTablesDataSchema = z.object({
   families: z.array(familyBackupItemSchema).default([]),
   users: z.array(userBackupItemSchema).default([]),
@@ -302,6 +315,7 @@ export const backupTablesDataSchema = z.object({
   meals: z.array(mealBackupItemSchema).default([]),
   activities: z.array(activityBackupItemSchema).default([]),
   substanceLogs: z.array(substanceLogBackupItemSchema).default([]),
+  biometricLogs: z.array(biometricLogBackupItemSchema).default([]),
   lists: z.array(listBackupItemSchema).default([]),
   listItems: z.array(listItemBackupItemSchema).default([]),
 });
