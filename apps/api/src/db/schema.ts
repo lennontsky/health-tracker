@@ -578,9 +578,12 @@ export const financeDebts = sqliteTable('finance_debts', {
   categoryId: text('category_id').references(() => financeCategories.id),
   title: text('title').notNull(),
   creditor: text('creditor').notNull(),
+  type: text('type').notNull().default('installments'),
   installmentAmount: integer('installment_amount').notNull(), // Em centavos
   totalInstallments: integer('total_installments').notNull(),
   paidInstallments: integer('paid_installments').notNull().default(0),
+  totalAmount: integer('total_amount'), // Em centavos (para tipo 'free' ou total do contrato)
+  paidAmount: integer('paid_amount').notNull().default(0), // Em centavos (amortização prévia / entrada no modo livre)
   startMonthYear: text('start_month_year').notNull(),
   dueDay: integer('due_day').notNull().default(10),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),

@@ -481,45 +481,73 @@ export function shiftMonthYearString(monthYear: string, deltaMonths: number): st
 function enrichDebtRecord(
   debt: typeof financeDebts.$inferSelect,
   monthYear?: string,
-  paidTxInMonth?: typeof financeTransactions.$inferSelect,
+  paidTxInfo?: { latestTx?: typeof financeTransactions.$inferSelect; totalPaidInMonth?: number },
 ) {
-  const paidInstallments = Math.min(
-    debt.totalInstallments,
-    Math.max(0, debt.paidInstallments || 0),
-  );
-  const totalAmount = debt.installmentAmount * debt.totalInstallments;
-  const amortizedAmount = debt.installmentAmount * paidInstallments;
-  const remainingInstallments = Math.max(0, debt.totalInstallments - paidInstallments);
-  const remainingBalance = debt.installmentAmount * remainingInstallments;
-  const progressPercentage =
-    debt.totalInstallments > 0
-      ? Math.round((paidInstallments / debt.totalInstallments) * 100)
-      : 0;
+  const isFree = debt.type === 'free';
+  const paidTx = paidTxInfo?.latestTx;
+  const totalPaidInMonth = paidTxInfo?.totalPaidInMonth;
 
+  let totalAmount: number;
+  let amortizedAmount: number;
+  let remainingBalance: number;
+  let remainingInstallments: number | undefined;
+  let progressPercentage: number;
   let currentInstallmentInMonth: number | null = null;
   let isProjectedInMonth = false;
   let statusInMonth: 'paid' | 'pending' | 'not_applicable' = 'not_applicable';
 
-  if (monthYear && /^\d{4}-\d{2}$/.test(monthYear)) {
-    const idx = getInstallmentIndexForMonth(debt.startMonthYear, monthYear);
-    if (idx >= 1 && idx <= debt.totalInstallments) {
-      currentInstallmentInMonth = idx;
-      isProjectedInMonth = true;
-      const isPaidByOffsetOrTx = Boolean(paidTxInMonth) || idx <= paidInstallments;
-      statusInMonth = isPaidByOffsetOrTx ? 'paid' : 'pending';
+  const paidInstallments = Math.min(
+    debt.totalInstallments,
+    Math.max(0, debt.paidInstallments || 0),
+  );
+
+  if (isFree) {
+    totalAmount = debt.totalAmount ?? 0;
+    amortizedAmount = Math.min(totalAmount, Math.max(0, debt.paidAmount || 0));
+    remainingBalance = Math.max(0, totalAmount - amortizedAmount);
+    progressPercentage = totalAmount > 0 ? Math.round((amortizedAmount / totalAmount) * 100) : 100;
+    remainingInstallments = undefined;
+
+    if (monthYear && /^\d{4}-\d{2}$/.test(monthYear)) {
+      if (totalPaidInMonth && totalPaidInMonth > 0) {
+        statusInMonth = 'paid';
+      } else if (remainingBalance > 0) {
+        statusInMonth = 'pending';
+      }
+      isProjectedInMonth = false;
+    }
+  } else {
+    totalAmount = debt.installmentAmount * debt.totalInstallments;
+    amortizedAmount = debt.installmentAmount * paidInstallments;
+    remainingInstallments = Math.max(0, debt.totalInstallments - paidInstallments);
+    remainingBalance = debt.installmentAmount * remainingInstallments;
+    progressPercentage =
+      debt.totalInstallments > 0
+        ? Math.round((paidInstallments / debt.totalInstallments) * 100)
+        : 0;
+
+    if (monthYear && /^\d{4}-\d{2}$/.test(monthYear)) {
+      const idx = getInstallmentIndexForMonth(debt.startMonthYear, monthYear);
+      if (idx >= 1 && idx <= debt.totalInstallments) {
+        currentInstallmentInMonth = idx;
+        isProjectedInMonth = true;
+        const isPaidByOffsetOrTx = Boolean(paidTx) || idx <= paidInstallments;
+        statusInMonth = isPaidByOffsetOrTx ? 'paid' : 'pending';
+      }
     }
   }
 
   return {
     ...debt,
+    type: (debt.type as 'installments' | 'free') || 'installments',
     paidInstallments,
     isActive: Boolean(debt.isActive),
     currentInstallmentInMonth,
     isProjectedInMonth,
     statusInMonth,
-    paidAmountInMonth: paidTxInMonth ? paidTxInMonth.amount : undefined,
-    paidAtInMonth: paidTxInMonth ? paidTxInMonth.transactionDate : undefined,
-    paidTransactionIdInMonth: paidTxInMonth ? paidTxInMonth.id : undefined,
+    paidAmountInMonth: totalPaidInMonth ?? (paidTx ? paidTx.amount : undefined),
+    paidAtInMonth: paidTx ? paidTx.transactionDate : undefined,
+    paidTransactionIdInMonth: paidTx ? paidTx.id : undefined,
     totalAmount,
     amortizedAmount,
     remainingBalance,
@@ -543,10 +571,19 @@ export async function listFinanceDebts(userId: string, monthYear?: string) {
     type: 'expense',
   });
 
-  const paidDebtMap = new Map<string, (typeof paidTransactions)[0]>();
+  const paidDebtMap = new Map<
+    string,
+    { latestTx: (typeof paidTransactions)[0]; totalPaidInMonth: number }
+  >();
   for (const tx of paidTransactions) {
     if (tx.debtId) {
-      paidDebtMap.set(tx.debtId, tx);
+      const prev = paidDebtMap.get(tx.debtId);
+      if (prev) {
+        prev.totalPaidInMonth += tx.amount;
+        prev.latestTx = tx;
+      } else {
+        paidDebtMap.set(tx.debtId, { latestTx: tx, totalPaidInMonth: tx.amount });
+      }
     }
   }
 
@@ -557,10 +594,25 @@ export async function createFinanceDebt(userId: string, data: CreateFinanceDebtI
   const familyId = await getUserFamilyId(userId);
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
-  const paidInstallments = Math.min(
-    data.totalInstallments,
-    Math.max(0, data.paidInstallments ?? 0),
-  );
+  const type = data.type ?? 'installments';
+
+  const paidInstallments =
+    type === 'free'
+      ? 0
+      : Math.min(
+          data.totalInstallments ?? 1,
+          Math.max(0, data.paidInstallments ?? 0),
+        );
+
+  const totalAmount =
+    type === 'free'
+      ? (data.totalAmount ?? 0)
+      : (data.installmentAmount ?? 0) * (data.totalInstallments ?? 1);
+
+  const paidAmount =
+    type === 'free'
+      ? Math.max(0, data.paidAmount ?? 0)
+      : (data.installmentAmount ?? 0) * paidInstallments;
 
   await db.insert(financeDebts).values({
     id,
@@ -569,9 +621,12 @@ export async function createFinanceDebt(userId: string, data: CreateFinanceDebtI
     categoryId: data.categoryId,
     title: data.title.trim(),
     creditor: data.creditor.trim(),
-    installmentAmount: data.installmentAmount,
-    totalInstallments: data.totalInstallments,
+    type,
+    installmentAmount: data.installmentAmount ?? 0,
+    totalInstallments: data.totalInstallments ?? 1,
     paidInstallments,
+    totalAmount,
+    paidAmount,
     startMonthYear: data.startMonthYear,
     dueDay: data.dueDay ?? 10,
     isActive: true,
@@ -596,11 +651,22 @@ export async function updateFinanceDebt(
 
   if (!existing) return null;
 
-  const nextTotal = data.totalInstallments ?? existing.totalInstallments;
-  const nextPaid =
+  const type = data.type ?? existing.type;
+  const nextTotalInstallments = data.totalInstallments ?? existing.totalInstallments;
+  const nextPaidInstallments =
     data.paidInstallments !== undefined
-      ? Math.min(nextTotal, Math.max(0, data.paidInstallments))
-      : Math.min(nextTotal, existing.paidInstallments);
+      ? Math.min(nextTotalInstallments, Math.max(0, data.paidInstallments))
+      : Math.min(nextTotalInstallments, existing.paidInstallments);
+
+  const nextTotalAmount =
+    data.totalAmount !== undefined
+      ? data.totalAmount
+      : existing.totalAmount;
+
+  const nextPaidAmount =
+    data.paidAmount !== undefined
+      ? data.paidAmount
+      : existing.paidAmount;
 
   await db
     .update(financeDebts)
@@ -608,9 +674,12 @@ export async function updateFinanceDebt(
       title: data.title !== undefined ? data.title.trim() : existing.title,
       creditor: data.creditor !== undefined ? data.creditor.trim() : existing.creditor,
       categoryId: data.categoryId ?? existing.categoryId,
+      type,
       installmentAmount: data.installmentAmount ?? existing.installmentAmount,
-      totalInstallments: nextTotal,
-      paidInstallments: nextPaid,
+      totalInstallments: nextTotalInstallments,
+      paidInstallments: nextPaidInstallments,
+      totalAmount: nextTotalAmount,
+      paidAmount: nextPaidAmount,
       startMonthYear: data.startMonthYear ?? existing.startMonthYear,
       dueDay: data.dueDay ?? existing.dueDay,
       isActive: data.isActive !== undefined ? Boolean(data.isActive) : existing.isActive,
@@ -648,31 +717,49 @@ export async function payFinanceDebtInstallment(
 
   const now = new Date().toISOString();
   const targetMonthYear = data.monthYear || now.slice(0, 7);
-  const idxInMonth = getInstallmentIndexForMonth(debt.startMonthYear, targetMonthYear);
-  const installmentNumber =
-    idxInMonth >= 1 && idxInMonth <= debt.totalInstallments
-      ? idxInMonth
-      : Math.min(debt.totalInstallments, (debt.paidInstallments || 0) + 1);
+  const isFree = debt.type === 'free';
 
-  const actualAmount = data.actualAmount ?? debt.installmentAmount;
-  const nextPaidInstallments = Math.min(
-    debt.totalInstallments,
-    Math.max((debt.paidInstallments || 0) + 1, installmentNumber),
-  );
+  let installmentNumber: number | null = null;
+  let actualAmount: number;
 
-  await db
-    .update(financeDebts)
-    .set({ paidInstallments: nextPaidInstallments })
-    .where(eq(financeDebts.id, debtId));
+  if (isFree) {
+    actualAmount = data.actualAmount ?? 0;
+    const nextPaidAmount = (debt.paidAmount || 0) + actualAmount;
+    await db
+      .update(financeDebts)
+      .set({ paidAmount: nextPaidAmount })
+      .where(eq(financeDebts.id, debtId));
+  } else {
+    const idxInMonth = getInstallmentIndexForMonth(debt.startMonthYear, targetMonthYear);
+    installmentNumber =
+      idxInMonth >= 1 && idxInMonth <= debt.totalInstallments
+        ? idxInMonth
+        : Math.min(debt.totalInstallments, (debt.paidInstallments || 0) + 1);
+
+    actualAmount = data.actualAmount ?? debt.installmentAmount;
+    const nextPaidInstallments = Math.min(
+      debt.totalInstallments,
+      Math.max((debt.paidInstallments || 0) + 1, installmentNumber),
+    );
+
+    await db
+      .update(financeDebts)
+      .set({ paidInstallments: nextPaidInstallments })
+      .where(eq(financeDebts.id, debtId));
+  }
 
   const transactionDate = now.startsWith(targetMonthYear)
     ? now
     : `${targetMonthYear}-${String(Math.min(28, debt.dueDay || 10)).padStart(2, '0')}T12:00:00.000Z`;
 
+  const description = isFree
+    ? `${debt.title} - Amortização avulsa (${debt.creditor})`
+    : `${debt.title} - Parcela ${installmentNumber}/${debt.totalInstallments} (${debt.creditor})`;
+
   const transaction = await createFinanceTransaction(userId, {
     type: 'expense',
     amount: actualAmount,
-    description: `${debt.title} - Parcela ${installmentNumber}/${debt.totalInstallments} (${debt.creditor})`,
+    description,
     categoryId: debt.categoryId || '',
     paymentMethod: data.paymentMethod || 'pix',
     authorName: data.authorName,
@@ -688,7 +775,10 @@ export async function payFinanceDebtInstallment(
     debtId,
     paidAmount: actualAmount,
     installmentNumber,
-    debt: enrichDebtRecord(updatedDebt!, targetMonthYear, transaction),
+    debt: enrichDebtRecord(updatedDebt!, targetMonthYear, {
+      latestTx: transaction,
+      totalPaidInMonth: actualAmount,
+    }),
     transaction,
   };
 }
@@ -873,6 +963,7 @@ export async function exportFinanceSpreadsheet(
     const sheetDebts: FinanceSpreadsheetDebtRow[] = [];
 
     for (const debt of allDebts) {
+      if (debt.type === 'free') continue;
       const idx = getInstallmentIndexForMonth(debt.startMonthYear, monthYear);
       if (idx >= 1 && idx <= debt.totalInstallments) {
         const catName = (debt.categoryId && categoryMap.get(debt.categoryId)?.name) || 'Outros';
