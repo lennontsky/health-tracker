@@ -388,6 +388,7 @@ export const lists = sqliteTable(
     id: text('id').primaryKey(),
     userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     subjectId: text('subject_id'),
+    eventId: text('event_id').references(() => events.id, { onDelete: 'set null' }),
     title: text('title').notNull(),
     visibility: text('visibility', { enum: ['personal', 'public'] }).notNull().default('personal'),
     notes: text('notes').notNull().default(''),
@@ -398,6 +399,7 @@ export const lists = sqliteTable(
   (table) => ({
     userIdIdx: index('lists_user_id_idx').on(table.userId),
     subjectIdIdx: index('lists_subject_id_idx').on(table.subjectId),
+    eventIdIdx: index('lists_event_id_idx').on(table.eventId),
   }),
 );
 
@@ -479,11 +481,12 @@ export const tagsRelations = relations(tags, ({ one, many }) => ({
   appointments: many(appointments),
 }));
 
-export const eventsRelations = relations(events, ({ one }) => ({
+export const eventsRelations = relations(events, ({ one, many }) => ({
   user: one(users, { fields: [events.userId], references: [users.id] }),
   family: one(families, { fields: [events.familyId], references: [families.id] }),
   createdBy: one(users, { fields: [events.createdByUserId], references: [users.id] }),
   tag: one(tags, { fields: [events.tagId], references: [tags.id] }),
+  lists: many(lists),
 }));
 
 export const medicationsRelations = relations(medications, ({ one, many }) => ({
@@ -579,6 +582,7 @@ export const biometricLogsRelations = relations(biometricLogs, ({ one }) => ({
 export const listsRelations = relations(lists, ({ one, many }) => ({
   user: one(users, { fields: [lists.userId], references: [users.id] }),
   items: many(listItems),
+  event: one(events, { fields: [lists.eventId], references: [events.id] }),
 }));
 
 export const listItemsRelations = relations(listItems, ({ one }) => ({

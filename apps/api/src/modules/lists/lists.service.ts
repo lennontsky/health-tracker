@@ -1,6 +1,7 @@
 import {
   CreateListInput,
   CreateListItemInput,
+  ListEventSummary,
   ListItemResponse,
   ListResponse,
   UpdateListInput,
@@ -9,7 +10,7 @@ import {
 import { and, asc, desc, eq, inArray, isNull, max, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { db } from '../../db/client.js';
-import { listItems, lists } from '../../db/schema.js';
+import { events, listItems, lists } from '../../db/schema.js';
 
 function formatListItem(item: typeof listItems.$inferSelect): ListItemResponse {
   return {
@@ -24,7 +25,11 @@ function formatListItem(item: typeof listItems.$inferSelect): ListItemResponse {
   };
 }
 
-export async function listLists(userId: string, subjectId?: string): Promise<ListResponse[]> {
+export async function listLists(
+  userId: string,
+  subjectId?: string,
+  options?: { eventId?: string },
+): Promise<ListResponse[]> {
   const activeSubject = subjectId || userId;
 
   const visibilityCondition = or(
@@ -38,10 +43,15 @@ export async function listLists(userId: string, subjectId?: string): Promise<Lis
     ),
   );
 
+  const conditions = [eq(lists.userId, userId), visibilityCondition];
+  if (options?.eventId) {
+    conditions.push(eq(lists.eventId, options.eventId));
+  }
+
   const userLists = await db
     .select()
     .from(lists)
-    .where(and(eq(lists.userId, userId), visibilityCondition))
+    .where(and(...conditions))
     .orderBy(desc(lists.isFeatured), desc(lists.updatedAt));
 
   if (userLists.length === 0) {
@@ -63,10 +73,40 @@ export async function listLists(userId: string, subjectId?: string): Promise<Lis
     itemsByListId.set(item.listId, existing);
   }
 
+  const eventIds = Array.from(
+    new Set(userLists.map((l) => l.eventId).filter((id): id is string => Boolean(id))),
+  );
+  const eventsById = new Map<string, ListEventSummary>();
+
+  if (eventIds.length > 0) {
+    const relatedEvents = await db
+      .select({
+        id: events.id,
+        title: events.title,
+        startTime: events.startTime,
+        endTime: events.endTime,
+        isAllDay: events.isAllDay,
+      })
+      .from(events)
+      .where(inArray(events.id, eventIds));
+
+    for (const ev of relatedEvents) {
+      eventsById.set(ev.id, {
+        id: ev.id,
+        title: ev.title,
+        startTime: ev.startTime,
+        endTime: ev.endTime,
+        isAllDay: Boolean(ev.isAllDay),
+      });
+    }
+  }
+
   return userLists.map((l) => ({
     id: l.id,
     userId: l.userId,
     subjectId: l.subjectId,
+    eventId: l.eventId ?? null,
+    event: l.eventId ? (eventsById.get(l.eventId) ?? null) : null,
     title: l.title,
     visibility: l.visibility as any,
     notes: l.notes,
@@ -100,6 +140,30 @@ export async function getListById(
     }
   }
 
+  let eventSummary: ListEventSummary | null = null;
+  if (foundList.eventId) {
+    const [foundEvent] = await db
+      .select({
+        id: events.id,
+        title: events.title,
+        startTime: events.startTime,
+        endTime: events.endTime,
+        isAllDay: events.isAllDay,
+      })
+      .from(events)
+      .where(eq(events.id, foundList.eventId));
+
+    if (foundEvent) {
+      eventSummary = {
+        id: foundEvent.id,
+        title: foundEvent.title,
+        startTime: foundEvent.startTime,
+        endTime: foundEvent.endTime,
+        isAllDay: Boolean(foundEvent.isAllDay),
+      };
+    }
+  }
+
   const items = await db
     .select()
     .from(listItems)
@@ -110,6 +174,8 @@ export async function getListById(
     id: foundList.id,
     userId: foundList.userId,
     subjectId: foundList.subjectId,
+    eventId: foundList.eventId ?? null,
+    event: eventSummary,
     title: foundList.title,
     visibility: foundList.visibility as any,
     notes: foundList.notes,
@@ -124,6 +190,7 @@ export async function createList(userId: string, input: CreateListInput): Promis
   const id = randomUUID();
   const now = new Date().toISOString();
   const subjectId = input.subjectId || userId;
+  const eventId = input.eventId || null;
 
   if (input.isFeatured) {
     await db.update(lists).set({ isFeatured: false }).where(eq(lists.userId, userId));
@@ -133,6 +200,7 @@ export async function createList(userId: string, input: CreateListInput): Promis
     id,
     userId,
     subjectId,
+    eventId,
     title: input.title,
     visibility: input.visibility ?? 'personal',
     notes: input.notes ?? '',
@@ -141,10 +209,36 @@ export async function createList(userId: string, input: CreateListInput): Promis
     updatedAt: now,
   });
 
+  let eventSummary: ListEventSummary | null = null;
+  if (eventId) {
+    const [foundEvent] = await db
+      .select({
+        id: events.id,
+        title: events.title,
+        startTime: events.startTime,
+        endTime: events.endTime,
+        isAllDay: events.isAllDay,
+      })
+      .from(events)
+      .where(eq(events.id, eventId));
+
+    if (foundEvent) {
+      eventSummary = {
+        id: foundEvent.id,
+        title: foundEvent.title,
+        startTime: foundEvent.startTime,
+        endTime: foundEvent.endTime,
+        isAllDay: Boolean(foundEvent.isAllDay),
+      };
+    }
+  }
+
   return {
     id,
     userId,
     subjectId,
+    eventId,
+    event: eventSummary,
     title: input.title,
     visibility: input.visibility ?? 'personal',
     notes: input.notes ?? '',
@@ -179,6 +273,7 @@ export async function updateList(
   if (input.notes !== undefined) updateData.notes = input.notes;
   if (input.isFeatured !== undefined) updateData.isFeatured = input.isFeatured;
   if (input.subjectId !== undefined) updateData.subjectId = input.subjectId;
+  if (input.eventId !== undefined) updateData.eventId = input.eventId;
 
   await db
     .update(lists)

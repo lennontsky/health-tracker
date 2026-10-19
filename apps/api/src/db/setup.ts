@@ -124,6 +124,23 @@ export function ensureDatabaseSetup(): void {
     // Migrate NULL subject_ids to default admin user
     sqlite.prepare('UPDATE medications SET subject_id = ? WHERE subject_id IS NULL').run(DEFAULT_USER_ID);
     sqlite.prepare('UPDATE medication_logs SET subject_id = ? WHERE subject_id IS NULL').run(DEFAULT_USER_ID);
+
+    // Ensure lists table has required columns if missed in legacy migrations
+    try {
+      const listCols = sqlite.pragma('table_info(lists)') as Array<{ name: string }>;
+      const listColNames = listCols.map((c) => c.name);
+      if (!listColNames.includes('subject_id')) {
+        sqlite.prepare('ALTER TABLE lists ADD COLUMN subject_id TEXT').run();
+        sqlite.prepare('CREATE INDEX IF NOT EXISTS lists_subject_id_idx ON lists (subject_id)').run();
+      }
+      if (!listColNames.includes('event_id')) {
+        sqlite.prepare('ALTER TABLE lists ADD COLUMN event_id TEXT REFERENCES events(id) ON DELETE SET NULL').run();
+        sqlite.prepare('CREATE INDEX IF NOT EXISTS lists_event_id_idx ON lists (event_id)').run();
+      }
+    } catch (e) {
+      console.warn('Could not ensure lists columns in setup:', e);
+    }
+
     sqlite.pragma('foreign_keys = ON');
   } catch (err) {
     console.warn('Could not auto-migrate legacy seed IDs:', err);
