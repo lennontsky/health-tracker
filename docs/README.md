@@ -17,6 +17,7 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
 
 * **Gerenciamento de Monorepo**: `pnpm` workspaces[cite: 1].
 * **Back-end (`apps/api`)**: Node.js, TypeScript, Fastify, Drizzle ORM e SQLite (`better-sqlite3`)[cite: 1].
+  * **Governança de Migrações**: Todas as migrações geradas pelo Drizzle ORM possuem nomenclatura semântica obrigatória em `snake_case` auditada pelo script de arquitetura (`pnpm check:architecture`). Migrações iniciais legadas (`0001` e `0002`) são preservadas como exceções históricas protegidas (ver `.agents/rules/descriptive-migrations.md`).
 * **Front-end (`apps/web`)**: React, Vite, Tailwind CSS, TanStack Query (React Query), Recharts e Lucide React[cite: 1].
 * **Pacote Compartilhado (`packages/shared`)**: Validações com Zod e tipos TypeScript exportados[cite: 1].
 * **Infraestrutura**: Docker e Docker Compose[cite: 1].

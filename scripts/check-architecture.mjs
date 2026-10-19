@@ -236,17 +236,104 @@ function checkSchemaMultiTenancy() {
   }
 }
 
+// 4. Check Descriptive Migrations in Drizzle
+function checkDescriptiveMigrations() {
+  const drizzleDir = path.join(apiDir, 'drizzle');
+  const journalFile = path.join(drizzleDir, 'meta', '_journal.json');
+
+  if (!fs.existsSync(drizzleDir) || !fs.existsSync(journalFile)) {
+    return;
+  }
+
+  // Exceções históricas criadas no bootstrap inicial antes da vigência de .agents/rules/descriptive-migrations.md
+  const HISTORICAL_LEGACY_EXCEPTIONS = new Set([
+    '0001_lean_hellfire_club',
+    '0002_perfect_terror',
+  ]);
+
+  const descriptivePattern = /^\d{4}_(add|create|drop|alter|update|remove|fix|rename|init|carga_inicial)(_[a-z0-9]+)*$/;
+
+  const journalRaw = fs.readFileSync(journalFile, 'utf-8');
+  let journal;
+  try {
+    journal = JSON.parse(journalRaw);
+  } catch (err) {
+    addViolation(journalFile, 1, 'Nomenclatura de Migrações', `Erro ao parsear _journal.json: ${err.message}`);
+    return;
+  }
+
+  const journalTags = new Set();
+  const journalLines = journalRaw.split('\n');
+
+  // Validar entradas do _journal.json
+  (journal.entries || []).forEach((entry) => {
+    const tag = entry.tag;
+    journalTags.add(tag);
+
+    const tagLineIdx = journalLines.findIndex((l) => l.includes(`"tag": "${tag}"`));
+    const line = tagLineIdx >= 0 ? tagLineIdx + 1 : 1;
+
+    if (!HISTORICAL_LEGACY_EXCEPTIONS.has(tag) && !descriptivePattern.test(tag)) {
+      addViolation(
+        journalFile,
+        line,
+        'Nomenclatura de Migrações',
+        `A tag '${tag}' no _journal.json possui nome aleatório ou não descritivo. Conforme .agents/rules/descriptive-migrations.md, utilize nomes semânticos em snake_case (ex: 0013_add_is_as_needed_to_medications) passando '--name=<nome_descritivo>' no Drizzle Kit ou renomeando a tag no meta/_journal.json.`,
+      );
+    }
+
+    const sqlFilePath = path.join(drizzleDir, `${tag}.sql`);
+    if (!fs.existsSync(sqlFilePath)) {
+      addViolation(
+        journalFile,
+        line,
+        'Nomenclatura de Migrações',
+        `O arquivo SQL '${tag}.sql' referenciado no _journal.json não foi encontrado em apps/api/drizzle/.`,
+      );
+    }
+  });
+
+  // Validar arquivos .sql no disco
+  const diskFiles = fs.readdirSync(drizzleDir, { withFileTypes: true });
+  for (const file of diskFiles) {
+    if (!file.isFile() || !file.name.endsWith('.sql')) continue;
+
+    const baseName = file.name.replace(/\.sql$/, '');
+    const sqlFilePath = path.join(drizzleDir, file.name);
+
+    if (!HISTORICAL_LEGACY_EXCEPTIONS.has(baseName) && !descriptivePattern.test(baseName)) {
+      addViolation(
+        sqlFilePath,
+        1,
+        'Nomenclatura de Migrações',
+        `O arquivo '${file.name}' possui codinome aleatório ou não descritivo. Conforme .agents/rules/descriptive-migrations.md, utilize nomes semânticos em snake_case (ex: 0013_add_is_as_needed_to_medications.sql) passando '--name=<nome_descritivo>' no Drizzle Kit ou renomeando o arquivo antes do commit.`,
+      );
+    }
+
+    if (!journalTags.has(baseName)) {
+      addViolation(
+        sqlFilePath,
+        1,
+        'Nomenclatura de Migrações',
+        `O arquivo '${file.name}' não possui uma tag correspondente registrada no manifesto apps/api/drizzle/meta/_journal.json.`,
+      );
+    }
+  }
+}
+
 // Run all checks
 console.log('\n🔍 \x1b[1mExecutando Auditoria de Arquitetura do Health Tracker...\x1b[0m\n');
 
 checkBoundaries();
 checkLocalFirstPremises();
 checkSchemaMultiTenancy();
+checkDescriptiveMigrations();
 
 if (violations.length === 0) {
   console.log('  \x1b[32m✔\x1b[0m Monorepo Boundaries: OK (apps/web, apps/api e packages/shared isolados)');
   console.log('  \x1b[32m✔\x1b[0m Premissa 100% Local: OK (sem SDKs de nuvem ou telemetria externa)');
   console.log('  \x1b[32m✔\x1b[0m Multi-inquilino no Banco: OK (todas as tabelas relacionais possuem user_id)');
+  console.log('  \x1b[32m✔\x1b[0m Nomenclatura de Migrações: OK (arquivos SQL e _journal.json seguem padrão descritivo)');
   console.log('\n\x1b[1m\x1b[32m🎉 Conformidade arquitetural validada com sucesso! Nenhum desvio encontrado.\x1b[0m\n');
   process.exit(0);
 } else {
