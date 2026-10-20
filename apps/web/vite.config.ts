@@ -39,6 +39,7 @@ function pwaBannerPlugin(): Plugin {
           console.log('  │  💻 \x1b[1mNo Computador (Desktop):\x1b[0m    \x1b[32mhttp://localhost:5173/\x1b[0m');
           console.log('  │                                                             │');
           console.log('  │  📖 \x1b[90mDocumentação Swagger API:\x1b[0m   \x1b[90mhttp://localhost:3333/docs\x1b[0m');
+          console.log('  │  💓 \x1b[90mHealth Check da API:\x1b[0m        \x1b[90mhttp://localhost:3333/api/health\x1b[0m');
           console.log('  ╰─────────────────────────────────────────────────────────────╯\n');
         }, 200);
       });

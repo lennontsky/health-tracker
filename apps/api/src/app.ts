@@ -1,4 +1,4 @@
-import cors from '@fastify/cors';
+﻿import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import swagger from '@fastify/swagger';
@@ -26,6 +26,7 @@ import { financeRoutes } from './modules/finance/finance.routes.js';
 import { backupRoutes } from './modules/backup/backup.routes.js';
 import { biometricRoutes } from './modules/biometrics/biometrics.routes.js';
 import { recipeRoutes } from './modules/recipes/recipes.routes.js';
+import { healthRoutes } from './modules/health/health.routes.js';
 
 
 import { getUploadsDir, ensureUploadsDir } from './lib/uploads.js';
@@ -109,6 +110,7 @@ export async function buildServer() {
         { name: 'finance', description: 'Módulo financeiro: receitas, despesas, contas fixas e orçamento' },
         { name: 'backup', description: 'Backup e restauração de dados em formato JSON' },
         { name: 'recipes', description: 'Catálogo de receitas culinárias e ingredientes' },
+        { name: 'health', description: 'Monitoramento de integridade e conectividade local' },
       ],
     },
   });
@@ -158,7 +160,7 @@ export async function buildServer() {
   await app.register(financeRoutes);
   await app.register(backupRoutes);
   await app.register(recipeRoutes);
-  app.get('/health', async () => ({ status: 'ok' }));
+  await app.register(healthRoutes);
 
 
   const isProd = process.env.NODE_ENV === 'production';
