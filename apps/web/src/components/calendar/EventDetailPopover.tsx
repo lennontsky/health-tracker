@@ -297,6 +297,11 @@ export function EventDetailPopover({
 
             <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               {isRecurringBill && <Receipt className="h-4 w-4 text-slate-400 shrink-0" />}
+              {(item.emoji || item.tag?.emoji) && (
+                <span className="text-xl shrink-0" data-testid="event-detail-emoji">
+                  {item.emoji || item.tag?.emoji}
+                </span>
+              )}
               <span>{item.title}</span>
               {durationStr ? `(${durationStr})` : ''}
             </h3>

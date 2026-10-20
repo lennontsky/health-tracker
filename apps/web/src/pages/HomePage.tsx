@@ -33,6 +33,7 @@ import { useQuickShortcuts } from '../features/dashboard/hooks/useQuickShortcuts
 import { HomeListsWidget } from '../features/lists/components/HomeListsWidget';
 import { PhysicalActivityWidget } from '../components/home/PhysicalActivityWidget';
 import { useTags, useDeleteEvent } from '../hooks/use-calendar';
+import { DailyHabitsWidget } from '../features/habits/components/DailyHabitsWidget';
 
 
 type QuickModalType =
@@ -125,7 +126,10 @@ export function HomePage() {
               onScopeChange={setMedicationScope}
             />
 
-            {/* 3. Feed do Dia (Timeline Cronológica) */}
+            {/* 3. Hábitos e Rituais de Hoje */}
+            <DailyHabitsWidget />
+
+            {/* 4. Feed do Dia (Timeline Cronológica) */}
             <Card>
               <div className="mb-4 flex items-center justify-between">
                 <div>

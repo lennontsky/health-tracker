@@ -9,6 +9,7 @@ export * from './schemas/biometrics.schema.js';
 export * from './schemas/recipe.schema.js';
 export * from './schemas/health.schema.js';
 export * from './schemas/routine.schema.js';
+export * from './schemas/habit.schema.js';
 export * from './utils/cooking-conversions.js';
 
 export const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000001';
@@ -519,6 +520,7 @@ export const tagSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().min(1, 'Nome da tag é obrigatório'),
   color: z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Cor inválida'),
+  emoji: z.string().max(32).optional().nullable(),
   isSystem: z.boolean().default(false),
 });
 
@@ -531,6 +533,7 @@ export type Tag = {
   userId: string;
   name: string;
   color: string;
+  emoji?: string | null;
   isSystem: boolean;
   createdAt: string;
 };
@@ -589,6 +592,7 @@ export const eventSchema = z.object({
   activityCategoryId: z.string().optional().nullable(),
   durationMinutes: z.number().int().min(1).optional().nullable(),
   photoUrl: z.string().optional().nullable(),
+  emoji: z.string().max(32).optional().nullable(),
 });
 
 export const createEventSchema = eventSchema.omit({ id: true }).refine(
@@ -621,6 +625,7 @@ export type CalendarEvent = {
   activityCategoryId?: string | null;
   durationMinutes?: number | null;
   photoUrl?: string | null;
+  emoji?: string | null;
   createdAt: string;
   isRecurring?: boolean;
   recurringEventId?: string | null;
@@ -657,6 +662,7 @@ export type CalendarFeedItem = {
   activityCategoryId?: string | null;
   durationMinutes?: number | null;
   photoUrl?: string | null;
+  emoji?: string | null;
   status?: AppointmentStatus;
   billDetails?: CalendarBillDetails;
   originalItem?: CalendarEvent | Appointment | any;

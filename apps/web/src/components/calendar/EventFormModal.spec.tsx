@@ -10,9 +10,9 @@ const mockDeleteEvent = vi.fn().mockResolvedValue({ id: 'deleted-id' });
 const mockUploadEventPhoto = vi.fn().mockResolvedValue({ photoUrl: '/uploads/events/mock.jpg' });
 
 const mockTags = [
-  { id: 'tag-ex', name: 'Exercício', color: '#f97316', isSystem: true },
-  { id: 'tag-work', name: 'Trabalho', color: '#8b5cf6', isSystem: true },
-  { id: 'tag-saude', name: 'Saúde', color: '#10b981', isSystem: true },
+  { id: 'tag-ex', name: 'Exercício', color: '#f97316', emoji: '🏃', isSystem: true },
+  { id: 'tag-work', name: 'Trabalho', color: '#8b5cf6', emoji: '💼', isSystem: true },
+  { id: 'tag-saude', name: 'Saúde', color: '#10b981', emoji: '🩺', isSystem: true },
 ];
 
 const mockCreateList = vi.fn().mockResolvedValue({ id: 'list-new-1' });
@@ -299,6 +299,40 @@ describe('EventFormModal', () => {
     expect(categorySelect.value).toBe('pilates');
 
     expect(screen.getByTestId('exercise-photo-preview')).toBeTruthy();
+  });
+
+  it('deve exibir o emoji da categoria selecionada no título e enviá-lo no payload', async () => {
+    render(
+      <EventFormModal
+        open={true}
+        onClose={vi.fn()}
+      />
+    );
+
+    // Clica na tag "Trabalho" (que possui emoji 💼)
+    const workTagBtn = screen.getByRole('button', { name: /trabalho/i });
+    fireEvent.click(workTagBtn);
+
+    // Deve exibir o badge e o ícone de emoji da categoria selecionada no campo de título
+    expect(screen.getByTestId('selected-category-emoji-badge').textContent).toContain('💼');
+    expect(screen.getByTestId('input-category-emoji-icon').textContent).toBe('💼');
+
+    // Preenche o título e submete
+    const titleInput = screen.getByPlaceholderText(/treino, reunião/i);
+    fireEvent.change(titleInput, { target: { value: 'Reunião Semanal' } });
+
+    const submitBtn = screen.getByRole('button', { name: 'Criar Evento' });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(mockCreateEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Reunião Semanal',
+          tagId: 'tag-work',
+          emoji: '💼',
+        })
+      );
+    });
   });
 
   it('deve disparar prompt de sugestão de lista após salvar novo evento e abrir ListFormModal com título pré-preenchido', async () => {

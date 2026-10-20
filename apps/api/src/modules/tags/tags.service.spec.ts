@@ -93,5 +93,20 @@ describe('Tags Service', () => {
     expect(result).toEqual({ id: 'tag-custom' });
     expect(db.delete).toHaveBeenCalled();
   });
+
+  it('deve criar uma tag com emoji e persistir corretamente', async () => {
+    vi.mocked((db as any).limit).mockResolvedValueOnce([]);
+    vi.mocked((db as any).returning).mockResolvedValueOnce([{ id: 'tag-3', name: 'Corrida', color: '#f97316', emoji: '🏃', isSystem: false }]);
+
+    const result = await createTag('user-1', {
+      name: 'Corrida',
+      color: '#f97316',
+      emoji: '🏃',
+      isSystem: false,
+    });
+
+    expect(result).toEqual({ id: 'tag-3', name: 'Corrida', color: '#f97316', emoji: '🏃', isSystem: false });
+    expect(db.insert).toHaveBeenCalled();
+  });
 });
 

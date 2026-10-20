@@ -34,6 +34,9 @@
   recipeDetail: (id: string) => ['recipes', id] as const,
   routine: (subjectId?: string) => ['routine', subjectId ?? 'all'] as const,
   routineSummary: (subjectId?: string) => ['routine', 'summary', subjectId ?? 'all'] as const,
+  habits: (subjectId?: string) => ['habits', subjectId ?? 'all'] as const,
+  habitsTodaySummary: (subjectId?: string, date?: string) => ['habits', 'summary', subjectId ?? 'all', date ?? 'today'] as const,
+  habitDetail: (id: string, subjectId?: string) => ['habits', id, subjectId ?? 'all'] as const,
   system: {
     health: ['system', 'health'] as const,
   },

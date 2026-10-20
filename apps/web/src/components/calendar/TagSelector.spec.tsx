@@ -10,6 +10,7 @@ const mockTags: Tag[] = [
     userId: 'user-1',
     name: 'Trabalho',
     color: '#3b82f6',
+    emoji: '💼',
     isSystem: false,
     createdAt: '2026-10-01T00:00:00.000Z',
   },
@@ -18,6 +19,7 @@ const mockTags: Tag[] = [
     userId: 'user-1',
     name: 'Saúde',
     color: '#10b981',
+    emoji: '🩺',
     isSystem: true,
     createdAt: '2026-10-01T00:00:00.000Z',
   },
@@ -95,9 +97,45 @@ describe('TagSelector', () => {
       expect(mockCreateTag).toHaveBeenCalledWith({
         name: 'Estudos',
         color: expect.any(String),
+        emoji: null,
         isSystem: false,
       });
       expect(onSelectTag).toHaveBeenCalledWith('tag-3');
+    });
+  });
+
+  it('deve permitir associar emoji preset ao criar uma nova tag', async () => {
+    mockCreateTag.mockResolvedValueOnce({
+      id: 'tag-run',
+      name: 'Corrida',
+      color: '#f97316',
+      emoji: '🏃',
+      isSystem: false,
+    });
+    const onSelectTag = vi.fn();
+
+    render(<TagSelector selectedTagId={null} onSelectTag={onSelectTag} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /nova tag/i }));
+
+    const input = screen.getByPlaceholderText('Nome da nova tag...');
+    fireEvent.change(input, { target: { value: 'Corrida' } });
+
+    // Seleciona o preset de emoji 🏃
+    const emojiPreset = screen.getByTestId('new-tag-emoji-🏃');
+    fireEvent.click(emojiPreset);
+
+    const submitBtn = screen.getByRole('button', { name: /^criar$/i });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(mockCreateTag).toHaveBeenCalledWith({
+        name: 'Corrida',
+        color: expect.any(String),
+        emoji: '🏃',
+        isSystem: false,
+      });
+      expect(onSelectTag).toHaveBeenCalledWith('tag-run');
     });
   });
 });

@@ -39,6 +39,7 @@ export const tags = sqliteTable(
     userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     color: text('color').notNull(),
+    emoji: text('emoji'),
     isSystem: integer('is_system', { mode: 'boolean' }).notNull().default(false),
     createdAt: text('created_at').notNull(),
   },
@@ -69,6 +70,7 @@ export const events = sqliteTable(
     activityCategoryId: text('activity_category_id'),
     durationMinutes: integer('duration_minutes'),
     photoUrl: text('photo_url'),
+    emoji: text('emoji'),
     createdAt: text('created_at').notNull(),
   },
   (table) => ({
@@ -746,5 +748,61 @@ export const routineBlocks = sqliteTable(
 
 export const routineBlocksRelations = relations(routineBlocks, ({ one }) => ({
   user: one(users, { fields: [routineBlocks.userId], references: [users.id] }),
+}));
+
+export const habits = sqliteTable(
+  'habits',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    subjectId: text('subject_id'),
+    name: text('name').notNull(),
+    description: text('description'),
+    frequency: text('frequency').notNull().default('daily'),
+    targetDaysPerWeek: integer('target_days_per_week'),
+    customDays: text('custom_days'),
+    targetCount: integer('target_count').notNull().default(1),
+    unit: text('unit'),
+    ritual: text('ritual').notNull().default('anytime'),
+    icon: text('icon'),
+    color: text('color'),
+    isArchived: integer('is_archived', { mode: 'boolean' }).notNull().default(false),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    userIdIdx: index('habits_user_id_idx').on(table.userId),
+    subjectIdIdx: index('habits_subject_id_idx').on(table.subjectId),
+    userRitualIdx: index('habits_user_ritual_idx').on(table.userId, table.ritual),
+  }),
+);
+
+export const habitLogs = sqliteTable(
+  'habit_logs',
+  {
+    id: text('id').primaryKey(),
+    habitId: text('habit_id').notNull().references(() => habits.id, { onDelete: 'cascade' }),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    subjectId: text('subject_id'),
+    completedDate: text('completed_date').notNull(),
+    count: integer('count').notNull().default(1),
+    notes: text('notes'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    userIdIdx: index('habit_logs_user_id_idx').on(table.userId),
+    habitIdIdx: index('habit_logs_habit_id_idx').on(table.habitId),
+    habitDateIdx: index('habit_logs_habit_date_idx').on(table.habitId, table.completedDate),
+    userDateIdx: index('habit_logs_user_date_idx').on(table.userId, table.completedDate),
+  }),
+);
+
+export const habitsRelations = relations(habits, ({ one, many }) => ({
+  user: one(users, { fields: [habits.userId], references: [users.id] }),
+  logs: many(habitLogs),
+}));
+
+export const habitLogsRelations = relations(habitLogs, ({ one }) => ({
+  habit: one(habits, { fields: [habitLogs.habitId], references: [habits.id] }),
+  user: one(users, { fields: [habitLogs.userId], references: [users.id] }),
 }));
 

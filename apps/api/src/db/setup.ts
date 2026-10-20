@@ -45,12 +45,12 @@ export function ensureDatabaseSetup(): void {
 
   // 3. Ensure default system tags exist
   const defaultTags = [
-    { id: '00000000-0000-4000-a000-000000000001', name: 'Saúde', color: '#10b981', isSystem: true },
-    { id: '00000000-0000-4000-a000-000000000002', name: 'Pessoal', color: '#3b82f6', isSystem: true },
-    { id: '00000000-0000-4000-a000-000000000003', name: 'Trabalho', color: '#8b5cf6', isSystem: true },
-    { id: '00000000-0000-4000-a000-000000000004', name: 'Lazer', color: '#f59e0b', isSystem: false },
-    { id: '00000000-0000-4000-a000-000000000005', name: 'Urgente', color: '#ef4444', isSystem: false },
-    { id: '00000000-0000-4000-a000-000000000006', name: 'Exercício', color: '#f97316', isSystem: true },
+    { id: '00000000-0000-4000-a000-000000000001', name: 'Saúde', color: '#10b981', emoji: '🩺', isSystem: true },
+    { id: '00000000-0000-4000-a000-000000000002', name: 'Pessoal', color: '#3b82f6', emoji: '👤', isSystem: true },
+    { id: '00000000-0000-4000-a000-000000000003', name: 'Trabalho', color: '#8b5cf6', emoji: '💼', isSystem: true },
+    { id: '00000000-0000-4000-a000-000000000004', name: 'Lazer', color: '#f59e0b', emoji: '✈️', isSystem: false },
+    { id: '00000000-0000-4000-a000-000000000005', name: 'Urgente', color: '#ef4444', emoji: '⚠️', isSystem: false },
+    { id: '00000000-0000-4000-a000-000000000006', name: 'Exercício', color: '#f97316', emoji: '🏃', isSystem: true },
   ];
 
   for (const tag of defaultTags) {
@@ -60,11 +60,14 @@ export function ensureDatabaseSetup(): void {
         userId: defaultUser.id,
         name: tag.name,
         color: tag.color,
+        emoji: tag.emoji,
         isSystem: tag.isSystem,
         createdAt: now,
       })
       .onConflictDoNothing({ target: tags.id })
       .run();
+
+    sqlite.prepare('UPDATE tags SET emoji = ? WHERE id = ? AND emoji IS NULL').run(tag.emoji, tag.id);
   }
 
 
