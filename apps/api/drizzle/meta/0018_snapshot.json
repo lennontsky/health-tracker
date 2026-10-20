@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "cb1e44dd-deb3-459d-bb2a-217452443a54",
+  "id": "67f8ba80-a8bc-4b0e-bcfb-74f5e24dd356",
   "prevId": "e3923ad9-024d-4ed0-be26-388a3684c529",
   "tables": {
     "activities": {
@@ -811,13 +811,6 @@
         },
         "photo_url": {
           "name": "photo_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "emoji": {
-          "name": "emoji",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -1817,6 +1810,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "event_id": {
+          "name": "event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "title": {
           "name": "title",
           "type": "text",
@@ -1877,6 +1877,13 @@
             "subject_id"
           ],
           "isUnique": false
+        },
+        "lists_event_id_idx": {
+          "name": "lists_event_id_idx",
+          "columns": [
+            "event_id"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -1891,6 +1898,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "lists_event_id_events_id_fk": {
+          "name": "lists_event_id_events_id_fk",
+          "tableFrom": "lists",
+          "tableTo": "events",
+          "columnsFrom": [
+            "event_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

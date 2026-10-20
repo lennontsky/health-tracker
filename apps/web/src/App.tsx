@@ -11,6 +11,7 @@ import { SubstancesPage } from './pages/SubstancesPage';
 import { AppointmentsPage } from './pages/AppointmentsPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { ListsPage } from './pages/ListsPage';
+import { RoutinePage } from './pages/RoutinePage';
 import { FinancePage } from './pages/FinancePage';
 import { FamilySettingsPage } from './pages/FamilySettingsPage';
 import { MemberClinicalProfilePage } from './pages/MemberClinicalProfilePage';
@@ -28,6 +29,7 @@ function App() {
           <Route index element={<HomePage />} />
           <Route path="financeiro" element={<FinancePage />} />
           <Route path="calendario" element={<CalendarPage />} />
+          <Route path="rotina" element={<RoutinePage />} />
           <Route path="listas" element={<ListsPage />} />
           <Route path="analytics" element={<DashboardPage />} />
 

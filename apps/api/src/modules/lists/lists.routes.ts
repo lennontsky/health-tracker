@@ -20,6 +20,7 @@ import {
 
 const listQuerySchema = z.object({
   subjectId: z.string().optional(),
+  eventId: z.string().optional(),
 });
 
 const idParamsSchema = z.object({
@@ -32,7 +33,7 @@ const itemParamsSchema = z.object({
 });
 
 export const listRoutes: FastifyPluginAsync = async (app) => {
-  app.get<{ Querystring: { subjectId?: string } }>(
+  app.get<{ Querystring: { subjectId?: string; eventId?: string } }>(
     '/api/lists',
     {
       schema: {
@@ -42,7 +43,9 @@ export const listRoutes: FastifyPluginAsync = async (app) => {
       },
     },
     async (request) => {
-      return listLists(request.userId, request.query?.subjectId);
+      return listLists(request.userId, request.query?.subjectId, {
+        eventId: request.query?.eventId,
+      });
     },
   );
 

@@ -14,6 +14,12 @@ const mockTags = [
   { id: 'tag-saude', name: 'Saúde', color: '#10b981', emoji: '🩺', isSystem: true },
 ];
 
+const mockCreateList = vi.fn().mockResolvedValue({ id: 'list-new-1' });
+
+vi.mock('../../features/lists/hooks/useLists', () => ({
+  useCreateList: () => ({ mutateAsync: mockCreateList, isPending: false }),
+}));
+
 vi.mock('../../hooks/use-calendar', () => ({
   useCreateEvent: () => ({ mutateAsync: mockCreateEvent, isPending: false }),
   useUpdateEvent: () => ({ mutateAsync: mockUpdateEvent, isPending: false }),
@@ -310,7 +316,7 @@ describe('EventFormModal', () => {
       />
     );
 
-    // Clica na tag "Trabalho" (que possui emoji 💼)
+    // Clica na tag Trabalho (que possui emoji 💼)
     const workTagBtn = screen.getByRole('button', { name: /trabalho/i });
     fireEvent.click(workTagBtn);
 
@@ -333,6 +339,54 @@ describe('EventFormModal', () => {
           emoji: '💼',
         })
       );
+    });
+  });
+
+  it('deve disparar prompt de sugestão de lista após salvar novo evento e abrir ListFormModal com título pré-preenchido', async () => {
+    mockCreateEvent.mockResolvedValueOnce({
+      id: 'evt-recem-criado',
+      title: 'Viagem de Férias',
+    });
+
+    const onClose = vi.fn();
+    render(
+      <EventFormModal
+        open={true}
+        onClose={onClose}
+      />
+    );
+
+    const titleInput = screen.getByPlaceholderText(/treino, reunião/i);
+    fireEvent.change(titleInput, { target: { value: 'Viagem de Férias' } });
+
+    const submitBtn = screen.getByRole('button', { name: 'Criar Evento' });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Evento Agendado!')).toBeTruthy();
+      expect(screen.getByText(/Deseja criar uma lista de tarefas ou preparativos/i)).toBeTruthy();
+    });
+
+    const createListBtn = screen.getByRole('button', { name: 'Sim, criar lista' });
+    fireEvent.click(createListBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Nova Lista Personalizada')).toBeTruthy();
+      const listTitleInput = screen.getByPlaceholderText(/compras de mercado, mala de viagem/i) as HTMLInputElement;
+      expect(listTitleInput.value).toBe('Checklist: Viagem de Férias');
+    });
+
+    const submitListBtn = screen.getByRole('button', { name: 'Criar Lista' });
+    fireEvent.click(submitListBtn);
+
+    await waitFor(() => {
+      expect(mockCreateList).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Checklist: Viagem de Férias',
+          eventId: 'evt-recem-criado',
+        })
+      );
+      expect(onClose).toHaveBeenCalled();
     });
   });
 });

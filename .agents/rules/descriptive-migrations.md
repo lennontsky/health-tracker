@@ -28,3 +28,14 @@ Todas as migrações geradas no diretório `apps/api/drizzle/` **devem obrigator
    - Renomeie o arquivo `.sql` mantendo o prefixo numérico sequencial (ex: `0003_add_lists_tables.sql`).
    - Renomeie o snapshot em `drizzle/meta/` se aplicável (ex: `0003_snapshot.json`).
    - Atualize a entrada da migração no manifesto `apps/api/drizzle/meta/_journal.json` para refletir a nova propriedade `tag`.
+
+---
+
+## Exceções Históricas Permitidas
+
+As seguintes migrações foram geradas no bootstrap inicial do repositório, antes da publicação e vigência desta regra de governança:
+- `0001_lean_hellfire_club`
+- `0002_perfect_terror`
+
+Essas migrações são mantidas como exceções históricas protegidas no script de auditoria (`scripts/check-architecture.mjs`) para preservar a rastreabilidade e evitar quebras de migração em bancos de dados já inicializados nos ambientes de desenvolvimento e produção. Nenhuma nova exceção é tolerada.
+

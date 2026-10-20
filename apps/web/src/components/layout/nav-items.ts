@@ -9,6 +9,7 @@ import {
   UtensilsCrossed,
   CalendarClock,
   Calendar,
+  CalendarRange,
   Cigarette,
   Users,
   ListCheck,
@@ -26,6 +27,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Início', icon: Home },
   { to: '/financeiro', label: 'Financeiro', icon: Wallet },
   { to: '/calendario', label: 'Calendário', icon: Calendar },
+  { to: '/rotina', label: 'Rotina Semanal', icon: CalendarRange },
   { to: '/listas', label: 'Listas', icon: ListCheck },
   { to: '/analytics', label: 'Análises', icon: LineChart },
 

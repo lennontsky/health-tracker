@@ -318,6 +318,30 @@ export const biometricLogBackupItemSchema = z.object({
   createdAt: z.string(),
 });
 
+export const routineBlockBackupItemSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  subjectId: z.string().nullable().optional(),
+  title: z.string(),
+  area: z.string(),
+  daysOfWeek: z.union([
+    z.array(z.number()),
+    z.string().transform((val) => {
+      try {
+        const parsed = JSON.parse(val);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }),
+  ]),
+  startTime: z.string(),
+  endTime: z.string(),
+  color: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  createdAt: z.string(),
+});
+
 export const backupTablesDataSchema = z.object({
   families: z.array(familyBackupItemSchema).default([]),
   users: z.array(userBackupItemSchema).default([]),
@@ -343,6 +367,7 @@ export const backupTablesDataSchema = z.object({
   biometricLogs: z.array(biometricLogBackupItemSchema).default([]),
   lists: z.array(listBackupItemSchema).default([]),
   listItems: z.array(listItemBackupItemSchema).default([]),
+  routineBlocks: z.array(routineBlockBackupItemSchema).default([]),
 });
 
 export const backupDataSchema = z.object({

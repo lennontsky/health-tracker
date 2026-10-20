@@ -17,6 +17,7 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
 
 * **Gerenciamento de Monorepo**: `pnpm` workspaces[cite: 1].
 * **Back-end (`apps/api`)**: Node.js, TypeScript, Fastify, Drizzle ORM e SQLite (`better-sqlite3`)[cite: 1].
+  * **Governança de Migrações**: Todas as migrações geradas pelo Drizzle ORM possuem nomenclatura semântica obrigatória em `snake_case` auditada pelo script de arquitetura (`pnpm check:architecture`). Migrações iniciais legadas (`0001` e `0002`) são preservadas como exceções históricas protegidas (ver `.agents/rules/descriptive-migrations.md`).
 * **Front-end (`apps/web`)**: React, Vite, Tailwind CSS, TanStack Query (React Query), Recharts e Lucide React[cite: 1].
 * **Pacote Compartilhado (`packages/shared`)**: Validações com Zod e tipos TypeScript exportados[cite: 1].
 * **Infraestrutura**: Docker e Docker Compose[cite: 1].
@@ -289,6 +290,7 @@ Este projeto possui extensões (em `.agents/skills`) para governar os Agentes Au
 - **`bug-to-backlog`**: Recebe prints/erros, faz perguntas iterativas e cria a Issue estruturada do Bug com causa raiz para entrar no backlog de desenvolvimento.
 - **`idea-to-backlog`**: Atua como PM de discovery, convertendo pedidos abstratos do usuário em features fechadinhas e estruturadas na coluna Backlog/Refine.
 - **`organize-dump`**: Analisa, agrupa e refina ideias soltas acumuladas no Dump do GitHub Projects.
+- **`organize-backlog`**: Alinhamento estratégico do Backlog e Roadmap via entrevista interativa (modo grill-me), triando cards entre Refine, Backlog e Dump, aplicando labels e atualizando o `docs/roadmap.md`.
 - **`refine-issue`**: Analisa issues no Backlog ou Refine, elabora plano de implementação detalhado e move para Ready após aprovação.
 - **`develop-issue`**: Pega uma issue da coluna Ready, atribui ao desenvolvedor responsável, implementa seguindo o plano aprovado, valida localmente e abre o Pull Request com assignee.
 - **`resolve-issue`**: Automatiza o ciclo ponta a ponta de resolução de uma issue (plano, implementação, auditoria arquitetural e abertura de PR).
