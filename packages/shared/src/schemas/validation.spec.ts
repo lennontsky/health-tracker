@@ -6,6 +6,7 @@ import {
   calculateAppointmentEndTime,
   biometricLogSchema,
   createRecipeSchema,
+  createListSchema,
 } from '../index.js';
 
 
@@ -167,6 +168,29 @@ describe('Zod Schemas Validation', () => {
         ],
       };
       expect(createRecipeSchema.safeParse(invalidUnitData).success).toBe(false);
+    });
+  });
+
+  describe('List Schemas', () => {
+    it('should validate createListSchema with optional eventId', () => {
+      const validEventId = '00000000-0000-4000-a000-000000000001';
+      const result = createListSchema.safeParse({
+        title: 'Checklist da Viagem',
+        eventId: validEventId,
+      });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.eventId).toBe(validEventId);
+        expect(result.data.visibility).toBe('personal');
+      }
+    });
+
+    it('should reject invalid UUID for eventId', () => {
+      const result = createListSchema.safeParse({
+        title: 'Checklist Inválida',
+        eventId: 'not-a-uuid',
+      });
+      expect(result.success).toBe(false);
     });
   });
 });

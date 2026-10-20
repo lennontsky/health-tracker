@@ -39,6 +39,40 @@ vi.mock('../../features/finance/api/finance', () => ({
   }),
 }));
 
+export const mockUpdateListItem = vi.fn();
+export const mockCreateList = vi.fn();
+export const mockLinkedLists = [
+  {
+    id: 'list-123',
+    userId: 'user-1',
+    eventId: 'evt-normal-1',
+    title: 'Mala de Praia',
+    visibility: 'personal',
+    notes: '',
+    isFeatured: false,
+    createdAt: '2026-10-01T00:00:00.000Z',
+    updatedAt: '2026-10-01T00:00:00.000Z',
+    items: [
+      {
+        id: 'item-1',
+        listId: 'list-123',
+        userId: 'user-1',
+        body: 'Protetor Solar',
+        checked: false,
+        sortOrder: 1,
+        createdAt: '2026-10-01T00:00:00.000Z',
+        updatedAt: '2026-10-01T00:00:00.000Z',
+      },
+    ],
+  },
+];
+
+vi.mock('../../features/lists/hooks/useLists', () => ({
+  useEventLists: vi.fn(() => ({ data: mockLinkedLists, isLoading: false })),
+  useUpdateListItem: () => ({ mutate: mockUpdateListItem, isPending: false }),
+  useCreateList: () => ({ mutateAsync: mockCreateList, isPending: false }),
+}));
+
 function renderWithProviders(ui: React.ReactElement) {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -292,5 +326,48 @@ describe('EventDetailPopover', () => {
 
     expect(onClose).toHaveBeenCalled();
     expect(mockNavigate).toHaveBeenCalledWith('/financeiro');
+  });
+
+  it('deve renderizar a seção de checklist vinculada com itens e permitir alternar checked', () => {
+    renderWithProviders(
+      <EventDetailPopover
+        item={mockEvent}
+        open={true}
+        onClose={vi.fn()}
+        onEditEvent={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Lista / Checklist Vinculada')).toBeTruthy();
+    expect(screen.getByText('Mala de Praia')).toBeTruthy();
+    expect(screen.getByText('Protetor Solar')).toBeTruthy();
+
+    const checkbox = screen.getByRole('checkbox');
+    expect((checkbox as HTMLInputElement).checked).toBe(false);
+
+    fireEvent.click(checkbox);
+    expect(mockUpdateListItem).toHaveBeenCalledWith({
+      listId: 'list-123',
+      itemId: 'item-1',
+      input: { checked: true },
+    });
+  });
+
+  it('deve navegar para /listas ao clicar em Abrir Lista', () => {
+    const onClose = vi.fn();
+    renderWithProviders(
+      <EventDetailPopover
+        item={mockEvent}
+        open={true}
+        onClose={onClose}
+        onEditEvent={vi.fn()}
+      />
+    );
+
+    const openListBtn = screen.getByRole('button', { name: /abrir lista/i });
+    fireEvent.click(openListBtn);
+
+    expect(onClose).toHaveBeenCalled();
+    expect(mockNavigate).toHaveBeenCalledWith('/listas');
   });
 });

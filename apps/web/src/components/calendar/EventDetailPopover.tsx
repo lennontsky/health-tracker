@@ -29,9 +29,13 @@ import {
   Dumbbell,
   Receipt,
   CheckCircle2,
+  CheckSquare,
+  Plus,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useEventLists, useUpdateListItem, useCreateList } from '../../features/lists/hooks/useLists';
+import { ListFormModal } from '../../features/lists/components/ListFormModal';
 
 type EventDetailPopoverProps = {
   item: CalendarFeedItem | null;
@@ -57,6 +61,20 @@ export function EventDetailPopover({
 
   const { data: familyData } = useFamily();
   const familyMembers = familyData?.members || [];
+
+  const baseEventId =
+    item?.type === 'event'
+      ? (
+          item.recurringEventId ||
+          (item.originalItem as CalendarEvent)?.recurringEventId ||
+          item.id
+        ).replace(/_occ_\d+$/, '')
+      : null;
+
+  const { data: linkedLists = [] } = useEventLists(baseEventId);
+  const updateListItemMutation = useUpdateListItem();
+  const createListMutation = useCreateList();
+  const [isCreateListModalOpen, setIsCreateListModalOpen] = useState(false);
 
   const [isEditingTime, setIsEditingTime] = useState(false);
   const [quickStartLocal, setQuickStartLocal] = useState('');
@@ -596,6 +614,100 @@ export function EventDetailPopover({
           </div>
         )}
 
+        {/* Seção de Lista / Checklist Vinculada */}
+        {baseEventId && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span className="flex items-center gap-1.5">
+                <CheckSquare className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                Lista / Checklist Vinculada
+              </span>
+              {linkedLists.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setIsCreateListModalOpen(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
+                >
+                  <Plus className="h-3 w-3" />
+                  <span>Criar checklist</span>
+                </button>
+              )}
+            </div>
+
+            {linkedLists.length > 0 ? (
+              <div className="space-y-2">
+                {linkedLists.map((list) => {
+                  const items = list.items ?? [];
+                  return (
+                    <div
+                      key={list.id}
+                      className="rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/40"
+                    >
+                      <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-slate-700/60">
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">
+                          {list.title}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            navigate('/listas');
+                          }}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                        >
+                          <span>Abrir Lista</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      {items.length > 0 ? (
+                        <div className="mt-2 space-y-1.5 max-h-40 overflow-y-auto">
+                          {items.map((listItem) => (
+                            <label
+                              key={listItem.id}
+                              className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300 hover:opacity-80"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={listItem.checked}
+                                onChange={() =>
+                                  updateListItemMutation.mutate({
+                                    listId: list.id,
+                                    itemId: listItem.id,
+                                    input: { checked: !listItem.checked },
+                                  })
+                                }
+                                className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                              />
+                              <span
+                                className={
+                                  listItem.checked
+                                    ? 'line-through text-slate-400 dark:text-slate-500'
+                                    : ''
+                                }
+                              >
+                                {listItem.body}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-[11px] text-slate-400 dark:text-slate-500 italic">
+                          Nenhum item adicionado ainda.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-lg border border-dashed border-slate-200 p-3 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                Nenhuma lista vinculada a este evento.
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Ações de rodapé */}
         <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
           {isRecurringBill ? (
@@ -691,6 +803,20 @@ export function EventDetailPopover({
           isLoading={updateEventMutation.isPending}
           onClose={() => setIsEditTimeScopeOpen(false)}
           onConfirm={handleConfirmEditTimeScope}
+        />
+      )}
+
+      {isCreateListModalOpen && baseEventId && (
+        <ListFormModal
+          isOpen={isCreateListModalOpen}
+          initialEventId={baseEventId}
+          initialTitle={`Checklist: ${item.title}`}
+          onClose={() => setIsCreateListModalOpen(false)}
+          onSubmit={async (data) => {
+            await createListMutation.mutateAsync(data);
+            setIsCreateListModalOpen(false);
+          }}
+          isSubmitting={createListMutation.isPending}
         />
       )}
     </Modal>
