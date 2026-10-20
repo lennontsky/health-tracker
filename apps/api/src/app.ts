@@ -27,6 +27,7 @@ import { backupRoutes } from './modules/backup/backup.routes.js';
 import { biometricRoutes } from './modules/biometrics/biometrics.routes.js';
 import { recipeRoutes } from './modules/recipes/recipes.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
+import { routineRoutes } from './modules/routine/routine.routes.js';
 
 
 import { getUploadsDir, ensureUploadsDir } from './lib/uploads.js';
@@ -161,6 +162,7 @@ export async function buildServer() {
   await app.register(backupRoutes);
   await app.register(recipeRoutes);
   await app.register(healthRoutes);
+  await app.register(routineRoutes);
 
 
   const isProd = process.env.NODE_ENV === 'production';

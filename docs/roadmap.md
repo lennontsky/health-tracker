@@ -1,4 +1,4 @@
-# 🗺️ Roadmap de Execução & Arquitetura de Backlog
+﻿# 🗺️ Roadmap de Execução & Arquitetura de Backlog
 
 Este documento define a ordem recomendada de desenvolvimento das issues no **GitHub Projects (Kanban Health Tracker)**, agrupadas por correlação técnica, dependências, prontidão e impacto de UX/Produto.
 
@@ -67,8 +67,8 @@ flowchart TD
 
     subgraph Onda6["Onda 6: Saúde Clínica & Gestão de Tempo da Casa (Próxima Prioridade 🩺)"]
         O6_1["#114 Rastreamento de Ciclo Menstrual (Backlog P0)"]
-        O6_2["#118 Planejador de Rotina e Tempo (Backlog P0)"]
-        O6_3["#15 Rastreamento de Hábitos e Metas (Refine)"]
+        O6_2["#118 Planejador de Rotina e Tempo (Ready P0)"]
+        O6_3["#15 Rastreamento de Hábitos e Metas (Ready P0)"]
         O6_2 -.-> O6_3
     end
 
@@ -179,10 +179,10 @@ flowchart TD
    - **Status:** `Backlog` | **Prioridade:** `P0` | **Tamanho:** `M` | **Tags:** `feature: symptoms`
    - **Escopo:** Registro de fluxo, intensidade, sintomas físicos/emocionais e histórico cíclico local.
 2. **[#118](https://github.com/lennontsky/health-tracker/issues/118)** `feat(routine): planejador de distribuição de rotina e metas de tempo por área da vida`
-   - **Status:** `Backlog` | **Prioridade:** `P0` | **Tamanho:** `M` | **Tags:** `feature: habits`
+   - **Status:** `Ready` | **Prioridade:** `P0` | **Tamanho:** `M` | **Tags:** `feature: habits`
    - **Escopo:** Balanceamento semanal de horas entre trabalho, sono, exercícios, família e lazer com metas de tempo.
 3. **[#15](https://github.com/lennontsky/health-tracker/issues/15)** `feat(habits): módulo de rastreamento de hábitos e metas de rotina`
-   - **Status:** `Refine` | **Tamanho:** `G` | **Tags:** `feature: habits`
+   - **Status:** `Ready` | **Prioridade:** `P0` | **Tamanho:** `G` | **Tags:** `feature: habits`
 
 ---
 
@@ -226,18 +226,22 @@ flowchart TD
 
 ---
 
-### Onda 10: Listas, Mídias de Lazer & Nutrição Avançada 📚
-> **Objetivo:** Funcionalidades de suporte ao estilo de vida, leitura e aprofundamento nutricional.
+### Onda 10: Planejador de Refeições, Mídias de Lazer & Nutrição Avançada 📚
+> **Objetivo:** Funcionalidades de suporte ao estilo de vida, planejamento alimentar da casa e aprofundamento nutricional.
 
-1. **[#170](https://github.com/lennontsky/health-tracker/issues/170)** `feat(lists): suporte a arquivamento e visualizacao de listas arquivadas`
-   - **Status:** `Backlog` | **Tamanho:** `S` | **Tags:** `feature: lists`
-2. **[#14](https://github.com/lennontsky/health-tracker/issues/14)** `feat(media): acompanhamento e catálogo de leituras e mídias de lazer (livros, séries e quadrinhos)`
-   - **Status:** `Backlog` | **Tamanho:** `M`
-3. **[#10](https://github.com/lennontsky/health-tracker/issues/10)** `feat(meals): suporte a tags e categorização nutricional em refeições`
-   - **Status:** `Backlog` | **Tamanho:** `S` | **Tags:** `feature: meals`
-4. **[#4](https://github.com/lennontsky/health-tracker/issues/4)** `feat(meals): cadastro de receitas, ingredientes e consumo fracionado`
+1. **[#218](https://github.com/lennontsky/health-tracker/issues/218)** `feat(meals): Planejador Semanal de Refeições da Família (Meal Planner)`
    - **Status:** `Backlog` | **Tamanho:** `M` | **Tags:** `feature: meals`
-5. **[#25](https://github.com/lennontsky/health-tracker/issues/25)** `feat(symptoms): relacionamento entre registros de substâncias e sintomas`
+   - **Escopo:** Matriz semanal interativa de 4 slots por dia, flexibilidade para receitas ou texto livre, clonagem de semana anterior e confirmação de consumo em 1 clique.
+
+2. **[#170](https://github.com/lennontsky/health-tracker/issues/170)** `feat(lists): suporte a arquivamento e visualizacao de listas arquivadas`
+   - **Status:** `Backlog` | **Tamanho:** `S` | **Tags:** `feature: lists`
+3. **[#14](https://github.com/lennontsky/health-tracker/issues/14)** `feat(media): acompanhamento e catálogo de leituras e mídias de lazer (livros, séries e quadrinhos)`
+   - **Status:** `Backlog` | **Tamanho:** `M`
+4. **[#10](https://github.com/lennontsky/health-tracker/issues/10)** `feat(meals): suporte a tags e categorização nutricional em refeições`
+   - **Status:** `Backlog` | **Tamanho:** `S` | **Tags:** `feature: meals`
+5. **[#4](https://github.com/lennontsky/health-tracker/issues/4)** `feat(meals): cadastro de receitas, ingredientes e consumo fracionado`
+   - **Status:** `Backlog` | **Tamanho:** `M` | **Tags:** `feature: meals`
+6. **[#25](https://github.com/lennontsky/health-tracker/issues/25)** `feat(symptoms): relacionamento entre registros de substâncias e sintomas`
    - **Status:** `Backlog` | **Tags:** `feature: symptoms`
 
 ---
