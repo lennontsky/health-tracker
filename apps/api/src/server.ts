@@ -9,3 +9,6 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 await app.listen({ port, host });
+
+const displayHost = host === '0.0.0.0' ? 'localhost' : host;
+console.log(`  💓 Health Check disponível em: http://${displayHost}:${port}/api/health`);
