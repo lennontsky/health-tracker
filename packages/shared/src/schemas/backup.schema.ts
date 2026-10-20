@@ -340,6 +340,35 @@ export const routineBlockBackupItemSchema = z.object({
   createdAt: z.string(),
 });
 
+export const habitBackupItemSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  subjectId: z.string().nullable().optional(),
+  name: z.string(),
+  description: z.string().nullable().optional(),
+  frequency: z.string().default('daily'),
+  targetDaysPerWeek: z.number().nullable().optional(),
+  customDays: z.string().nullable().optional(),
+  targetCount: z.number().default(1),
+  unit: z.string().nullable().optional(),
+  ritual: z.string().default('anytime'),
+  icon: z.string().nullable().optional(),
+  color: z.string().nullable().optional(),
+  isArchived: booleanField.default(false),
+  createdAt: z.string(),
+});
+
+export const habitLogBackupItemSchema = z.object({
+  id: z.string(),
+  habitId: z.string(),
+  userId: z.string(),
+  subjectId: z.string().nullable().optional(),
+  completedDate: z.string(),
+  count: z.number().default(1),
+  notes: z.string().nullable().optional(),
+  createdAt: z.string(),
+});
+
 export const backupTablesDataSchema = z.object({
   families: z.array(familyBackupItemSchema).default([]),
   users: z.array(userBackupItemSchema).default([]),
@@ -366,6 +395,8 @@ export const backupTablesDataSchema = z.object({
   lists: z.array(listBackupItemSchema).default([]),
   listItems: z.array(listItemBackupItemSchema).default([]),
   routineBlocks: z.array(routineBlockBackupItemSchema).default([]),
+  habits: z.array(habitBackupItemSchema).default([]),
+  habitLogs: z.array(habitLogBackupItemSchema).default([]),
 });
 
 export const backupDataSchema = z.object({
