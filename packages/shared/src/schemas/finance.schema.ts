@@ -49,6 +49,7 @@ export const createFinanceTransactionSchema = z.object({
   subjectId: z.string().uuid().optional(),
   transactionDate: z.string().optional(),
   recurringBillId: z.string().uuid().optional(),
+  debtId: z.string().uuid().optional(),
 });
 
 export type CreateFinanceTransactionInput = z.infer<typeof createFinanceTransactionSchema>;
@@ -102,6 +103,64 @@ export const financeRecurringBillSchema = createFinanceRecurringBillSchema.exten
 
 export type FinanceRecurringBill = z.infer<typeof financeRecurringBillSchema>;
 
+// Dívidas, Empréstimos e Parcelamentos Longos (Issue #129, #195)
+export const financeDebtTypeSchema = z.enum(['installments', 'free']);
+export type FinanceDebtType = z.infer<typeof financeDebtTypeSchema>;
+
+export const createFinanceDebtSchema = z.object({
+  title: z.string().min(1, 'Descrição da dívida é obrigatória'),
+  creditor: z.string().min(1, 'Instituição/credor é obrigatório'),
+  categoryId: z.string().uuid('ID da categoria inválido'),
+  type: financeDebtTypeSchema.default('installments'),
+  installmentAmount: z.number().int().min(0, 'O valor da parcela deve ser não-negativo').default(0),
+  totalInstallments: z.number().int().min(1, 'O total de parcelas deve ser pelo menos 1').default(1),
+  paidInstallments: z.number().int().min(0).default(0),
+  totalAmount: z.number().int().min(0).optional().nullable(),
+  paidAmount: z.number().int().min(0).default(0),
+  startMonthYear: z.string().regex(/^\d{4}-\d{2}$/, 'Mês de início deve ser YYYY-MM'),
+  dueDay: z.number().int().min(1).max(31, 'Dia de vencimento deve ser entre 1 e 31').default(10),
+});
+
+export type CreateFinanceDebtInput = z.infer<typeof createFinanceDebtSchema>;
+
+export const updateFinanceDebtSchema = createFinanceDebtSchema.partial().extend({
+  isActive: z.boolean().optional(),
+});
+
+export type UpdateFinanceDebtInput = z.infer<typeof updateFinanceDebtSchema>;
+
+export const payFinanceDebtInstallmentSchema = z.object({
+  monthYear: z.string().regex(/^\d{4}-\d{2}$/, 'Formato deve ser YYYY-MM').optional(),
+  actualAmount: z.number().int().min(1, 'Valor efetivo deve ser positivo e em centavos').optional(),
+  paymentMethod: paymentMethodSchema.default('pix'),
+  authorName: z.string().optional(),
+});
+
+export type PayFinanceDebtInstallmentInput = z.infer<typeof payFinanceDebtInstallmentSchema>;
+
+export const financeDebtSchema = createFinanceDebtSchema.extend({
+  id: z.string().uuid(),
+  userId: z.string().uuid(),
+  familyId: z.string().uuid().nullable().optional(),
+  type: financeDebtTypeSchema,
+  totalAmount: z.number().int().optional().nullable(),
+  paidAmount: z.number().int().optional().default(0),
+  isActive: z.boolean(),
+  createdAt: z.string(),
+  currentInstallmentInMonth: z.number().int().nullable().optional(),
+  isProjectedInMonth: z.boolean().optional(),
+  statusInMonth: z.enum(['paid', 'pending', 'not_applicable']).optional(),
+  paidAmountInMonth: z.number().int().optional(),
+  paidAtInMonth: z.string().optional(),
+  paidTransactionIdInMonth: z.string().optional(),
+  amortizedAmount: z.number().int().optional(),
+  remainingBalance: z.number().int().optional(),
+  remainingInstallments: z.number().int().optional(),
+  progressPercentage: z.number().optional(),
+});
+
+export type FinanceDebt = z.infer<typeof financeDebtSchema>;
+
 // Planejamento Orçamentário Mensal
 export const updateFinanceBudgetSchema = z.object({
   totalIncomeTarget: z.number().int().min(0, 'Renda prevista deve ser não negativa e em centavos'),
@@ -121,3 +180,77 @@ export const financeBudgetSchema = z.object({
 });
 
 export type FinanceBudget = z.infer<typeof financeBudgetSchema>;
+
+// Exportação e Importação de Planilha Mensal (.xlsx)
+export const financeSpreadsheetCategoryBudgetSchema = z.object({
+  categoryName: z.string().min(1, 'Nome da categoria é obrigatório'),
+  plannedAmount: z.number().int().min(0, 'O valor planejado deve ser não negativo e em centavos'),
+  actualAmount: z.number().int().min(0).optional(),
+});
+
+export type FinanceSpreadsheetCategoryBudget = z.infer<
+  typeof financeSpreadsheetCategoryBudgetSchema
+>;
+
+export const financeSpreadsheetBudgetSchema = z.object({
+  totalIncomeTarget: z.number().int().min(0).default(0),
+  categoryBudgets: z.array(financeSpreadsheetCategoryBudgetSchema).default([]),
+});
+
+export type FinanceSpreadsheetBudget = z.infer<typeof financeSpreadsheetBudgetSchema>;
+
+export const financeSpreadsheetDebtRowSchema = z.object({
+  title: z.string().min(1, 'Descrição da dívida é obrigatória'),
+  creditor: z.string().min(1, 'Credor é obrigatório'),
+  categoryName: z.string().min(1, 'Nome da categoria é obrigatório'),
+  installmentAmount: z.number().int().min(1, 'O valor da parcela deve ser positivo e em centavos'),
+  currentInstallment: z.number().int().min(1),
+  totalInstallments: z.number().int().min(1),
+  dueDay: z.number().int().min(1).max(31).default(10),
+  status: z.enum(['paid', 'pending']).default('pending'),
+});
+
+export type FinanceSpreadsheetDebtRow = z.infer<typeof financeSpreadsheetDebtRowSchema>;
+
+export const financeSpreadsheetRowSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato YYYY-MM-DD'),
+  type: transactionTypeSchema.default('expense'),
+  categoryName: z.string().min(1, 'Nome da categoria é obrigatório'),
+  description: z.string().min(1, 'Descrição é obrigatória'),
+  amount: z.number().int().min(1, 'O valor deve ser positivo e em centavos'),
+  paymentMethod: paymentMethodSchema.default('pix'),
+  authorName: z.string().optional(),
+});
+
+export type FinanceSpreadsheetRow = z.infer<typeof financeSpreadsheetRowSchema>;
+
+export const financeSpreadsheetSheetSchema = z.object({
+  monthYear: z.string().regex(/^\d{4}-\d{2}$/, 'Aba deve seguir o formato YYYY-MM'),
+  budget: financeSpreadsheetBudgetSchema.optional(),
+  debts: z.array(financeSpreadsheetDebtRowSchema).optional(),
+  rows: z.array(financeSpreadsheetRowSchema),
+});
+
+export type FinanceSpreadsheetSheet = z.infer<typeof financeSpreadsheetSheetSchema>;
+
+export const importFinanceSpreadsheetSchema = z.object({
+  sheets: z
+    .array(financeSpreadsheetSheetSchema)
+    .min(1, 'Pelo menos uma aba mensal deve ser informada'),
+});
+
+export type ImportFinanceSpreadsheetInput = z.infer<typeof importFinanceSpreadsheetSchema>;
+
+export type ExportFinanceSpreadsheetResponse = {
+  sheets: FinanceSpreadsheetSheet[];
+};
+
+export type ImportFinanceSpreadsheetResult = {
+  importedMonths: string[];
+  totalTransactions: number;
+  createdCategories: number;
+  updatedBudgets?: number;
+  updatedDebts?: number;
+};
+
+

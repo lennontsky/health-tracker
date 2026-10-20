@@ -1,10 +1,14 @@
 import {
   createFinanceCategorySchema,
+  createFinanceDebtSchema,
   createFinanceRecurringBillSchema,
   createFinanceTransactionSchema,
+  importFinanceSpreadsheetSchema,
+  payFinanceDebtInstallmentSchema,
   payFinanceRecurringBillSchema,
   updateFinanceBudgetSchema,
   updateFinanceCategorySchema,
+  updateFinanceDebtSchema,
   updateFinanceRecurringBillSchema,
   updateFinanceTransactionSchema,
 } from '@health-tracker/shared';
@@ -13,19 +17,26 @@ import { z } from 'zod';
 import { toJsonSchema } from '../../lib/swagger-schema.js';
 import {
   createFinanceCategory,
+  createFinanceDebt,
   createFinanceRecurringBill,
   createFinanceTransaction,
   deleteFinanceCategory,
+  deleteFinanceDebt,
   deleteFinanceRecurringBill,
   deleteFinanceTransaction,
+  exportFinanceSpreadsheet,
   getFinanceBudget,
   getFinanceSummary,
+  importFinanceSpreadsheet,
   listFinanceCategories,
+  listFinanceDebts,
   listFinanceRecurringBills,
   listFinanceTransactions,
+  payFinanceDebtInstallment,
   payFinanceRecurringBill,
   saveFinanceBudget,
   updateFinanceCategory,
+  updateFinanceDebt,
   updateFinanceRecurringBill,
   updateFinanceTransaction,
 } from './finance.service.js';
@@ -412,6 +423,150 @@ export const financeRoutes: FastifyPluginAsync = async (app) => {
   );
 
   // ==========================================
+  // DÍVIDAS, EMPRÉSTIMOS E PARCELAMENTOS (Issue #129)
+  // ==========================================
+
+  app.get<{ Querystring: z.infer<typeof recurringBillsQuerySchema> }>(
+    '/api/finance/debts',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Listar dívidas, empréstimos e parcelamentos longos',
+      },
+    },
+    async (request) => {
+      const queryParsed = recurringBillsQuerySchema.safeParse(request.query);
+      return listFinanceDebts(
+        request.userId,
+        queryParsed.success ? queryParsed.data?.monthYear : undefined,
+      );
+    },
+  );
+
+  app.post(
+    '/api/finance/debts',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Cadastrar nova dívida, financiamento ou parcelamento',
+        body: toJsonSchema(createFinanceDebtSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsed = createFinanceDebtSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid debt data',
+          details: parsed.error.flatten(),
+        });
+      }
+
+      const created = await createFinanceDebt(request.userId, parsed.data);
+      return reply.code(201).send(created);
+    },
+  );
+
+  app.patch<{ Params: { id: string } }>(
+    '/api/finance/debts/:id',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Atualizar dívida ou parcelamento',
+        params: toJsonSchema(idParamsSchema),
+        body: toJsonSchema(updateFinanceDebtSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = idParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid id parameter' });
+      }
+
+      const bodyParsed = updateFinanceDebtSchema.safeParse(request.body);
+      if (!bodyParsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid debt data',
+          details: bodyParsed.error.flatten(),
+        });
+      }
+
+      const updated = await updateFinanceDebt(
+        request.userId,
+        paramParsed.data.id,
+        bodyParsed.data,
+      );
+
+      if (!updated) {
+        return reply.code(404).send({ error: 'Debt not found' });
+      }
+
+      return updated;
+    },
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    '/api/finance/debts/:id',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Excluir dívida ou parcelamento',
+        params: toJsonSchema(idParamsSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = idParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid id parameter' });
+      }
+
+      const deleted = await deleteFinanceDebt(request.userId, paramParsed.data.id);
+      if (!deleted) {
+        return reply.code(404).send({ error: 'Debt not found' });
+      }
+
+      return reply.code(204).send();
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/finance/debts/:id/pay',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Quitar parcela da dívida no mês e gerar despesa correspondente',
+        params: toJsonSchema(idParamsSchema),
+        body: toJsonSchema(payFinanceDebtInstallmentSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = idParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid id parameter' });
+      }
+
+      const bodyParsed = payFinanceDebtInstallmentSchema.safeParse(request.body);
+      if (!bodyParsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid payment data',
+          details: bodyParsed.error.flatten(),
+        });
+      }
+
+      const result = await payFinanceDebtInstallment(
+        request.userId,
+        paramParsed.data.id,
+        bodyParsed.data,
+      );
+
+      if (!result) {
+        return reply.code(404).send({ error: 'Debt not found' });
+      }
+
+      return reply.code(200).send(result);
+    },
+  );
+
+  // ==========================================
   // PLANEJAMENTO ORÇAMENTÁRIO (BUDGET)
   // ==========================================
 
@@ -490,4 +645,49 @@ export const financeRoutes: FastifyPluginAsync = async (app) => {
       return getFinanceSummary(request.userId, paramParsed.data.monthYear);
     },
   );
+
+  // ==========================================
+  // PLANILHA MENSAL (EXPORTAÇÃO E IMPORTAÇÃO)
+  // ==========================================
+
+  app.get<{ Querystring: { monthYear?: string } }>(
+    '/api/finance/spreadsheet/export',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Exportar transações agrupadas por aba mensal (YYYY-MM)',
+      },
+    },
+    async (request) => {
+      const monthYear =
+        typeof request.query?.monthYear === 'string' && /^\d{4}-\d{2}$/.test(request.query.monthYear)
+          ? request.query.monthYear
+          : '2026-10';
+      return exportFinanceSpreadsheet(request.userId, monthYear);
+    },
+  );
+
+  app.post(
+    '/api/finance/spreadsheet/import',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Importar planilha mensal substituindo transações por mês e auto-criando categorias',
+        body: toJsonSchema(importFinanceSpreadsheetSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsed = importFinanceSpreadsheetSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid spreadsheet payload',
+          details: parsed.error.flatten(),
+        });
+      }
+
+      const result = await importFinanceSpreadsheet(request.userId, parsed.data);
+      return reply.code(200).send(result);
+    },
+  );
 };
+

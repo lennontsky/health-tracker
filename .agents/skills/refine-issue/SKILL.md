@@ -20,7 +20,11 @@ Escreva um rascunho do plano contendo:
 - **Sub-tarefas (Checklist):** Se a issue for complexa (Size G), sugira quebrá-la em sub-tarefas no formato de checklist.
 
 ## 3. Comentar e Aguardar Aprovação
-- Adicione o plano elaborado como um comentário na issue usando `gh issue comment <numero> --body "<seu_plano>"`.
+- Salve o plano elaborado em um arquivo temporário UTF-8 (ex: na pasta `scratch/`) e adicione-o como um comentário na issue usando:
+  ```powershell
+  [Console]::InputEncoding = [Console]::OutputEncoding = $OutputEncoding = [System.Text.Encoding]::UTF8
+  gh issue comment <numero> --body-file "<caminho_arquivo_utf8.md>"
+  ```
 - **PARE A EXECUÇÃO AQUI.** Apresente o plano ao usuário e aguarde a aprovação explícita antes de prosseguir.
 
 ## 4. Atualizar o Board

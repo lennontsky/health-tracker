@@ -72,8 +72,9 @@ export const medicationBackupItemSchema = z.object({
   subjectId: z.string().nullable().optional(),
   name: z.string(),
   dosage: z.string(),
-  scheduledTime: z.string(),
+  scheduledTime: z.string().optional().default(''),
   dosesPerDay: z.number().default(1),
+  isAsNeeded: booleanField.default(false),
   createdAt: z.string(),
 });
 
@@ -173,6 +174,7 @@ export const mealBackupItemSchema = z.object({
   subjectId: z.string().nullable().optional(),
   category: z.enum(['breakfast', 'lunch', 'dinner', 'snack']).or(z.string()),
   description: z.string(),
+  tags: jsonArrayField.default([]),
   photoPath: z.string().nullable().optional(),
   eatenAt: z.string(),
 });
@@ -255,6 +257,7 @@ export const financeTransactionBackupItemSchema = z.object({
   paymentMethod: z.enum(['pix', 'credit_card', 'debit_card', 'meal_voucher', 'cash']).or(z.string()),
   authorName: z.string().nullable().optional(),
   recurringBillId: z.string().nullable().optional(),
+  debtId: z.string().nullable().optional(),
   transactionDate: z.string(),
   createdAt: z.string(),
 });
@@ -271,6 +274,25 @@ export const financeRecurringBillBackupItemSchema = z.object({
   createdAt: z.string(),
 });
 
+export const financeDebtBackupItemSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  familyId: z.string().nullable().optional(),
+  categoryId: z.string().nullable().optional(),
+  title: z.string(),
+  creditor: z.string(),
+  type: z.enum(['installments', 'free']).or(z.string()).default('installments'),
+  installmentAmount: z.number().default(0),
+  totalInstallments: z.number().default(1),
+  paidInstallments: z.number().default(0),
+  totalAmount: z.number().nullable().optional(),
+  paidAmount: z.number().default(0),
+  startMonthYear: z.string(),
+  dueDay: z.number().default(10),
+  isActive: booleanField.default(true),
+  createdAt: z.string(),
+});
+
 export const financeBudgetBackupItemSchema = z.object({
   id: z.string(),
   userId: z.string(),
@@ -278,6 +300,43 @@ export const financeBudgetBackupItemSchema = z.object({
   monthYear: z.string(),
   totalIncomeTarget: z.number(),
   categoryCaps: z.string(),
+  createdAt: z.string(),
+});
+
+export const biometricLogBackupItemSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  familyId: z.string().nullable().optional(),
+  createdByUserId: z.string().nullable().optional(),
+  subjectId: z.string().nullable().optional(),
+  weight: z.number().nullable().optional(),
+  height: z.number().nullable().optional(),
+  loggedAt: z.string(),
+  notes: z.string().nullable().optional(),
+  createdAt: z.string(),
+});
+
+export const routineBlockBackupItemSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  subjectId: z.string().nullable().optional(),
+  title: z.string(),
+  area: z.string(),
+  daysOfWeek: z.union([
+    z.array(z.number()),
+    z.string().transform((val) => {
+      try {
+        const parsed = JSON.parse(val);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }),
+  ]),
+  startTime: z.string(),
+  endTime: z.string(),
+  color: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
   createdAt: z.string(),
 });
 
@@ -289,6 +348,7 @@ export const backupTablesDataSchema = z.object({
   financeCategories: z.array(financeCategoryBackupItemSchema).default([]),
   financeBudgets: z.array(financeBudgetBackupItemSchema).default([]),
   financeRecurringBills: z.array(financeRecurringBillBackupItemSchema).default([]),
+  financeDebts: z.array(financeDebtBackupItemSchema).default([]),
   financeTransactions: z.array(financeTransactionBackupItemSchema).default([]),
   events: z.array(eventBackupItemSchema).default([]),
   medications: z.array(medicationBackupItemSchema).default([]),
@@ -302,8 +362,10 @@ export const backupTablesDataSchema = z.object({
   meals: z.array(mealBackupItemSchema).default([]),
   activities: z.array(activityBackupItemSchema).default([]),
   substanceLogs: z.array(substanceLogBackupItemSchema).default([]),
+  biometricLogs: z.array(biometricLogBackupItemSchema).default([]),
   lists: z.array(listBackupItemSchema).default([]),
   listItems: z.array(listItemBackupItemSchema).default([]),
+  routineBlocks: z.array(routineBlockBackupItemSchema).default([]),
 });
 
 export const backupDataSchema = z.object({

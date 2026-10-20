@@ -8,3 +8,16 @@ export const MEAL_CATEGORY_LABELS: Record<MealCategory, string> = {
 };
 
 export const MEAL_CATEGORIES: MealCategory[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+
+export const SUGGESTED_MEAL_TAGS = [
+  'Alta proteína',
+  'Baixo carboidrato',
+  'Rico em fibras',
+  'Vegetariano',
+  'Vegano',
+  'Sem glúten',
+  'Sem lactose',
+  'Doce / Sobremesa',
+  'Leve',
+  'Calórico',
+];

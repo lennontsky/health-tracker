@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { listTags, createTag, deleteTag, getTagById } from './tags.service.js';
+import { listTags, createTag, updateTag, deleteTag } from './tags.service.js';
 import { db } from '../../db/client.js';
 
 vi.mock('../../db/client.js', () => {
@@ -9,9 +9,11 @@ vi.mock('../../db/client.js', () => {
       from: vi.fn().mockReturnThis(),
       where: vi.fn().mockReturnThis(),
       orderBy: vi.fn().mockResolvedValue([{ id: 'tag-1', name: 'Saúde', color: '#10b981', isSystem: true }]),
-      limit: vi.fn().mockResolvedValue([{ id: 'tag-1', name: 'Saúde', color: '#10b981', isSystem: true }]),
+      limit: vi.fn().mockResolvedValue([]),
       insert: vi.fn().mockReturnThis(),
       values: vi.fn().mockReturnThis(),
+      update: vi.fn().mockReturnThis(),
+      set: vi.fn().mockReturnThis(),
       returning: vi.fn().mockResolvedValue([{ id: 'tag-2', name: 'Foco', color: '#ff00aa', isSystem: false }]),
       delete: vi.fn().mockReturnThis(),
     },
@@ -29,14 +31,45 @@ describe('Tags Service', () => {
     expect(db.select).toHaveBeenCalled();
   });
 
-  it('deve criar uma nova tag', async () => {
+  it('deve criar uma nova tag quando o nome for inédito', async () => {
+    vi.mocked((db as any).limit).mockResolvedValueOnce([]);
+
     const result = await createTag('user-1', {
       name: 'Foco',
       color: '#ff00aa',
+      isSystem: false,
     });
 
     expect(result).toEqual({ id: 'tag-2', name: 'Foco', color: '#ff00aa', isSystem: false });
     expect(db.insert).toHaveBeenCalled();
+  });
+
+  it('deve impedir a criação de tag com nome duplicado (case-insensitive e com trim)', async () => {
+    vi.mocked((db as any).limit).mockResolvedValueOnce([
+      { id: 'tag-1', userId: 'user-1', name: 'Saúde', color: '#10b981', isSystem: true },
+    ]);
+
+    await expect(
+      createTag('user-1', {
+        name: '  saúde  ',
+        color: '#10b981',
+        isSystem: false,
+      }),
+    ).rejects.toThrow('Já existe uma tag com este nome');
+    expect(db.insert).not.toHaveBeenCalled();
+  });
+
+  it('deve impedir a atualização de tag para um nome já utilizado por outra tag', async () => {
+    vi.mocked((db as any).limit).mockResolvedValueOnce([
+      { id: 'tag-existing', userId: 'user-1', name: 'Trabalho', color: '#8b5cf6', isSystem: true },
+    ]);
+
+    await expect(
+      updateTag('user-1', 'tag-2', {
+        name: 'TRABALHO',
+      }),
+    ).rejects.toThrow('Já existe uma tag com este nome');
+    expect((db as any).update).not.toHaveBeenCalled();
   });
 
   it('deve impedir a exclusão de tags do sistema', async () => {
@@ -61,3 +94,4 @@ describe('Tags Service', () => {
     expect(db.delete).toHaveBeenCalled();
   });
 });
+

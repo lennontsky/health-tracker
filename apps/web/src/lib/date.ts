@@ -31,6 +31,15 @@ export function formatRelative(isoString: string): string {
   });
 }
 
+/** Verifica se o timestamp informado é posterior ao momento atual. */
+export function isPlannedTime(isoString: string): boolean {
+  try {
+    return parseISO(isoString).getTime() > Date.now();
+  } catch {
+    return false;
+  }
+}
+
 /** Converte um valor de <input type="datetime-local"> (hora local) para ISO UTC. */
 export function localInputToISO(localValue: string): string {
   return new Date(localValue).toISOString();

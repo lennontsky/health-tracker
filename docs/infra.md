@@ -36,18 +36,34 @@ O **Health Tracker** foi desenhado para manter os dados de saúde da sua famíli
 
 ---
 
-## 💾 2. Backup e Restauração do Banco de Dados SQLite
+## 🔄 2. Atualização Automatizada de Produção (`prod:deploy`) e Backup do SQLite
 
-O Health Tracker utiliza o **SQLite** através do Drizzle ORM. Todos os dados de registros, perfis, medicamentos e histórico ficam salvos no arquivo local:
+O Health Tracker utiliza o **SQLite** através do Drizzle ORM. Todos os dados de registros, perfis, medicamentos, finanças e histórico ficam salvos no arquivo local:
 
 ```
-./data/sqlite/health.db
+./data/sqlite/health-tracker.db
 ```
+
+### ⚡ Deploy e Backup Automatizado em 1 Comando (`pnpm prod:deploy`)
+Sempre que novos PRs forem mergeados na `main`, você pode atualizar o ambiente de produção local (`C:\Users\clara\dev\pessoal\prod\health-tracker` / `/c/Users/clara/dev/pessoal/prod/health-tracker`) rodando de dentro de qualquer pasta do projeto (inclusive da pasta de `dev`):
+
+```bash
+pnpm prod:deploy
+```
+*(ou `bash scripts/deploy-prod.sh` no Git Bash, ou pedindo `/deploy-prod` no chat do agente)*
+
+O comando executa automaticamente:
+1. **Auto-Start do Docker Desktop**: Se o Docker Desktop estiver fechado no Windows, inicia o executável automaticamente e aguarda até 90 segundos o motor ficar pronto.
+2. **Sincronização Git (`main`)**: Entra na pasta de produção, valida se não há arquivos sujos e roda `git fetch origin main && git checkout main && git pull --ff-only origin main`.
+3. **Backup Preventivo com Rotação**: Copia `data/sqlite/health-tracker.db` para `data/backups/health-tracker-YYYYMMDD-HHMMSS.db` e mantém os 5 backups mais recentes.
+4. **Rebuild dos Containers**: Roda `docker compose down` seguido de `docker compose up -d --build` e exibe o banner com os IPs locais.
+
+> **Dica:** Use `pnpm prod:deploy --dry-run` para simular os passos sem reiniciar os containers.
 
 ### 📦 Backup Manual Simples
-Para fazer um backup rápido antes de atualizações ou periodicamente:
+Para fazer um backup extra para fora da máquina:
 1. Copie todo o conteúdo da pasta `./data/sqlite` para uma pasta de backup segura (ex: Pendrive, HD externo, Google Drive ou Dropbox).
-2. No Linux/macOS:
+2. No Linux/macOS/Git Bash:
    ```bash
    cp -r ./data/sqlite ./backup-sqlite-$(date +%Y%m%d)
    ```
@@ -56,7 +72,7 @@ Para fazer um backup rápido antes de atualizações ou periodicamente:
    Copy-Item -Recurse -Path .\data\sqlite -Destination .\backup-sqlite-(Get-Date -Format "yyyyMMdd")
    ```
 
-### ⏱️ Automação de Backup (Exemplo via Cron no Linux)
+### ⏱️ Automação de Backup Diário (Exemplo via Cron no Linux)
 Para criar backups diários automáticos mantendo os últimos 7 dias:
 ```bash
 # Adicionar ao crontab (crontab -e) para rodar às 03:00 da manhã:

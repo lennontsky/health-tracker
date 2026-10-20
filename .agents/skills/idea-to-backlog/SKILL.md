@@ -59,6 +59,10 @@ Apresente ao usuário um **Rascunho Oficial da Issue** no seguinte formato padro
 
 ## 5. CRIAÇÃO NO GITHUB
 Após o "ok" ou "aprovado" do humano:
-- Use o comando `gh issue create --title "<titulo>" --body "<conteudo>"` no terminal.
+- Para evitar corrupção de caracteres UTF-8 e emojis (`??` / `?`) no Windows PowerShell, salve o corpo estruturado da issue em um arquivo temporário em UTF-8 (ex: na pasta `scratch/`) e execute no terminal:
+  ```powershell
+  [Console]::InputEncoding = [Console]::OutputEncoding = $OutputEncoding = [System.Text.Encoding]::UTF8
+  gh issue create --title "<titulo>" --body-file "<caminho_arquivo_utf8.md>"
+  ```
 - (Opcional) Oriente o usuário ou use comandos subsequentes para associar a nova Issue gerada na respectiva coluna do GitHub Projects do repositório (ex: `Refine`, `Backlog` ou `Ready`).
 - Comemore a finalização do discovery!

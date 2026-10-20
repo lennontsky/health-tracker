@@ -1,9 +1,9 @@
 import { and, desc, eq } from 'drizzle-orm';
 import { unlink, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { db } from '../../db/client.js';
-import { meals } from '../../db/schema.js';
+import { mealItems, meals } from '../../db/schema.js';
+import { getUploadsDir, ensureUploadsDir } from '../../lib/uploads.js';
 
 export const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -12,10 +12,6 @@ export const ALLOWED_MIME_TYPES = new Set([
   'image/gif',
 ]);
 
-const mealUploadsDir = fileURLToPath(
-  new URL('../../data/uploads/meals', import.meta.url),
-);
-
 export type PhotoData = { buffer: Buffer; filename: string; mimetype: string };
 
 export async function savePhoto(photo: PhotoData) {
@@ -23,6 +19,7 @@ export async function savePhoto(photo: PhotoData) {
     return null;
   }
 
+  const mealUploadsDir = await ensureUploadsDir('meals');
   const extension = extname(photo.filename) || '.jpg';
   const fileName = `${crypto.randomUUID()}${extension}`;
   const filePath = join(mealUploadsDir, fileName);
@@ -35,6 +32,7 @@ export async function savePhoto(photo: PhotoData) {
 export async function deletePhotoFile(photoPath: string | null) {
   if (!photoPath) return;
 
+  const mealUploadsDir = getUploadsDir('meals');
   const fileName = photoPath.replace('/uploads/meals/', '');
   const filePath = join(mealUploadsDir, fileName);
 
@@ -45,68 +43,140 @@ export async function deletePhotoFile(photoPath: string | null) {
   }
 }
 
-export async function listMeals(userId: string, subjectId?: string) {
+export async function listMeals(userId: string, subjectId?: string, tag?: string) {
   const conditions = [eq(meals.userId, userId)];
   if (subjectId) {
     conditions.push(eq(meals.subjectId, subjectId));
   }
-  return db
-    .select()
-    .from(meals)
-    .where(and(...conditions))
-    .orderBy(desc(meals.eatenAt));
+  const result = await db.query.meals.findMany({
+    where: and(...conditions),
+    orderBy: desc(meals.eatenAt),
+    with: {
+      items: true,
+    },
+  });
+
+  if (tag) {
+    const normalizedTag = tag.toLowerCase().trim();
+    return result.filter((meal) =>
+      meal.tags?.some((t) => t.toLowerCase() === normalizedTag),
+    );
+  }
+
+  return result;
 }
 
 export async function getMeal(id: string, userId: string) {
-  const [current] = await db
-    .select()
-    .from(meals)
-    .where(
-      and(
-        eq(meals.id, id),
-        eq(meals.userId, userId),
-      ),
-    )
-    .limit(1);
-  return current;
+  const current = await db.query.meals.findFirst({
+    where: and(eq(meals.id, id), eq(meals.userId, userId)),
+    with: {
+      items: true,
+    },
+  });
+
+  return current ?? null;
 }
 
 export async function createMeal(userId: string, data: any, photoPath: string | null) {
-  const [meal] = await db
-    .insert(meals)
-    .values({
-      id: crypto.randomUUID(),
-      userId,
-      category: data.category,
-      description: data.description,
-      photoPath,
-      eatenAt: data.eatenAt
-        ? new Date(data.eatenAt).toISOString()
-        : new Date().toISOString(),
-    })
-    .returning();
-  return meal;
+  const mealId = crypto.randomUUID();
+  const eatenAt = data.eatenAt
+    ? new Date(data.eatenAt).toISOString()
+    : new Date().toISOString();
+
+  return db.transaction((tx) => {
+    const [meal] = tx
+      .insert(meals)
+      .values({
+        id: mealId,
+        userId,
+        subjectId: data.subjectId ?? null,
+        category: data.category,
+        description: data.description,
+        tags: data.tags ?? [],
+        photoPath,
+        eatenAt,
+      })
+      .returning()
+      .all();
+
+    let insertedItems: any[] = [];
+    if (Array.isArray(data.items) && data.items.length > 0) {
+      const itemsToInsert = data.items.map((item: any) => ({
+        id: item.id ?? crypto.randomUUID(),
+        mealId,
+        recipeId: item.recipeId ?? null,
+        userId,
+        name: item.name,
+        amount: item.amount,
+        unit: item.unit,
+      }));
+
+      insertedItems = tx
+        .insert(mealItems)
+        .values(itemsToInsert)
+        .returning()
+        .all();
+    }
+
+    return {
+      ...meal,
+      items: insertedItems,
+    };
+  });
 }
 
 export async function updateMeal(id: string, userId: string, data: any, photoPath?: string) {
-  const [meal] = await db
-    .update(meals)
-    .set({
-      category: data.category,
-      description: data.description,
-      eatenAt: data.eatenAt
-        ? new Date(data.eatenAt).toISOString()
-        : undefined,
-      photoPath,
-    })
-    .where(
-      and(
-        eq(meals.id, id),
-        eq(meals.userId, userId),
-      ),
-    )
-    .returning();
-  return meal;
+  const existing = await getMeal(id, userId);
+  if (!existing) return null;
+
+  return db.transaction((tx) => {
+    const updateValues: Record<string, any> = {};
+    if (data.category !== undefined) updateValues.category = data.category;
+    if (data.description !== undefined) updateValues.description = data.description;
+    if (data.tags !== undefined) updateValues.tags = data.tags;
+    if (data.eatenAt !== undefined) {
+      updateValues.eatenAt = new Date(data.eatenAt).toISOString();
+    }
+    if (photoPath !== undefined) updateValues.photoPath = photoPath;
+
+    let updatedMeal = existing;
+    if (Object.keys(updateValues).length > 0) {
+      const [m] = tx
+        .update(meals)
+        .set(updateValues)
+        .where(and(eq(meals.id, id), eq(meals.userId, userId)))
+        .returning()
+        .all();
+      updatedMeal = m as any;
+    }
+
+    let items = existing.items;
+    if (data.items !== undefined && Array.isArray(data.items)) {
+      // Remove itens anteriores e insere a nova lista atualizada
+      tx.delete(mealItems).where(and(eq(mealItems.mealId, id), eq(mealItems.userId, userId))).run();
+
+      if (data.items.length > 0) {
+        const itemsToInsert = data.items.map((item: any) => ({
+          id: item.id ?? crypto.randomUUID(),
+          mealId: id,
+          recipeId: item.recipeId ?? null,
+          userId,
+          name: item.name,
+          amount: item.amount,
+          unit: item.unit,
+        }));
+
+        items = tx.insert(mealItems).values(itemsToInsert).returning().all();
+      } else {
+        items = [];
+      }
+    }
+
+    return {
+      ...updatedMeal,
+      items,
+    };
+  });
 }
 
 export async function deleteMeal(id: string, userId: string) {

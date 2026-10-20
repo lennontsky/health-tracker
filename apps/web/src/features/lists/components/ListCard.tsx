@@ -11,7 +11,9 @@ import {
   Square,
   ChevronDown,
   ChevronUp,
+  Calendar,
 } from 'lucide-react';
+import { formatDate } from '../../../lib/date';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import {
   useCreateListItem,
@@ -69,7 +71,7 @@ export function ListCard({ list, onEdit, onDelete }: ListCardProps) {
       <div>
         {/* Header */}
         <div className="flex items-start justify-between gap-2 border-b pb-3 dark:border-gray-700">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <h3 className="font-semibold text-base text-gray-900 dark:text-gray-100">
                 {list.title}
@@ -82,7 +84,7 @@ export function ListCard({ list, onEdit, onDelete }: ListCardProps) {
               )}
             </div>
 
-            <div className="flex items-center gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               {list.visibility === 'personal' ? (
                 <span className="inline-flex items-center gap-1 text-gray-500 dark:text-gray-400">
                   <Lock className="h-3 w-3" /> Pessoal
@@ -90,6 +92,19 @@ export function ListCard({ list, onEdit, onDelete }: ListCardProps) {
               ) : (
                 <span className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400">
                   <Globe className="h-3 w-3" /> Pública
+                </span>
+              )}
+
+              {list.event && (
+                <span
+                  data-testid="linked-event-badge"
+                  className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60"
+                  title={`Vinculado ao evento: ${list.event.title}`}
+                >
+                  <Calendar className="h-3 w-3" />
+                  <span className="max-w-[150px] truncate">{list.event.title}</span>
+                  <span className="text-indigo-400 dark:text-indigo-500">·</span>
+                  <span>{formatDate(list.event.startTime)}</span>
                 </span>
               )}
             </div>

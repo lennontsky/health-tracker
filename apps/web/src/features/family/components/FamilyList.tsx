@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pencil, Plus, Trash2, Baby, Dog } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Pencil, Plus, Trash2, Baby, Dog, ClipboardList } from 'lucide-react';
 import type { Member, Dependent } from '@health-tracker/shared';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
@@ -128,6 +129,14 @@ export function FamilyList() {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1">
+                    <Link
+                      to={`/familia/perfil/${member.id}`}
+                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                      aria-label={`Ficha clínica de ${member.name}`}
+                    >
+                      <ClipboardList className="h-4 w-4" />
+                      <span className="hidden sm:inline">Ficha Clínica</span>
+                    </Link>
                     <button
                       type="button"
                       onClick={() => openEditMember(member)}
@@ -184,6 +193,14 @@ export function FamilyList() {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1">
+                    <Link
+                      to={`/familia/perfil/${dependent.id}`}
+                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                      aria-label={`Ficha clínica de ${dependent.name}`}
+                    >
+                      <ClipboardList className="h-4 w-4" />
+                      <span className="hidden sm:inline">Ficha Clínica</span>
+                    </Link>
                     <button
                       type="button"
                       onClick={() => openEditDependent(dependent)}

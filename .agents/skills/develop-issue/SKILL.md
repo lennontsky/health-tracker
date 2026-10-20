@@ -29,24 +29,22 @@ Siga este passo a passo para implementar uma solução já refinada:
 - Respeite a regra `.agents/rules/manual-validation-before-commit.md`: apresente as instruções de teste e aguarde a validação explícita do usuário antes de commitar ou fazer push.
 
 ## 4. Criar Pull Request e Atualizar Status
-Execute os comandos git abaixo para criar o PR com regras estritas:
+Para evitar corrupção de acentos e emojis (`??` / `?`) no Windows PowerShell, **nunca** passe o corpo do PR inline via `--body`. Salve o Markdown do template de PR em um arquivo temporário em UTF-8 (ex: na pasta `scratch/` do agente ou `.tmp-pr-body.md`) e use `--body-file`:
 
-```bash
-# 1. Faça o commit usando Conventional Commits
+```powershell
+# 1. Garanta o encoding UTF-8 na sessão PowerShell
+[Console]::InputEncoding = [Console]::OutputEncoding = $OutputEncoding = [System.Text.Encoding]::UTF8
+
+# 2. Faça o commit usando Conventional Commits
 git add .
 git commit -m "<tipo>(<modulo>): <mensagem-descritiva>"
 
-# 2. Empurre a branch
+# 3. Empurre a branch
 git push -u origin <tipo>/issue-<numero_da_issue>/<nome-da-branch>
 
-# 3. Abra o PR vinculando a issue, atribuindo ao desenvolvedor e definindo @lennontsky como reviewer
-gh pr create --assignee <username> --reviewer lennontsky --title "<tipo>(<modulo>): <titulo>" --body "## 📌 Contexto & Motivação
-Este PR implementa a solução aprovada na issue #X.
-Closes #X
-
----
-## 📝 Changelog
-- [x] Mudança XYZ"
+# 4. Abra o PR usando --body-file apontando para o arquivo UTF-8 (contendo o template de .agents/rules/git-and-pr.md)
+gh pr create --assignee <username> --reviewer lennontsky --title "<tipo>(<modulo>): <titulo>" --body-file "<caminho_arquivo_utf8.md>"
 ```
 
+*(Caso tenha criado o arquivo temporário dentro do repositório, remova-o imediatamente após o comando).*
 Após abrir o PR, mova o card da issue para a coluna **Waiting for Review** no GitHub Projects.

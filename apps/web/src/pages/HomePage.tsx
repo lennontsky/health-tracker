@@ -15,7 +15,7 @@ import {
 import type { DailyTimelineItem, CalendarFeedItem, PolaroidActivityPost } from '@health-tracker/shared';
 import { useDailySummary } from '../features/daily-summary/hooks/useDailySummary';
 import { HomeMedicationsCard } from '../features/daily-summary/components/HomeMedicationsCard';
-import { formatDateFull, formatRelative, formatTime } from '../lib/date';
+import { formatDateFull, formatRelative, formatTime, isPlannedTime } from '../lib/date';
 import { formatAppointmentInterval } from '../features/appointments/utils/duration';
 import { Card } from '../components/ui/Card';
 import { Modal } from '../components/ui/Modal';
@@ -160,20 +160,52 @@ export function HomePage() {
                       const iconConfig =
                         timelineIconMap[item.type] ?? timelineIconMap.mood;
                       const Icon = iconConfig.icon;
+                      const isPlanned = item.isPlanned ?? isPlannedTime(item.timestamp);
 
                       return (
-                        <div key={item.id} className="relative flex items-start gap-3">
+                        <div
+                          key={item.id}
+                          className={`relative flex items-start gap-3 transition-opacity ${
+                            isPlanned ? 'opacity-75' : ''
+                          }`}
+                        >
                           <div
-                            className={`absolute -left-6 mt-0.5 flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${iconConfig.color}`}
+                            className={`absolute -left-6 mt-0.5 flex h-6 w-6 items-center justify-center rounded-full border bg-white dark:bg-slate-900 ${
+                              isPlanned
+                                ? 'border-dashed border-slate-300 text-slate-400 dark:border-slate-700 dark:text-slate-500'
+                                : `border-slate-200 dark:border-slate-700 ${iconConfig.color}`
+                            }`}
                           >
                             <Icon className="h-3.5 w-3.5" />
                           </div>
 
-                          <div className="flex-1 rounded-lg border border-slate-100 bg-slate-50/50 p-3 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:bg-slate-800">
+                          <div
+                            className={`flex-1 rounded-lg border p-3 transition ${
+                              isPlanned
+                                ? 'border-dashed border-slate-200 bg-slate-50/30 hover:bg-slate-50/60 dark:border-slate-800 dark:bg-slate-800/30 dark:hover:bg-slate-800/50'
+                                : 'border-slate-100 bg-slate-50/50 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50 dark:hover:bg-slate-800'
+                            }`}
+                          >
                             <div className="flex flex-wrap items-center justify-between gap-1">
-                              <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                                {item.title}
-                              </span>
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`text-sm font-semibold ${
+                                    isPlanned
+                                      ? 'text-slate-600 dark:text-slate-300'
+                                      : 'text-slate-800 dark:text-slate-100'
+                                  }`}
+                                >
+                                  {item.title}
+                                </span>
+                                {isPlanned && (
+                                  <span
+                                    data-testid="timeline-planned-badge"
+                                    className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                  >
+                                    Planejado
+                                  </span>
+                                )}
+                              </div>
                               <div className="flex items-center gap-2">
                                 {item.badge && (
                                   <span

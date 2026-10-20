@@ -2,6 +2,7 @@ import {
   check,
   index,
   integer,
+  real,
   sqliteTable,
   text,
 } from 'drizzle-orm/sqlite-core';
@@ -103,8 +104,9 @@ export const medications = sqliteTable(
     subjectId: text('subject_id'),
     name: text('name').notNull(),
     dosage: text('dosage').notNull(),
-    scheduledTime: text('scheduled_time').notNull(),
+    scheduledTime: text('scheduled_time').notNull().default(''),
     dosesPerDay: integer('doses_per_day').notNull().default(1),
+    isAsNeeded: integer('is_as_needed', { mode: 'boolean' }).notNull().default(false),
     createdAt: text('created_at').notNull(),
   },
   (table) => ({
@@ -270,6 +272,7 @@ export const meals = sqliteTable(
     subjectId: text('subject_id'),
     category: text('category', { enum: ['breakfast', 'lunch', 'dinner', 'snack'] }).notNull(),
     description: text('description').notNull(),
+    tags: text('tags', { mode: 'json' }).$type<string[]>().notNull().default([]),
     photoPath: text('photo_path'),
     eatenAt: text('eaten_at').notNull(),
   },
@@ -277,6 +280,54 @@ export const meals = sqliteTable(
     categoryValid: check('meals_category_valid', sql`${table.category} IN ('breakfast', 'lunch', 'dinner', 'snack')`),
     userEatenAtIdx: index('meals_user_eaten_at_idx').on(table.userId, table.eatenAt),
     subjectIdIdx: index('meals_subject_id_idx').on(table.subjectId),
+  }),
+);
+
+export const mealItems = sqliteTable(
+  'meal_items',
+  {
+    id: text('id').primaryKey(),
+    mealId: text('meal_id').notNull().references(() => meals.id, { onDelete: 'cascade' }),
+    recipeId: text('recipe_id').references(() => recipes.id, { onDelete: 'set null' }),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    amount: real('amount').notNull(),
+    unit: text('unit', { enum: ['g', 'ml', 'unit', 'portion', 'tbsp', 'tsp', 'cup'] }).notNull(),
+  },
+  (table) => ({
+    mealIdIdx: index('meal_items_meal_id_idx').on(table.mealId),
+    recipeIdIdx: index('meal_items_recipe_id_idx').on(table.recipeId),
+    userIdIdx: index('meal_items_user_id_idx').on(table.userId),
+  }),
+);
+
+export const recipes = sqliteTable(
+  'recipes',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    description: text('description'),
+    instructions: text('instructions'),
+    servings: real('servings').notNull().default(1),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    userIdIdx: index('recipes_user_id_idx').on(table.userId),
+  }),
+);
+
+export const recipeIngredients = sqliteTable(
+  'recipe_ingredients',
+  {
+    id: text('id').primaryKey(),
+    recipeId: text('recipe_id').notNull().references(() => recipes.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    amount: real('amount').notNull(),
+    unit: text('unit', { enum: ['g', 'ml', 'unit', 'portion', 'tbsp', 'tsp', 'cup'] }).notNull(),
+  },
+  (table) => ({
+    recipeIdIdx: index('recipe_ingredients_recipe_id_idx').on(table.recipeId),
   }),
 );
 
@@ -327,12 +378,33 @@ export const substanceLogs = sqliteTable(
   }),
 );
 
+export const biometricLogs = sqliteTable(
+  'biometric_logs',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    familyId: text('family_id').references(() => families.id),
+    createdByUserId: text('created_by_user_id').references(() => users.id),
+    subjectId: text('subject_id'),
+    weight: real('weight'),
+    height: real('height'),
+    loggedAt: text('logged_at').notNull(),
+    notes: text('notes'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    userLoggedAtIdx: index('biometric_logs_user_logged_at_idx').on(table.userId, table.loggedAt),
+    subjectIdIdx: index('biometric_logs_subject_id_idx').on(table.subjectId),
+  }),
+);
+
 export const lists = sqliteTable(
   'lists',
   {
     id: text('id').primaryKey(),
     userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     subjectId: text('subject_id'),
+    eventId: text('event_id').references(() => events.id, { onDelete: 'set null' }),
     title: text('title').notNull(),
     visibility: text('visibility', { enum: ['personal', 'public'] }).notNull().default('personal'),
     notes: text('notes').notNull().default(''),
@@ -343,6 +415,7 @@ export const lists = sqliteTable(
   (table) => ({
     userIdIdx: index('lists_user_id_idx').on(table.userId),
     subjectIdIdx: index('lists_subject_id_idx').on(table.subjectId),
+    eventIdIdx: index('lists_event_id_idx').on(table.eventId),
   }),
 );
 
@@ -404,8 +477,10 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   events: many(events),
   tags: many(tags),
   meals: many(meals),
+  recipes: many(recipes),
   activities: many(activities),
   substanceLogs: many(substanceLogs),
+  biometricLogs: many(biometricLogs),
   integrations: many(integrations),
 }));
 
@@ -428,6 +503,7 @@ export const eventsRelations = relations(events, ({ one, many }) => ({
   createdBy: one(users, { fields: [events.createdByUserId], references: [users.id] }),
   tag: one(tags, { fields: [events.tagId], references: [tags.id] }),
   reactions: many(eventReactions),
+  lists: many(lists),
 }));
 
 export const eventReactionsRelations = relations(eventReactions, ({ one }) => ({
@@ -485,10 +561,26 @@ export const appointmentAttachmentsRelations = relations(appointmentAttachments,
   user: one(users, { fields: [appointmentAttachments.userId], references: [users.id] }),
 }));
 
-export const mealsRelations = relations(meals, ({ one }) => ({
+export const mealsRelations = relations(meals, ({ one, many }) => ({
   user: one(users, { fields: [meals.userId], references: [users.id] }),
   family: one(families, { fields: [meals.familyId], references: [families.id] }),
   createdBy: one(users, { fields: [meals.createdByUserId], references: [users.id] }),
+  items: many(mealItems),
+}));
+
+export const mealItemsRelations = relations(mealItems, ({ one }) => ({
+  meal: one(meals, { fields: [mealItems.mealId], references: [meals.id] }),
+  recipe: one(recipes, { fields: [mealItems.recipeId], references: [recipes.id] }),
+  user: one(users, { fields: [mealItems.userId], references: [users.id] }),
+}));
+
+export const recipesRelations = relations(recipes, ({ one, many }) => ({
+  user: one(users, { fields: [recipes.userId], references: [users.id] }),
+  ingredients: many(recipeIngredients),
+}));
+
+export const recipeIngredientsRelations = relations(recipeIngredients, ({ one }) => ({
+  recipe: one(recipes, { fields: [recipeIngredients.recipeId], references: [recipes.id] }),
 }));
 
 export const activitiesRelations = relations(activities, ({ one }) => ({
@@ -503,9 +595,16 @@ export const substanceLogsRelations = relations(substanceLogs, ({ one }) => ({
   createdBy: one(users, { fields: [substanceLogs.createdByUserId], references: [users.id] }),
 }));
 
+export const biometricLogsRelations = relations(biometricLogs, ({ one }) => ({
+  user: one(users, { fields: [biometricLogs.userId], references: [users.id] }),
+  family: one(families, { fields: [biometricLogs.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [biometricLogs.createdByUserId], references: [users.id] }),
+}));
+
 export const listsRelations = relations(lists, ({ one, many }) => ({
   user: one(users, { fields: [lists.userId], references: [users.id] }),
   items: many(listItems),
+  event: one(events, { fields: [lists.eventId], references: [events.id] }),
 }));
 
 export const listItemsRelations = relations(listItems, ({ one }) => ({
@@ -546,6 +645,7 @@ export const financeTransactions = sqliteTable('finance_transactions', {
   paymentMethod: text('payment_method', { enum: ['pix', 'credit_card', 'debit_card', 'meal_voucher', 'cash'] }).notNull(),
   authorName: text('author_name'),
   recurringBillId: text('recurring_bill_id'),
+  debtId: text('debt_id'),
   transactionDate: text('transaction_date').notNull(),
   createdAt: text('created_at').notNull(),
 });
@@ -558,6 +658,25 @@ export const financeRecurringBills = sqliteTable('finance_recurring_bills', {
   title: text('title').notNull(),
   expectedAmount: integer('expected_amount').notNull(), // Em centavos
   dueDay: integer('due_day').notNull(),
+  isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
+  createdAt: text('created_at').notNull(),
+});
+
+export const financeDebts = sqliteTable('finance_debts', {
+  id: text('id').primaryKey(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  familyId: text('family_id').references(() => families.id),
+  categoryId: text('category_id').references(() => financeCategories.id),
+  title: text('title').notNull(),
+  creditor: text('creditor').notNull(),
+  type: text('type').notNull().default('installments'),
+  installmentAmount: integer('installment_amount').notNull(), // Em centavos
+  totalInstallments: integer('total_installments').notNull(),
+  paidInstallments: integer('paid_installments').notNull().default(0),
+  totalAmount: integer('total_amount'), // Em centavos (para tipo 'free' ou total do contrato)
+  paidAmount: integer('paid_amount').notNull().default(0), // Em centavos (amortização prévia / entrada no modo livre)
+  startMonthYear: text('start_month_year').notNull(),
+  dueDay: integer('due_day').notNull().default(10),
   isActive: integer('is_active', { mode: 'boolean' }).notNull().default(true),
   createdAt: text('created_at').notNull(),
 });
@@ -577,6 +696,7 @@ export const financeCategoriesRelations = relations(financeCategories, ({ one, m
   family: one(families, { fields: [financeCategories.familyId], references: [families.id] }),
   transactions: many(financeTransactions),
   recurringBills: many(financeRecurringBills),
+  debts: many(financeDebts),
 }));
 
 export const financeTransactionsRelations = relations(financeTransactions, ({ one }) => ({
@@ -592,9 +712,39 @@ export const financeRecurringBillsRelations = relations(financeRecurringBills, (
   category: one(financeCategories, { fields: [financeRecurringBills.categoryId], references: [financeCategories.id] }),
 }));
 
+export const financeDebtsRelations = relations(financeDebts, ({ one }) => ({
+  user: one(users, { fields: [financeDebts.userId], references: [users.id] }),
+  family: one(families, { fields: [financeDebts.familyId], references: [families.id] }),
+  category: one(financeCategories, { fields: [financeDebts.categoryId], references: [financeCategories.id] }),
+}));
+
 export const financeBudgetsRelations = relations(financeBudgets, ({ one }) => ({
   user: one(users, { fields: [financeBudgets.userId], references: [users.id] }),
   family: one(families, { fields: [financeBudgets.familyId], references: [families.id] }),
 }));
 
+export const routineBlocks = sqliteTable(
+  'routine_blocks',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    subjectId: text('subject_id'),
+    title: text('title').notNull(),
+    area: text('area').notNull(),
+    daysOfWeek: text('days_of_week').notNull(),
+    startTime: text('start_time').notNull(),
+    endTime: text('end_time').notNull(),
+    color: text('color'),
+    notes: text('notes'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    userIdIdx: index('routine_blocks_user_id_idx').on(table.userId),
+    subjectIdIdx: index('routine_blocks_subject_id_idx').on(table.subjectId),
+  }),
+);
+
+export const routineBlocksRelations = relations(routineBlocks, ({ one }) => ({
+  user: one(users, { fields: [routineBlocks.userId], references: [users.id] }),
+}));
 

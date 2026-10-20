@@ -17,6 +17,7 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
 
 * **Gerenciamento de Monorepo**: `pnpm` workspaces[cite: 1].
 * **Back-end (`apps/api`)**: Node.js, TypeScript, Fastify, Drizzle ORM e SQLite (`better-sqlite3`)[cite: 1].
+  * **Governança de Migrações**: Todas as migrações geradas pelo Drizzle ORM possuem nomenclatura semântica obrigatória em `snake_case` auditada pelo script de arquitetura (`pnpm check:architecture`). Migrações iniciais legadas (`0001` e `0002`) são preservadas como exceções históricas protegidas (ver `.agents/rules/descriptive-migrations.md`).
 * **Front-end (`apps/web`)**: React, Vite, Tailwind CSS, TanStack Query (React Query), Recharts e Lucide React[cite: 1].
 * **Pacote Compartilhado (`packages/shared`)**: Validações com Zod e tipos TypeScript exportados[cite: 1].
 * **Infraestrutura**: Docker e Docker Compose[cite: 1].
@@ -114,11 +115,16 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
 
 * **RF12 - Backup e Restauração de Dados em Formato JSON**:
     * Operação 100% local no navegador e na API local, sem envio de dados para terceiros.
-    * **Exportação Completa**: Download de arquivo JSON padronizado (`health-tracker-backup-YYYY-MM-DD.json`) contendo todas as 22 tabelas do sistema, timestamp UTC e versão do schema.
+    * **Exportação Completa**: Download de arquivo JSON padronizado (`health-tracker-backup-YYYY-MM-DD.json`) contendo todas as 23 tabelas do sistema, timestamp UTC e versão do schema.
     * **Restauração com Dois Modos em Transação Atômica SQLite**:
         * **Substituir tudo (`replace`)**: Limpeza do banco respeitando ordem reversa de chaves estrangeiras e reinserção dos dados do backup.
         * **Mesclar dados (`merge`)**: Preservação dos dados locais e inclusão apenas de novos registros via `onConflictDoNothing` por ID.
     * Tela dedicada `/configuracoes` com avisos de segurança, seleção intuitiva de arquivos e invalidação global imediata de cache no TanStack Query.
+
+* **RF13 - Ficha Clínica e Evolução Biométrica do Membro (`/familia/perfil/:id`)**:
+    * Prontuário individualizado para cada membro adulto ou dependente (criança/pet) da família.
+    * **Evolução Biométrica**: Registro de Peso (kg) e Altura (cm) com data/hora e observações, cálculo automático de IMC estimado e tabela histórica de evolução.
+    * **Resumo Médico Consolidado**: Exibição unificada das prescrições de medicamentos ativas e das próximas/últimas consultas médicas vinculadas ao `subjectId` do perfil.
 
 ---
 
@@ -239,6 +245,18 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
  ├── category (TEXT) ['prescription' | 'certificate' | 'exam_request' | 'report' | 'other']
  ├── expires_at (TIMESTAMP / Opcional)
  └── created_at (TIMESTAMP)
+
+ BiometricLogs
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ ├── family_id (FK -> Families.id / Opcional)
+ ├── created_by_user_id (FK -> Users.id / Opcional)
+ ├── subject_id (UUID / Indexado)
+ ├── weight (REAL / Opcional)
+ ├── height (REAL / Opcional)
+ ├── logged_at (TIMESTAMP)
+ ├── notes (TEXT / Opcional)
+ └── created_at (TIMESTAMP)
 ```
 
 ---
@@ -254,6 +272,7 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 | Sintomas | `GET/POST /api/symptoms`, `GET/POST/PATCH/DELETE /api/symptoms/log` |
 | Sono | `GET/POST/PATCH/DELETE /api/sleep` |
 | Refeições | `GET/POST/DELETE /api/meals` (multipart para foto) |
+| **Biometria** | `GET/POST /api/biometrics` (filtro `?subjectId=`), `DELETE /api/biometrics/:id` |
 | **Consultas** | `GET /api/appointments` (filtro `?status=&subjectId=`), `GET /api/appointments/specialties`, `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id`, `POST /api/appointments/:id/attachments` (multipart), `DELETE /api/appointments/:id/attachments/:attachmentId` |
 | **Família** | `GET /api/family/members-and-dependents`, `POST/PATCH/DELETE /api/family/members`, `POST/DELETE /api/family/members/:id/avatar` (multipart), `POST/PATCH/DELETE /api/family/dependents` |
 | **Tags** | `GET/POST /api/tags`, `PATCH/DELETE /api/tags/:id` |
@@ -266,15 +285,18 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 
 ## 6. 🤖 Agent Skills
 
-Este projeto possui extensões (em `.agents/skills`) para governar os Agentes Autônomos (Google Antigravity, etc):
+Este projeto possui extensões (em `.agents/skills`) para governar os Agentes Autônomos (Google Antigravity, etc), todas padronizadas para gravar descrições e comentários via `--body-file` em UTF-8 no GitHub CLI (`gh`):
 
 - **`bug-to-backlog`**: Recebe prints/erros, faz perguntas iterativas e cria a Issue estruturada do Bug com causa raiz para entrar no backlog de desenvolvimento.
 - **`idea-to-backlog`**: Atua como PM de discovery, convertendo pedidos abstratos do usuário em features fechadinhas e estruturadas na coluna Backlog/Refine.
 - **`organize-dump`**: Analisa, agrupa e refina ideias soltas acumuladas no Dump do GitHub Projects.
+- **`organize-backlog`**: Alinhamento estratégico do Backlog e Roadmap via entrevista interativa (modo grill-me), triando cards entre Refine, Backlog e Dump, aplicando labels e atualizando o `docs/roadmap.md`.
 - **`refine-issue`**: Analisa issues no Backlog ou Refine, elabora plano de implementação detalhado e move para Ready após aprovação.
 - **`develop-issue`**: Pega uma issue da coluna Ready, atribui ao desenvolvedor responsável, implementa seguindo o plano aprovado, valida localmente e abre o Pull Request com assignee.
+- **`resolve-issue`**: Automatiza o ciclo ponta a ponta de resolução de uma issue (plano, implementação, auditoria arquitetural e abertura de PR).
 - **`address-feedback`**: Escopo focado. Pega um PR ativo, lê os feedbacks apontados pelo humano via GitHub CLI e aplica correções na branch.
 - **`validate-architecture`**: Audita a branch atual contra as premissas inegociáveis do projeto, decisões arquiteturais (ADRs) e limites do monorepo (`docs/README.md`, `docs/adrs/` e `.agents/rules/`).
+- **`deploy-prod`**: Atualiza o ambiente de produção local sincronizando a branch `main`, fazendo backup do banco SQLite e recriando os containers Docker.
 
 ---
 

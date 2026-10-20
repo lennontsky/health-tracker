@@ -12,6 +12,11 @@ import {
 } from '../../lib/date';
 import { formatAppointmentInterval } from '../../features/appointments/utils/duration';
 import { formatSentenceCase } from '../../lib/string';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { payFinanceRecurringBill } from '../../features/finance/api/finance';
+import { formatCentsToBRL, parseBRLInputToCents } from '../../features/finance/utils/currency';
+import type { PaymentMethod } from '../../features/finance/types';
+import { useFamily } from '../../features/family/hooks/useFamily';
 import {
   Clock,
   MapPin,
@@ -22,9 +27,15 @@ import {
   RotateCw,
   Copy,
   Dumbbell,
+  Receipt,
+  CheckCircle2,
+  CheckSquare,
+  Plus,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useEventLists, useUpdateListItem, useCreateList } from '../../features/lists/hooks/useLists';
+import { ListFormModal } from '../../features/lists/components/ListFormModal';
 
 type EventDetailPopoverProps = {
   item: CalendarFeedItem | null;
@@ -42,10 +53,28 @@ export function EventDetailPopover({
   onDuplicate,
 }: EventDetailPopoverProps) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const deleteEventMutation = useDeleteEvent();
   const updateEventMutation = useUpdateEvent();
   const deleteAppointmentMutation = useDeleteAppointment();
   const updateAppointmentMutation = useUpdateAppointment();
+
+  const { data: familyData } = useFamily();
+  const familyMembers = familyData?.members || [];
+
+  const baseEventId =
+    item?.type === 'event'
+      ? (
+          item.recurringEventId ||
+          (item.originalItem as CalendarEvent)?.recurringEventId ||
+          item.id
+        ).replace(/_occ_\d+$/, '')
+      : null;
+
+  const { data: linkedLists = [] } = useEventLists(baseEventId);
+  const updateListItemMutation = useUpdateListItem();
+  const createListMutation = useCreateList();
+  const [isCreateListModalOpen, setIsCreateListModalOpen] = useState(false);
 
   const [isEditingTime, setIsEditingTime] = useState(false);
   const [quickStartLocal, setQuickStartLocal] = useState('');
@@ -56,13 +85,53 @@ export function EventDetailPopover({
   const [isEditTimeScopeOpen, setIsEditTimeScopeOpen] = useState(false);
   const [pendingQuickTimes, setPendingQuickTimes] = useState<{ start: string; end: string } | null>(null);
 
+  // Estados para quitação de conta fixa
+  const [actualAmountStr, setActualAmountStr] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix');
+  const [authorName, setAuthorName] = useState('');
+  const [isPaidLocally, setIsPaidLocally] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+
+  const payBillMutation = useMutation({
+    mutationFn: (data: { id: string; actualAmount: number; authorName?: string; paymentMethod: PaymentMethod }) =>
+      payFinanceRecurringBill(data.id, {
+        actualAmount: data.actualAmount,
+        authorName: data.authorName,
+        paymentMethod: data.paymentMethod,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['calendar'] });
+      queryClient.invalidateQueries({ queryKey: ['finance'] });
+      queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+      setIsPaidLocally(true);
+    },
+  });
+
+  useEffect(() => {
+    if (item?.billDetails) {
+      setActualAmountStr(((item.billDetails.expectedAmount || 0) / 100).toFixed(2));
+      setIsPaidLocally(item.billDetails.status === 'paid');
+      setPaymentMethod('pix');
+      setAuthorName(familyMembers[0]?.name || '');
+      setPayError(null);
+    } else {
+      setIsPaidLocally(false);
+    }
+  }, [item, familyMembers]);
+
   if (!item || !open) return null;
 
   const isAppointment = item.type === 'appointment';
-  const tagColor = item.tag?.color || (isAppointment ? '#10b981' : '#6366f1');
+  const isRecurringBill = item.type === 'recurring_bill';
+  const isPaid = isPaidLocally || item.billDetails?.status === 'paid';
+
+  const tagColor =
+    item.tag?.color ||
+    (isRecurringBill ? (isPaid ? '#10b981' : '#f59e0b') : isAppointment ? '#10b981' : '#6366f1');
 
   const isRecurring = Boolean(
     !isAppointment &&
+      !isRecurringBill &&
       (item.isRecurring ||
         item.recurringEventId ||
         (item.originalItem as CalendarEvent)?.isRecurring ||
@@ -197,7 +266,7 @@ export function EventDetailPopover({
     <Modal
       open={open}
       onClose={onClose}
-      title={isAppointment ? 'Consulta Médica' : 'Detalhes do Evento'}
+      title={isRecurringBill ? 'Conta Fixa Recorrente' : isAppointment ? 'Consulta Médica' : 'Detalhes do Evento'}
     >
       <div className="space-y-4">
         {/* Cabeçalho do item com tag */}
@@ -215,7 +284,7 @@ export function EventDetailPopover({
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: tagColor }}
                 />
-                {formatSentenceCase(item.tag?.name || (isAppointment ? 'Saúde' : 'Geral'))}
+                {formatSentenceCase(item.tag?.name || (isRecurringBill ? 'Conta Fixa' : isAppointment ? 'Saúde' : 'Geral'))}
               </span>
 
               {isRecurring && (
@@ -226,24 +295,48 @@ export function EventDetailPopover({
               )}
             </div>
 
-            <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-slate-100">
-              {item.title} {durationStr ? `(${durationStr})` : ''}
+            <h3 className="mt-2 text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              {isRecurringBill && <Receipt className="h-4 w-4 text-slate-400 shrink-0" />}
+              <span>{item.title}</span>
+              {durationStr ? `(${durationStr})` : ''}
             </h3>
           </div>
 
-          {isAppointment && item.status && (
+          {isRecurringBill ? (
+            <span
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${
+                isPaid
+                  ? 'border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-300'
+                  : 'border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-300'
+              }`}
+            >
+              {isPaid ? (
+                <>
+                  <CheckCircle2 className="h-3 w-3" />
+                  Pago
+                </>
+              ) : (
+                <>
+                  <Clock className="h-3 w-3" />
+                  Pendente
+                </>
+              )}
+            </span>
+          ) : isAppointment && item.status ? (
             <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-700 dark:bg-slate-800 dark:text-slate-300">
               {item.status === 'draft' ? 'Rascunho' : item.status}
             </span>
-          )}
+          ) : null}
         </div>
 
-        {/* Horário */}
+        {/* Horário ou Vencimento */}
         <div className="rounded-lg border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
               <Clock className="h-4 w-4 text-slate-400" />
-              {item.isAllDay ? (
+              {isRecurringBill ? (
+                <span>Vencimento em {formatDate(item.startTime)} (Dia {item.billDetails?.dueDay || ''})</span>
+              ) : item.isAllDay ? (
                 <span>Dia Inteiro ({formatDate(item.startTime)})</span>
               ) : (
                 <span>
@@ -252,7 +345,7 @@ export function EventDetailPopover({
               )}
             </div>
 
-            {!item.isAllDay && !isEditingTime && (
+            {!isRecurringBill && !item.isAllDay && !isEditingTime && (
               <button
                 type="button"
                 onClick={handleStartEditTime}
@@ -316,6 +409,140 @@ export function EventDetailPopover({
             </div>
           )}
         </div>
+
+        {/* Detalhes e Quitação da Conta Fixa */}
+        {isRecurringBill && item.billDetails && (
+          <div className="space-y-3">
+            <div className="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Valor Previsto</span>
+                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                    {formatCentsToBRL(item.billDetails.expectedAmount)}
+                  </span>
+                </div>
+                {isPaid && (
+                  <div>
+                    <span className="text-slate-400 dark:text-slate-500 block text-[11px]">Valor Efetivo Pago</span>
+                    <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                      {formatCentsToBRL(item.billDetails.paidAmount || item.billDetails.expectedAmount)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {isPaid && item.billDetails.paidAt && (
+                <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400 border-t border-slate-100 pt-2 dark:border-slate-800">
+                  Quitado em: {formatDate(item.billDetails.paidAt)}
+                </div>
+              )}
+            </div>
+
+            {/* Se Pendente, exibe o formulário de quitação rápida */}
+            {!isPaid ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!item.billDetails?.billId) return;
+                  const amountInCents = parseBRLInputToCents(actualAmountStr);
+                  if (amountInCents <= 0) {
+                    setPayError('O valor deve ser maior que zero.');
+                    return;
+                  }
+                  try {
+                    setPayError(null);
+                    await payBillMutation.mutateAsync({
+                      id: item.billDetails.billId,
+                      actualAmount: amountInCents,
+                      authorName: authorName.trim() || undefined,
+                      paymentMethod,
+                    });
+                  } catch (err: any) {
+                    console.error('Falha ao quitar conta fixa', err);
+                    setPayError(err?.message || 'Erro ao processar pagamento.');
+                  }
+                }}
+                className="rounded-lg border border-amber-200 bg-amber-50/40 p-3 space-y-3 dark:border-amber-900/40 dark:bg-amber-950/20"
+              >
+                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-200">
+                  <Receipt className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  <span>Quitação Rápida</span>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Valor Real Efetivo (R$)*
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={actualAmountStr}
+                    onChange={(e) => setActualAmountStr(e.target.value)}
+                    placeholder="0,00"
+                    className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Forma de Pagamento
+                    </label>
+                    <select
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                      className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    >
+                      <option value="pix">Pix</option>
+                      <option value="credit_card">Cartão de Crédito</option>
+                      <option value="debit_card">Cartão de Débito</option>
+                      <option value="cash">Dinheiro</option>
+                      <option value="meal_voucher">Vale Refeição</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Quem Pagou
+                    </label>
+                    <input
+                      type="text"
+                      value={authorName}
+                      onChange={(e) => setAuthorName(e.target.value)}
+                      placeholder="Nome do pagador"
+                      className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+
+                {payError && (
+                  <div className="text-[11px] text-red-600 dark:text-red-400">
+                    {payError}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={payBillMutation.isPending}
+                  className="w-full rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>{payBillMutation.isPending ? 'Confirmando...' : 'Confirmar Quitação'}</span>
+                </button>
+              </form>
+            ) : (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/20">
+                <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-semibold text-xs">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Conta quitada com sucesso!</span>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-600 dark:text-slate-400">
+                  O valor efetivo foi lançado como despesa no extrato do Módulo Financeiro.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Detalhes de Exercício se houver */}
         {(() => {
@@ -387,54 +614,174 @@ export function EventDetailPopover({
           </div>
         )}
 
+        {/* Seção de Lista / Checklist Vinculada */}
+        {baseEventId && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span className="flex items-center gap-1.5">
+                <CheckSquare className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                Lista / Checklist Vinculada
+              </span>
+              {linkedLists.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setIsCreateListModalOpen(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 hover:text-emerald-700 dark:text-emerald-400"
+                >
+                  <Plus className="h-3 w-3" />
+                  <span>Criar checklist</span>
+                </button>
+              )}
+            </div>
+
+            {linkedLists.length > 0 ? (
+              <div className="space-y-2">
+                {linkedLists.map((list) => {
+                  const items = list.items ?? [];
+                  return (
+                    <div
+                      key={list.id}
+                      className="rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/40"
+                    >
+                      <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-slate-700/60">
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">
+                          {list.title}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            navigate('/listas');
+                          }}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                        >
+                          <span>Abrir Lista</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      {items.length > 0 ? (
+                        <div className="mt-2 space-y-1.5 max-h-40 overflow-y-auto">
+                          {items.map((listItem) => (
+                            <label
+                              key={listItem.id}
+                              className="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300 hover:opacity-80"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={listItem.checked}
+                                onChange={() =>
+                                  updateListItemMutation.mutate({
+                                    listId: list.id,
+                                    itemId: listItem.id,
+                                    input: { checked: !listItem.checked },
+                                  })
+                                }
+                                className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                              />
+                              <span
+                                className={
+                                  listItem.checked
+                                    ? 'line-through text-slate-400 dark:text-slate-500'
+                                    : ''
+                                }
+                              >
+                                {listItem.body}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-2 text-[11px] text-slate-400 dark:text-slate-500 italic">
+                          Nenhum item adicionado ainda.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="rounded-lg border border-dashed border-slate-200 p-3 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                Nenhuma lista vinculada a este evento.
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Ações de rodapé */}
         <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={deleteEventMutation.isPending || deleteAppointmentMutation.isPending}
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors"
-          >
-            <Trash2 className="h-4 w-4" />
-            <span>Excluir</span>
-          </button>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onDuplicate?.(item);
-              }}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              <span>Duplicar</span>
-            </button>
-
-            {isAppointment ? (
-              <button
-                type="button"
-                onClick={handleGoToAppointments}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                <span>Ver em Consultas</span>
-              </button>
-            ) : (
+          {isRecurringBill ? (
+            <>
               <button
                 type="button"
                 onClick={() => {
                   onClose();
-                  onEditEvent(item);
+                  navigate('/financeiro');
                 }}
-                className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+                className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
               >
-                <Edit2 className="h-3.5 w-3.5" />
-                <span>Editar</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Ver no Módulo Financeiro</span>
               </button>
-            )}
-          </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors"
+              >
+                Fechar
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={handleDelete}
+                disabled={deleteEventMutation.isPending || deleteAppointmentMutation.isPending}
+                className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>Excluir</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onDuplicate?.(item);
+                  }}
+                  className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Duplicar</span>
+                </button>
+
+                {isAppointment ? (
+                  <button
+                    type="button"
+                    onClick={handleGoToAppointments}
+                    className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>Ver em Consultas</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onEditEvent(item);
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+                  >
+                    <Edit2 className="h-3.5 w-3.5" />
+                    <span>Editar</span>
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -456,6 +803,20 @@ export function EventDetailPopover({
           isLoading={updateEventMutation.isPending}
           onClose={() => setIsEditTimeScopeOpen(false)}
           onConfirm={handleConfirmEditTimeScope}
+        />
+      )}
+
+      {isCreateListModalOpen && baseEventId && (
+        <ListFormModal
+          isOpen={isCreateListModalOpen}
+          initialEventId={baseEventId}
+          initialTitle={`Checklist: ${item.title}`}
+          onClose={() => setIsCreateListModalOpen(false)}
+          onSubmit={async (data) => {
+            await createListMutation.mutateAsync(data);
+            setIsCreateListModalOpen(false);
+          }}
+          isSubmitting={createListMutation.isPending}
         />
       )}
     </Modal>

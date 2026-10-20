@@ -9,8 +9,17 @@ import type {
 import { api } from '../../../lib/api-client';
 
 export const listsApi = {
-  list: (subjectId?: string) =>
-    api.get<ListResponse[]>(subjectId ? `/api/lists?subjectId=${encodeURIComponent(subjectId)}` : '/api/lists'),
+  list: (params?: string | { subjectId?: string; eventId?: string }) => {
+    const searchParams = new URLSearchParams();
+    if (typeof params === 'string') {
+      if (params) searchParams.set('subjectId', params);
+    } else if (params) {
+      if (params.subjectId) searchParams.set('subjectId', params.subjectId);
+      if (params.eventId) searchParams.set('eventId', params.eventId);
+    }
+    const query = searchParams.toString();
+    return api.get<ListResponse[]>(query ? `/api/lists?${query}` : '/api/lists');
+  },
 
   getById: (id: string, subjectId?: string) =>
     api.get<ListResponse>(subjectId ? `/api/lists/${id}?subjectId=${encodeURIComponent(subjectId)}` : `/api/lists/${id}`),

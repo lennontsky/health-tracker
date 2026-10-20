@@ -1,16 +1,23 @@
 import { api } from '../../../lib/api-client';
 import type {
   CreateFinanceCategoryInput,
+  CreateFinanceDebtInput,
   CreateFinanceRecurringBillInput,
   CreateFinanceTransactionInput,
+  ExportFinanceSpreadsheetResponse,
+  ImportFinanceSpreadsheetInput,
+  ImportFinanceSpreadsheetResult,
+  PayFinanceDebtInstallmentInput,
   PayFinanceRecurringBillInput,
   UpdateFinanceBudgetInput,
   UpdateFinanceCategoryInput,
+  UpdateFinanceDebtInput,
   UpdateFinanceRecurringBillInput,
   UpdateFinanceTransactionInput,
 } from '@health-tracker/shared';
 import type {
   FinanceCategory,
+  FinanceDebt,
   FinanceRecurringBill,
   FinanceSummary,
   FinanceTransaction,
@@ -118,6 +125,43 @@ export async function payFinanceRecurringBill(
 }
 
 // ==========================================
+// DÍVIDAS, EMPRÉSTIMOS E PARCELAMENTOS (Issue #129)
+// ==========================================
+
+export async function fetchFinanceDebts(monthYear?: string): Promise<FinanceDebt[]> {
+  const query = monthYear ? `?monthYear=${monthYear}` : '';
+  return api.get<FinanceDebt[]>(`/api/finance/debts${query}`);
+}
+
+export async function createFinanceDebt(data: CreateFinanceDebtInput): Promise<FinanceDebt> {
+  return api.post<FinanceDebt>('/api/finance/debts', data);
+}
+
+export async function updateFinanceDebt(
+  id: string,
+  data: UpdateFinanceDebtInput,
+): Promise<FinanceDebt> {
+  return api.patch<FinanceDebt>(`/api/finance/debts/${id}`, data);
+}
+
+export async function deleteFinanceDebt(id: string): Promise<void> {
+  return api.delete<void>(`/api/finance/debts/${id}`);
+}
+
+export async function payFinanceDebtInstallment(
+  id: string,
+  data: PayFinanceDebtInstallmentInput,
+): Promise<{
+  debtId: string;
+  paidAmount: number;
+  installmentNumber: number;
+  debt: FinanceDebt;
+  transaction: FinanceTransaction;
+}> {
+  return api.post(`/api/finance/debts/${id}/pay`, data);
+}
+
+// ==========================================
 // ORÇAMENTO E RESUMO MENSAL
 // ==========================================
 
@@ -143,3 +187,26 @@ export async function saveFinanceBudget(
 export async function fetchFinanceSummary(monthYear: string): Promise<FinanceSummary> {
   return api.get<FinanceSummary>(`/api/finance/summary/${monthYear}`);
 }
+
+// ==========================================
+// PLANILHA MENSAL (.XLSX)
+// ==========================================
+
+export async function exportFinanceSpreadsheetData(
+  monthYear?: string,
+): Promise<ExportFinanceSpreadsheetResponse> {
+  const query = monthYear ? `?monthYear=${encodeURIComponent(monthYear)}` : '';
+  return api.get<ExportFinanceSpreadsheetResponse>(
+    `/api/finance/spreadsheet/export${query}`,
+  );
+}
+
+export async function importFinanceSpreadsheetData(
+  data: ImportFinanceSpreadsheetInput,
+): Promise<ImportFinanceSpreadsheetResult> {
+  return api.post<ImportFinanceSpreadsheetResult>(
+    '/api/finance/spreadsheet/import',
+    data,
+  );
+}
+

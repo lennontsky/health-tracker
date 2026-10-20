@@ -142,4 +142,19 @@ describe('Family Service - Avatar Management', () => {
 
     expect(result).toEqual({ id: 'user-1', name: 'Alice', familyId: 'fam-1', avatarUrl: null });
   });
+
+  it('should save avatar photo and return relative upload url', async () => {
+    const { saveAvatarPhoto, deleteAvatarFile } = await import('./family.service.js');
+    const avatarUrl = await saveAvatarPhoto({
+      buffer: Buffer.from('fake-avatar-data'),
+      filename: 'perfil.png',
+      mimetype: 'image/png',
+    });
+
+    expect(avatarUrl).toMatch(/^\/uploads\/avatars\/[a-f0-9-]+(\.png)$/);
+
+    // Deve deletar sem lançar erro
+    await expect(deleteAvatarFile(avatarUrl)).resolves.toBeUndefined();
+    await expect(deleteAvatarFile(null)).resolves.toBeUndefined();
+  });
 });

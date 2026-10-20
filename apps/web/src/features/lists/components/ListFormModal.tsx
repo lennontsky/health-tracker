@@ -5,9 +5,11 @@ import { X, Lock, Globe, Star } from 'lucide-react';
 interface ListFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: CreateListInput) => void;
+  onSubmit: (data: CreateListInput) => void | Promise<void>;
   initialData?: ListResponse | null;
   isSubmitting?: boolean;
+  initialEventId?: string | null;
+  initialTitle?: string;
 }
 
 export function ListFormModal({
@@ -16,38 +18,60 @@ export function ListFormModal({
   onSubmit,
   initialData,
   isSubmitting = false,
+  initialEventId,
+  initialTitle,
 }: ListFormModalProps) {
   const [title, setTitle] = useState('');
   const [visibility, setVisibility] = useState<ListVisibility>('personal');
   const [notes, setNotes] = useState('');
   const [isFeatured, setIsFeatured] = useState(false);
+  const [eventId, setEventId] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmittingLocal, setIsSubmittingLocal] = useState(false);
 
   useEffect(() => {
+    setErrorMessage(null);
+    setIsSubmittingLocal(false);
     if (initialData) {
       setTitle(initialData.title);
       setVisibility(initialData.visibility);
       setNotes(initialData.notes ?? '');
       setIsFeatured(initialData.isFeatured);
+      setEventId(initialData.eventId ?? null);
     } else {
-      setTitle('');
+      setTitle(initialTitle || '');
       setVisibility('personal');
       setNotes('');
       setIsFeatured(false);
+      setEventId(initialEventId ?? null);
     }
-  }, [initialData, isOpen]);
+  }, [initialData, isOpen, initialTitle, initialEventId]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    onSubmit({
-      title: title.trim(),
-      visibility,
-      notes: notes.trim(),
-      isFeatured,
-    });
+    setErrorMessage(null);
+    setIsSubmittingLocal(true);
+    try {
+      await onSubmit({
+        title: title.trim(),
+        visibility,
+        notes: notes.trim(),
+        isFeatured,
+        eventId: eventId || undefined,
+      });
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+        (err as Error)?.message ||
+        'Falha ao salvar a lista. Tente novamente.';
+      setErrorMessage(msg);
+    } finally {
+      setIsSubmittingLocal(false);
+    }
   };
 
   return (
@@ -67,6 +91,12 @@ export function ListFormModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {errorMessage && (
+            <div className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+              {errorMessage}
+            </div>
+          )}
+
           <div>
             <label className="block text-sm font-medium mb-1">Título da Lista</label>
             <input
@@ -146,10 +176,14 @@ export function ListFormModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isSubmittingLocal}
               className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
             >
-              {isSubmitting ? 'Salvando...' : initialData ? 'Salvar Alterações' : 'Criar Lista'}
+              {(isSubmitting || isSubmittingLocal)
+                ? 'Salvando...'
+                : initialData
+                ? 'Salvar Alterações'
+                : 'Criar Lista'}
             </button>
           </div>
         </form>

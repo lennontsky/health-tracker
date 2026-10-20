@@ -74,4 +74,51 @@ describe('API Integration & Foreign Key Error Handling', () => {
     expect(body).toHaveProperty('enabled');
     expect(body).toHaveProperty('formToken');
   });
+
+  it('should create and list biometric logs filtered by subjectId', async () => {
+    const subjectId = '00000000-0000-4000-b000-000000000001';
+
+    const postResponse = await app.inject({
+      method: 'POST',
+      url: '/api/biometrics',
+      payload: {
+        subjectId,
+        weight: 68.5,
+        height: 165,
+        loggedAt: '2026-10-17T10:00:00.000Z',
+        notes: 'Checkup mensal',
+      },
+    });
+
+    expect(postResponse.statusCode).toBe(201);
+    const created = postResponse.json();
+    expect(created).toHaveProperty('id');
+    expect(created.weight).toBe(68.5);
+    expect(created.height).toBe(165);
+    expect(created.subjectId).toBe(subjectId);
+    expect(created.userId).toBe('00000000-0000-0000-0000-000000000001');
+
+    const getResponse = await app.inject({
+      method: 'GET',
+      url: `/api/biometrics?subjectId=${subjectId}`,
+    });
+
+    expect(getResponse.statusCode).toBe(200);
+    const logs = getResponse.json();
+    expect(Array.isArray(logs)).toBe(true);
+    expect(logs.some((item: any) => item.id === created.id)).toBe(true);
+  });
+
+  it('should return 400 Bad Request when creating a biometric log without weight or height', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/biometrics',
+      payload: {
+        notes: 'Apenas observação',
+      },
+    });
+
+    expect(response.statusCode).toBe(400);
+  });
 });
+

@@ -66,6 +66,17 @@ Ideal para rodar a aplicação em casa de forma definitiva (ex: Raspberry Pi, NA
   pnpm prod:down
   ```
 
+- **Como atualizar a produção com a `main` em 1 comando (`prod:deploy`):**
+  ```bash
+  pnpm prod:deploy
+  ```
+  *(ou `bash scripts/deploy-prod.sh` no Git Bash)*
+  Mesmo rodando de dentro da pasta de desenvolvimento (`~/dev/pessoal/health-tracker`), o script:
+  1. Verifica se o **Docker Desktop** está rodando (e o inicia automaticamente se estiver fechado).
+  2. Acessa o diretório de produção (`C:\Users\clara\dev\pessoal\prod\health-tracker`, configurável via `HT_PROD_DIR`) e atualiza a branch `main` (`git pull --ff-only origin main`).
+  3. Faz backup preventivo automático do banco SQLite em `data/backups/` (mantendo os últimos 5 backups).
+  4. Executa `docker compose down` + `docker compose up -d --build` e exibe o banner com os IPs de acesso na rede local.
+
 ## 🔒 Acesso Remoto Seguro (Tailscale & MagicDNS)
 
 Para acessar o **Health Tracker** fora de casa (no 4G/5G ou Wi-Fi externo) com segurança total e sem expor portas na internet:
@@ -79,8 +90,9 @@ Para acessar o **Health Tracker** fora de casa (no 4G/5G ou Wi-Fi externo) com s
 
 ## 💾 Backup e Migração do Banco de Dados (SQLite)
 
-Os dados da sua família ficam salvos com segurança em um arquivo local no caminho `./data/sqlite/health.db`.
+Os dados da sua família ficam salvos com segurança em um arquivo local no caminho `./data/sqlite/health-tracker.db`.
 
+- **Backup Automático no Deploy:** Sempre que você roda `pnpm prod:deploy`, um backup com timestamp é criado automaticamente em `./data/backups/` (mantendo as 5 versões mais recentes).
 - **Backup Manual:** Basta copiar a pasta `./data/sqlite` para um pendrive, HD externo ou serviço de nuvem privada.
 - **Restauração / Migração para novo servidor:** Instale o Docker no novo servidor, copie a pasta `./data/sqlite` para a raiz do repositório no novo servidor e execute `pnpm prod:up`.
 
@@ -98,5 +110,7 @@ Este repositório possui Skills customizadas (em `.agents/skills`) para padroniz
 
 - **`bug-to-backlog`**: Atua como QA/Triagem. Recebe relatos de erros, investiga o impacto no código interativamente e estrutura uma Issue oficial de *Bug* com passos de reprodução, expectativa, logs, causa raiz provável e sugestão de prioridade (`Refine` ou `Ready`).
 - **`idea-to-backlog`**: Atua como Product Manager. Realiza o "discovery" de ideias vagas com o usuário, refinando requisitos de banco de dados, UX e MVP antes de criar uma Issue oficial de nova *Feature*.
-- **`gerenciar-ciclo-de-vida-issue`**: Skill mestre. Guia o desenvolvimento de código dependendo da fase do GitHub Projects (Dump -> Refine -> Ready -> In Progress -> Waiting for Review).
+- **`refine-issue` / `develop-issue` / `resolve-issue`**: Guiam o refinamento e desenvolvimento de código seguindo o fluxo do GitHub Projects (`Dump` -> `Refine` -> `Ready` -> `In Progress` -> `Waiting for Review`).
 - **`address-feedback`**: Usa feedbacks apontados pelo usuário no PR em revisão e garante o conserto local da branch e o push atualizado.
+- **`validate-architecture`**: Audita a branch atual contra os 4 pilares arquiteturais do monorepo antes de abrir PRs.
+- **`deploy-prod`**: Atualiza o ambiente de produção local (`C:\Users\clara\dev\pessoal\prod\health-tracker`) sincronizando a `main`, iniciando o Docker Desktop automaticamente se estiver fechado, fazendo backup do SQLite e recriando os containers (`prod:down` + `prod:up`).

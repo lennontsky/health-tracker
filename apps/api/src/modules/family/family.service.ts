@@ -1,7 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { unlink, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { db } from '../../db/client.js';
 import { users, dependents } from '../../db/schema.js';
 import type { MemberInput, DependentInput } from '@health-tracker/shared';
@@ -14,22 +13,7 @@ export const ALLOWED_AVATAR_MIME_TYPES = new Set([
   'image/gif',
 ]);
 
-import fs from 'node:fs';
-
-const getAvatarUploadsDir = () => {
-  const srcCandidate = fileURLToPath(
-    new URL('../../../data/uploads/avatars', import.meta.url),
-  );
-  const distCandidate = fileURLToPath(
-    new URL('../../data/uploads/avatars', import.meta.url),
-  );
-  if (fs.existsSync(srcCandidate) || fs.existsSync(fileURLToPath(new URL('../../../data', import.meta.url)))) {
-    return srcCandidate;
-  }
-  return distCandidate;
-};
-
-const avatarUploadsDir = getAvatarUploadsDir();
+import { getUploadsDir, ensureUploadsDir } from '../../lib/uploads.js';
 
 export type PhotoData = { buffer: Buffer; filename: string; mimetype: string };
 
@@ -38,6 +22,7 @@ export async function saveAvatarPhoto(photo: PhotoData): Promise<string | null> 
     return null;
   }
 
+  const avatarUploadsDir = await ensureUploadsDir('avatars');
   const extension = extname(photo.filename) || '.jpg';
   const fileName = `${crypto.randomUUID()}${extension}`;
   const filePath = join(avatarUploadsDir, fileName);
@@ -50,6 +35,7 @@ export async function saveAvatarPhoto(photo: PhotoData): Promise<string | null> 
 export async function deleteAvatarFile(avatarPath: string | null | undefined): Promise<void> {
   if (!avatarPath) return;
 
+  const avatarUploadsDir = getUploadsDir('avatars');
   const fileName = avatarPath.replace('/uploads/avatars/', '');
   const filePath = join(avatarUploadsDir, fileName);
 

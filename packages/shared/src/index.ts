@@ -1,9 +1,15 @@
-import { z } from 'zod';
+﻿import { z } from 'zod';
+import { recipeUnitSchema } from './schemas/recipe.schema.js';
 
 export * from './schemas/family.schema.js';
 export * from './schemas/integration.schema.js';
 export * from './schemas/finance.schema.js';
 export * from './schemas/backup.schema.js';
+export * from './schemas/biometrics.schema.js';
+export * from './schemas/recipe.schema.js';
+export * from './schemas/health.schema.js';
+export * from './schemas/routine.schema.js';
+export * from './utils/cooking-conversions.js';
 
 export const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -26,8 +32,9 @@ export const medicationSchema = z.object({
   subjectId: z.string().uuid().optional(),
   name: z.string().min(1),
   dosage: z.string().min(1),
-  scheduledTime: z.string(),
-  dosesPerDay: z.number().int().min(1).default(1)
+  scheduledTime: z.string().optional().default(''),
+  dosesPerDay: z.number().int().min(1).default(1),
+  isAsNeeded: z.boolean().default(false),
 });
 
 export type MedicationInput = z.infer<typeof medicationSchema>;
@@ -83,11 +90,34 @@ export const mealCategorySchema = z.enum([
   'snack',
 ]);
 
+export const mealItemInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  recipeId: z.string().uuid().optional().nullable(),
+  name: z.string().trim().min(1, 'O nome do item é obrigatório'),
+  amount: z.number().min(0.0001, 'A quantidade deve ser maior que zero'),
+  unit: recipeUnitSchema,
+});
+
+export type MealItemInput = z.infer<typeof mealItemInputSchema>;
+
+export const mealItemSchema = z.object({
+  id: z.string().uuid(),
+  mealId: z.string().uuid(),
+  recipeId: z.string().uuid().nullable().optional(),
+  name: z.string(),
+  amount: z.number(),
+  unit: recipeUnitSchema,
+});
+
+export type MealItem = z.infer<typeof mealItemSchema>;
+
 export const mealSchema = z.object({
   subjectId: z.string().uuid().optional(),
   category: mealCategorySchema,
   description: z.string().min(1),
+  tags: z.array(z.string()).default([]),
   eatenAt: z.string().datetime().optional(),
+  items: z.array(mealItemInputSchema).default([]),
 });
 
 export type MealInput = z.infer<typeof mealSchema>;
@@ -269,6 +299,7 @@ export type Medication = {
   dosage: string;
   scheduledTime: string;
   dosesPerDay: number;
+  isAsNeeded: boolean;
   createdAt: string;
 };
 
@@ -331,7 +362,9 @@ export type Meal = {
   category: MealCategory;
   description: string;
   photoPath: string | null;
+  tags: string[];
   eatenAt: string;
+  items?: MealItem[];
 };
 
 export type Activity = {
@@ -368,6 +401,7 @@ export type PendingMedication = {
   scheduledTime: string;
   dosesPerDay: number;
   dosesTaken: number;
+  isAsNeeded?: boolean;
   subjectId?: string | null;
   subjectName?: string | null;
   subjectType?: SubjectType | null;
@@ -381,6 +415,7 @@ export type FamilyMemberMedicationItem = {
   dosesPerDay: number;
   dosesTaken: number;
   isCompleted: boolean;
+  isAsNeeded?: boolean;
 };
 
 export type FamilyMemberMedicationStatus = {
@@ -406,6 +441,7 @@ export type DailyTimelineItem = {
   description?: string | null;
   badge?: string | null;
   badgeColor?: string;
+  isPlanned?: boolean;
 };
 
 export type DailySummaryResponse = {
@@ -413,6 +449,7 @@ export type DailySummaryResponse = {
   totalLogs: number;
   pendingMedications: PendingMedication[];
   completedMedications: PendingMedication[];
+  asNeededMedications?: PendingMedication[];
   upcomingAppointment: Appointment | null;
   timeline: DailyTimelineItem[];
 };
@@ -591,7 +628,19 @@ export type CalendarEvent = {
   scope?: RecurrenceScope;
 };
 
-export type CalendarEntryType = 'event' | 'appointment';
+export type CalendarEntryType = 'event' | 'appointment' | 'recurring_bill';
+
+export type CalendarBillDetails = {
+  billId: string;
+  expectedAmount: number;
+  paidAmount?: number;
+  paidAt?: string;
+  paidTransactionId?: string;
+  status: 'pending' | 'paid';
+  categoryId?: string;
+  dueDay: number;
+  monthYear: string;
+};
 
 export type CalendarFeedItem = {
   id: string;
@@ -609,7 +658,8 @@ export type CalendarFeedItem = {
   durationMinutes?: number | null;
   photoUrl?: string | null;
   status?: AppointmentStatus;
-  originalItem?: CalendarEvent | Appointment;
+  billDetails?: CalendarBillDetails;
+  originalItem?: CalendarEvent | Appointment | any;
   isRecurring?: boolean;
   recurringEventId?: string | null;
   recurrence?: RecurrenceRule | null;
@@ -625,6 +675,7 @@ export type ListVisibility = z.infer<typeof listVisibilitySchema>;
 export const createListSchema = z.object({
   title: z.string().min(1, 'Título é obrigatório').max(200),
   subjectId: z.string().uuid().optional().nullable(),
+  eventId: z.string().uuid().optional().nullable(),
   visibility: listVisibilitySchema.default('personal'),
   notes: z.string().optional().default(''),
   isFeatured: z.boolean().optional().default(false),
@@ -662,10 +713,20 @@ export interface ListItemResponse {
   updatedAt: string;
 }
 
+export interface ListEventSummary {
+  id: string;
+  title: string;
+  startTime: string;
+  endTime: string;
+  isAllDay?: boolean;
+}
+
 export interface ListResponse {
   id: string;
   userId: string;
   subjectId?: string | null;
+  eventId?: string | null;
+  event?: ListEventSummary | null;
   title: string;
   visibility: ListVisibility;
   notes: string;

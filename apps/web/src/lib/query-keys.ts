@@ -1,13 +1,14 @@
-export const queryKeys = {
+﻿export const queryKeys = {
   mood: (subjectId?: string) => ['mood', subjectId ?? 'all'] as const,
   medications: (subjectId?: string) => ['medications', subjectId ?? 'all'] as const,
   medicationLogs: (subjectId?: string) => ['medications', 'log', subjectId ?? 'all'] as const,
   symptoms: (subjectId?: string) => ['symptoms', subjectId ?? 'all'] as const,
   symptomLogs: (subjectId?: string) => ['symptoms', 'log', subjectId ?? 'all'] as const,
   sleep: (subjectId?: string) => ['sleep', subjectId ?? 'all'] as const,
-  meals: (subjectId?: string) => ['meals', subjectId ?? 'all'] as const,
+  meals: (subjectId?: string, tag?: string) => ['meals', subjectId ?? 'all', tag ?? 'all'] as const,
   activities: (subjectId?: string) => ['activities', subjectId ?? 'all'] as const,
   substances: (subjectId?: string) => ['substances', subjectId ?? 'all'] as const,
+  biometrics: (subjectId?: string) => ['biometrics', subjectId ?? 'all'] as const,
   dailySummary: (date?: string, subjectId?: string, scope?: 'mine' | 'family') =>
     ['daily-summary', date ?? 'today', subjectId ?? 'all', scope ?? 'mine'] as const,
   familyMedicationsOverview: (date?: string) =>
@@ -29,10 +30,18 @@ export const queryKeys = {
     weeklyFrequency: (date?: string, subjectId?: string) =>
       ['physical-activities', 'weekly-frequency', date ?? 'current', subjectId ?? 'all'] as const,
   },
+  recipes: () => ['recipes'] as const,
+  recipeDetail: (id: string) => ['recipes', id] as const,
+  routine: (subjectId?: string) => ['routine', subjectId ?? 'all'] as const,
+  routineSummary: (subjectId?: string) => ['routine', 'summary', subjectId ?? 'all'] as const,
+  system: {
+    health: ['system', 'health'] as const,
+  },
   finance: {
     categories: ['finance', 'categories'] as const,
     transactions: (filters?: Record<string, unknown>) => ['finance', 'transactions', filters ?? {}] as const,
     recurringBills: (monthYear?: string) => ['finance', 'recurring-bills', monthYear ?? 'current'] as const,
+    debts: (monthYear?: string) => ['finance', 'debts', monthYear ?? 'current'] as const,
     budget: (monthYear: string) => ['finance', 'budget', monthYear] as const,
     summary: (monthYear: string) => ['finance', 'summary', monthYear] as const,
   },

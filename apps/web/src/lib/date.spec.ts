@@ -5,8 +5,25 @@ import {
   isMultiDayInterval,
   getEventDayPosition,
   layoutWeekEvents,
+  isPlannedTime,
 } from './date';
 import type { CalendarFeedItem } from '@health-tracker/shared';
+
+describe('date utils - isPlannedTime', () => {
+  it('deve retornar true para timestamps no futuro', () => {
+    const futureTime = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    expect(isPlannedTime(futureTime)).toBe(true);
+  });
+
+  it('deve retornar false para timestamps no passado', () => {
+    const pastTime = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    expect(isPlannedTime(pastTime)).toBe(false);
+  });
+
+  it('deve retornar false para valores invalidos', () => {
+    expect(isPlannedTime('invalid-date')).toBe(false);
+  });
+});
 
 describe('date utils - multi-day helpers', () => {
   describe('isDayInInterval', () => {

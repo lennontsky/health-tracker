@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
 import { ImagePlus, X } from 'lucide-react';
-import type { MealCategory } from '@health-tracker/shared';
+import type { MealCategory, MealItemInput } from '@health-tracker/shared';
 import { useCreateMeal } from '../hooks/useMeals';
 import { localInputToISO, nowForLocalInput } from '../../../lib/date';
 import { Card } from '../../../components/ui/Card';
 import { Select } from '../../../components/ui/Select';
 import { Field } from '../../../components/ui/Field';
 import { Button } from '../../../components/ui/Button';
-import { MEAL_CATEGORIES, MEAL_CATEGORY_LABELS } from './meal-categories';
+import { TagInput } from '../../../components/ui/TagInput';
+import { MEAL_CATEGORIES, MEAL_CATEGORY_LABELS, SUGGESTED_MEAL_TAGS } from './meal-categories';
+import { MealItemsSection } from './MealItemsSection';
 
 type MealFormProps = {
   onSuccess?: () => void;
@@ -17,7 +19,9 @@ type MealFormProps = {
 export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
   const [category, setCategory] = useState<MealCategory>('lunch');
   const [description, setDescription] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
   const [eatenAt, setEatenAt] = useState(nowForLocalInput());
+  const [items, setItems] = useState<MealItemInput[]>([]);
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -27,7 +31,9 @@ export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
   function resetForm() {
     setCategory('lunch');
     setDescription('');
+    setTags([]);
     setEatenAt(nowForLocalInput());
+    setItems([]);
     setPhoto(null);
     setPhotoPreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -54,7 +60,9 @@ export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
         input: {
           category,
           description: description.trim(),
+          tags,
           eatenAt: localInputToISO(eatenAt),
+          items,
         },
         photo,
       },
@@ -65,6 +73,14 @@ export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
         },
       },
     );
+  }
+
+  function toggleSuggestedTag(suggested: string) {
+    if (tags.includes(suggested)) {
+      setTags(tags.filter((t) => t !== suggested));
+    } else {
+      setTags([...tags, suggested]);
+    }
   }
 
   const content = (
@@ -104,6 +120,38 @@ export function MealForm({ onSuccess, unstyled = false }: MealFormProps = {}) {
           className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-indigo-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-500"
           required
         />
+      </div>
+
+      <MealItemsSection items={items} onChange={setItems} />
+
+      <div>
+        <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+          Tags e Perfil Nutricional
+        </label>
+        <TagInput
+          value={tags}
+          onChange={setTags}
+          placeholder="Digite uma tag e pressione Enter (ex: rica em fibras)"
+        />
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {SUGGESTED_MEAL_TAGS.map((suggested) => {
+            const isSelected = tags.includes(suggested);
+            return (
+              <button
+                key={suggested}
+                type="button"
+                onClick={() => toggleSuggestedTag(suggested)}
+                className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                  isSelected
+                    ? 'bg-indigo-600 text-white dark:bg-indigo-500'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                }`}
+              >
+                {isSelected ? `✓ ${suggested}` : `+ ${suggested}`}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div>

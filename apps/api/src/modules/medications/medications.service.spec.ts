@@ -249,5 +249,67 @@ describe('Medications Service', () => {
       expect(result.date).toBe('2026-10-04');
       expect(result.members).toEqual([]);
     });
+
+    it('should ignore asNeeded medications in totalDosesExpected calculation', async () => {
+      vi.mocked(familyService.getFamilyDirectory).mockResolvedValueOnce({
+        currentUser: { id: 'user-1', name: 'Alice', type: 'member' },
+        familyId: 'fam-1',
+        familyUsers: [{ id: 'user-1', name: 'Alice', familyId: 'fam-1' }],
+        familyDeps: [],
+        subjectMap: new Map([['user-1', { id: 'user-1', name: 'Alice', type: 'member' }]]),
+      });
+
+      const mockFamilyMeds = [
+        {
+          id: 'med-routine',
+          userId: 'user-1',
+          subjectId: 'user-1',
+          name: 'Sertralina',
+          dosage: '50mg',
+          scheduledTime: '08:00',
+          dosesPerDay: 1,
+          isAsNeeded: false,
+        },
+        {
+          id: 'med-sos',
+          userId: 'user-1',
+          subjectId: 'user-1',
+          name: 'Dipirona',
+          dosage: '500mg',
+          scheduledTime: '',
+          dosesPerDay: 1,
+          isAsNeeded: true,
+        },
+      ];
+
+      // Alice tomou a Sertralina (rotina), mas não tomou a Dipirona (SOS)
+      const mockTodayLogs = [{ medicationId: 'med-routine' }];
+
+      let selectCount = 0;
+      (db.select as any).mockImplementation(() => {
+        selectCount++;
+        const chain: any = {
+          from: vi.fn().mockReturnThis(),
+          where: vi.fn().mockImplementation(() => {
+            if (selectCount === 2) return Promise.resolve(mockTodayLogs);
+            return chain;
+          }),
+          orderBy: vi.fn().mockImplementation(() => {
+            if (selectCount === 1) return Promise.resolve(mockFamilyMeds);
+            return Promise.resolve([]);
+          }),
+        };
+        return chain;
+      });
+
+      const result = await getFamilyMedicationsOverview('user-1', '2026-10-04');
+      const alice = result.members[0];
+
+      expect(alice.totalDosesExpected).toBe(1); // apenas Sertralina conta
+      expect(alice.totalDosesTaken).toBe(1);
+      expect(alice.allCompleted).toBe(true); // não fica pendente por causa do SOS
+      expect(alice.medications).toHaveLength(2);
+      expect(alice.medications.find((m) => m.id === 'med-sos')?.isAsNeeded).toBe(true);
+    });
   });
 });

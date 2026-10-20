@@ -1,10 +1,9 @@
-import cors from '@fastify/cors';
+﻿import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import Fastify from 'fastify';
-import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { registerTenantMiddleware } from './middleware/tenant.js';
 import { moodRoutes } from './modules/mood/mood.routes.js';
@@ -25,29 +24,22 @@ import { listRoutes } from './modules/lists/lists.routes.js';
 import { integrationRoutes } from './modules/integrations/integrations.routes.js';
 import { financeRoutes } from './modules/finance/finance.routes.js';
 import { backupRoutes } from './modules/backup/backup.routes.js';
+import { biometricRoutes } from './modules/biometrics/biometrics.routes.js';
+import { recipeRoutes } from './modules/recipes/recipes.routes.js';
+import { healthRoutes } from './modules/health/health.routes.js';
+import { routineRoutes } from './modules/routine/routine.routes.js';
 
 
-const uploadsRoot = fileURLToPath(new URL('../data/uploads', import.meta.url));
-const mealUploads = fileURLToPath(
-  new URL('../data/uploads/meals', import.meta.url),
-);
-const appointmentUploads = fileURLToPath(
-  new URL('../data/uploads/appointments', import.meta.url),
-);
-const avatarUploads = fileURLToPath(
-  new URL('../data/uploads/avatars', import.meta.url),
-);
-const eventUploads = fileURLToPath(
-  new URL('../data/uploads/events', import.meta.url),
-);
-
+import { getUploadsDir, ensureUploadsDir } from './lib/uploads.js';
 import { ensureDatabaseSetup } from './db/setup.js';
 
 export async function buildServer() {
-  mkdirSync(mealUploads, { recursive: true });
-  mkdirSync(appointmentUploads, { recursive: true });
-  mkdirSync(avatarUploads, { recursive: true });
-  mkdirSync(eventUploads, { recursive: true });
+  await Promise.all([
+    ensureUploadsDir('meals'),
+    ensureUploadsDir('appointments'),
+    ensureUploadsDir('avatars'),
+    ensureUploadsDir('events'),
+  ]);
 
   ensureDatabaseSetup();
 
@@ -109,6 +101,7 @@ export async function buildServer() {
         { name: 'meals', description: 'Refeições e fotos' },
         { name: 'activities', description: 'Atividades e eventos do dia' },
         { name: 'appointments', description: 'Consultas médicas' },
+        { name: 'biometrics', description: 'Registros biométricos (peso e altura)' },
         { name: 'dashboard', description: 'Dados agregados para o gráfico e visão diária' },
         { name: 'family', description: 'Gerenciamento de membros e dependentes' },
         { name: 'tags', description: 'Catálogo e categorização de tags' },
@@ -117,6 +110,8 @@ export async function buildServer() {
         { name: 'lists', description: 'Listas personalizadas e checklists' },
         { name: 'finance', description: 'Módulo financeiro: receitas, despesas, contas fixas e orçamento' },
         { name: 'backup', description: 'Backup e restauração de dados em formato JSON' },
+        { name: 'recipes', description: 'Catálogo de receitas culinárias e ingredientes' },
+        { name: 'health', description: 'Monitoramento de integridade e conectividade local' },
       ],
     },
   });
@@ -141,7 +136,7 @@ export async function buildServer() {
     },
   });
   await app.register(fastifyStatic, {
-    root: uploadsRoot,
+    root: getUploadsDir(),
     prefix: '/uploads/',
     decorateReply: false,
   });
@@ -154,6 +149,7 @@ export async function buildServer() {
   await app.register(activityRoutes);
   await app.register(substanceRoutes);
   await app.register(appointmentRoutes);
+  await app.register(biometricRoutes);
   await app.register(dashboardRoutes);
   await app.register(dailySummaryRoutes);
   await app.register(familyRoutes);
@@ -164,7 +160,9 @@ export async function buildServer() {
   await app.register(integrationRoutes);
   await app.register(financeRoutes);
   await app.register(backupRoutes);
-  app.get('/health', async () => ({ status: 'ok' }));
+  await app.register(recipeRoutes);
+  await app.register(healthRoutes);
+  await app.register(routineRoutes);
 
 
   const isProd = process.env.NODE_ENV === 'production';
@@ -173,7 +171,6 @@ export async function buildServer() {
     await app.register(fastifyStatic, {
       root: webDistPath,
       prefix: '/',
-      decorateReply: false,
     });
 
     app.setNotFoundHandler((req, reply) => {

@@ -139,6 +139,59 @@ describe('Lists Service', () => {
     expect(result?.title).toBe('Mercado');
   });
 
+  it('should create a new list with eventId', async () => {
+    const input = {
+      title: 'Mala da Viagem',
+      eventId: 'event-uuid-123',
+      visibility: 'personal' as const,
+      notes: 'Checklist para praia',
+      isFeatured: false,
+    };
+    const result = await createList(mockUserId, input);
+
+    expect(result.title).toBe('Mala da Viagem');
+    expect(result.userId).toBe(mockUserId);
+    expect(result.eventId).toBe('event-uuid-123');
+    expect(db.insert).toHaveBeenCalled();
+  });
+
+  it('should list lists and attach event details when eventId is present', async () => {
+    const mockLists = [
+      {
+        id: 'list-1',
+        userId: mockUserId,
+        eventId: 'event-uuid-123',
+        title: 'Checklist da Viagem',
+        visibility: 'personal',
+        notes: '',
+        isFeatured: false,
+        createdAt: '2026-10-03T00:00:00.000Z',
+        updatedAt: '2026-10-03T00:00:00.000Z',
+      },
+    ];
+    const mockEvents = [
+      {
+        id: 'event-uuid-123',
+        title: 'Viagem para Floripa',
+        startTime: '2026-11-01T10:00:00.000Z',
+        endTime: '2026-11-05T18:00:00.000Z',
+        isAllDay: 0,
+      },
+    ];
+
+    vi.mocked(db.orderBy)
+      .mockResolvedValueOnce(mockLists as any) // userLists
+      .mockResolvedValueOnce([] as any); // items
+
+    (db as any).__setResolvedData(mockEvents);
+
+    const result = await listLists(mockUserId, undefined, { eventId: 'event-uuid-123' });
+    expect(result).toHaveLength(1);
+    expect(result[0].eventId).toBe('event-uuid-123');
+    expect(result[0].event).toBeDefined();
+    expect(result[0].event?.title).toBe('Viagem para Floripa');
+  });
+
   it('should delete a list', async () => {
     const mockList = {
       id: 'list-1',

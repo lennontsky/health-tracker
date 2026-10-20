@@ -1,7 +1,18 @@
-import { and, asc, eq, gte, lte, or } from 'drizzle-orm';
+import { and, asc, eq, gte, isNotNull, lte, or } from 'drizzle-orm';
 import { db } from '../../db/client.js';
-import { appointments, events } from '../../db/schema.js';
+import { appointments, events, financeRecurringBills, financeTransactions } from '../../db/schema.js';
 import type { CalendarFeedItem } from '@health-tracker/shared';
+
+const COLOR_NAME_TO_HEX: Record<string, string> = {
+  indigo: '#6366f1',
+  amber: '#f59e0b',
+  emerald: '#10b981',
+  sky: '#0ea5e9',
+  purple: '#a855f7',
+  rose: '#f43f5e',
+  blue: '#3b82f6',
+  orange: '#f97316',
+};
 
 export function expandRecurringEvent(
   ev: any,
@@ -289,7 +300,7 @@ export async function getCalendarFeed(
     appointmentConditions.push(eq(appointments.subjectId, filters.subjectId));
   }
 
-  const [eventsList, appointmentsList] = await Promise.all([
+  const [eventsList, appointmentsList, recurringBillsList, paidTxs] = await Promise.all([
     db.query.events.findMany({
       where: whereEventCondition,
       with: {
@@ -305,6 +316,27 @@ export async function getCalendarFeed(
       },
       orderBy: [asc(appointments.appointmentAt)],
     }),
+    db.query.financeRecurringBills?.findMany
+      ? db.query.financeRecurringBills.findMany({
+          where: and(
+            eq(financeRecurringBills.userId, userId),
+            eq(financeRecurringBills.isActive, true)
+          ),
+          with: {
+            category: true,
+          },
+          orderBy: [asc(financeRecurringBills.dueDay)],
+        })
+      : Promise.resolve([]),
+    db.query.financeTransactions?.findMany
+      ? db.query.financeTransactions.findMany({
+          where: and(
+            eq(financeTransactions.userId, userId),
+            eq(financeTransactions.type, 'expense'),
+            isNotNull(financeTransactions.recurringBillId)
+          ),
+        })
+      : Promise.resolve([]),
   ]);
 
   const feed: CalendarFeedItem[] = [];
@@ -424,6 +456,80 @@ export async function getCalendarFeed(
         createdAt: apt.createdAt,
       },
     });
+  }
+
+  if (recurringBillsList && recurringBillsList.length > 0) {
+    const paidMap = new Map<string, any>();
+    if (paidTxs) {
+      for (const tx of paidTxs) {
+        if (tx.recurringBillId && tx.transactionDate) {
+          const mYear = tx.transactionDate.slice(0, 7);
+          paidMap.set(`${tx.recurringBillId}_${mYear}`, tx);
+        }
+      }
+    }
+
+    const curr = new Date(qStart.getFullYear(), qStart.getMonth(), 1);
+    const endMonth = new Date(qEnd.getFullYear(), qEnd.getMonth(), 1);
+
+    while (curr <= endMonth) {
+      const year = curr.getFullYear();
+      const month = curr.getMonth() + 1;
+      const monthYear = `${year}-${String(month).padStart(2, '0')}`;
+      const daysInMonth = new Date(year, month, 0).getDate();
+
+      for (const bill of recurringBillsList) {
+        const actualDueDay = Math.min(bill.dueDay, daysInMonth);
+        const dayStr = String(actualDueDay).padStart(2, '0');
+        const monthStr = String(month).padStart(2, '0');
+        const dateKey = `${year}-${monthStr}-${dayStr}`;
+
+        const occStart = new Date(`${dateKey}T00:00:00.000Z`);
+        const occEnd = new Date(`${dateKey}T23:59:59.999Z`);
+
+        if (occEnd >= qStart && occStart <= qEnd) {
+          const paidTx = paidMap.get(`${bill.id}_${monthYear}`);
+          const catName = bill.category?.name || 'Conta Fixa';
+          const catColor = bill.category?.color || 'amber';
+          const hexColor = catColor.startsWith('#')
+            ? catColor
+            : (COLOR_NAME_TO_HEX[catColor] || '#f59e0b');
+
+          feed.push({
+            id: `bill_${bill.id}_${monthYear}`,
+            type: 'recurring_bill',
+            title: bill.title,
+            description: `Vencimento dia ${actualDueDay} • ${catName}`,
+            startTime: `${dateKey}T12:00:00.000Z`,
+            endTime: `${dateKey}T12:00:00.000Z`,
+            isAllDay: true,
+            tagId: bill.categoryId || null,
+            tag: {
+              id: bill.categoryId || 't-finance',
+              userId: bill.userId,
+              name: catName,
+              color: hexColor,
+              isSystem: true,
+              createdAt: bill.createdAt,
+            },
+            billDetails: {
+              billId: bill.id,
+              expectedAmount: bill.expectedAmount,
+              paidAmount: paidTx?.amount,
+              paidAt: paidTx?.transactionDate,
+              paidTransactionId: paidTx?.id,
+              status: paidTx ? 'paid' : 'pending',
+              categoryId: bill.categoryId,
+              dueDay: bill.dueDay,
+              monthYear,
+            },
+            originalItem: bill,
+          });
+        }
+      }
+
+      curr.setMonth(curr.getMonth() + 1);
+    }
   }
 
   // Ordena feed por startTime crescente

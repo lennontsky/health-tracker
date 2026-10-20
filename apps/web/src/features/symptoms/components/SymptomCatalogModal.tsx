@@ -7,9 +7,14 @@ import { Button } from '../../../components/ui/Button';
 type SymptomCatalogModalProps = {
   open: boolean;
   onClose: () => void;
+  onCreated?: (symptomName: string) => void;
 };
 
-export function SymptomCatalogModal({ open, onClose }: SymptomCatalogModalProps) {
+export function SymptomCatalogModal({
+  open,
+  onClose,
+  onCreated,
+}: SymptomCatalogModalProps) {
   const [name, setName] = useState('');
   const createSymptom = useCreateSymptom();
 
@@ -20,11 +25,17 @@ export function SymptomCatalogModal({ open, onClose }: SymptomCatalogModalProps)
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!name.trim()) return;
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
 
     createSymptom.mutate(
-      { name: name.trim() },
-      { onSuccess: resetAndClose },
+      { name: trimmedName },
+      {
+        onSuccess: (created) => {
+          onCreated?.(created?.name ?? trimmedName);
+          resetAndClose();
+        },
+      },
     );
   }
 

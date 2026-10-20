@@ -261,12 +261,14 @@ export async function getFamilyMedicationsOverview(
         dosesPerDay: med.dosesPerDay,
         dosesTaken,
         isCompleted: dosesTaken >= med.dosesPerDay,
+        isAsNeeded: Boolean(med.isAsNeeded),
       };
     });
 
-    const totalDosesExpected = medicationItems.reduce((acc, m) => acc + m.dosesPerDay, 0);
-    const totalDosesTaken = medicationItems.reduce((acc, m) => acc + m.dosesTaken, 0);
-    const allCompleted = medicationItems.length === 0 ? true : medicationItems.every((m) => m.isCompleted);
+    const routineMeds = medicationItems.filter((m) => !m.isAsNeeded);
+    const totalDosesExpected = routineMeds.reduce((acc, m) => acc + m.dosesPerDay, 0);
+    const totalDosesTaken = routineMeds.reduce((acc, m) => acc + m.dosesTaken, 0);
+    const allCompleted = routineMeds.length === 0 ? true : routineMeds.every((m) => m.isCompleted);
 
     return {
       subjectId: subject.id,

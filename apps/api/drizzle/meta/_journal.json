@@ -82,8 +82,71 @@
     {
       "idx": 11,
       "version": "6",
-      "when": 1791696800000,
-      "tag": "0011_add_event_reactions_table",
+      "when": 1792210949923,
+      "tag": "0011_add_biometric_logs_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1792219156666,
+      "tag": "0012_add_finance_debts_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1792225419880,
+      "tag": "0013_add_is_as_needed_to_medications",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1792229978836,
+      "tag": "0014_add_tags_to_meals",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1792232207550,
+      "tag": "0015_add_type_and_free_mode_to_finance_debts",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1792261268725,
+      "tag": "0016_add_recipes_and_recipe_ingredients_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1792258601950,
+      "tag": "0017_add_meal_items_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1792447497773,
+      "tag": "0018_add_event_id_to_lists",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1792524311049,
+      "tag": "0019_add_routine_blocks_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1792536140342,
+      "tag": "0020_add_event_reactions_table",
       "breakpoints": true
     }
   ]

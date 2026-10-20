@@ -15,14 +15,14 @@ const mealUpdateSchema = mealSchema
   });
 
 type ParsedMultipart = {
-  fields: Record<string, string>;
+  fields: Record<string, any>;
   photo?: mealsService.PhotoData;
 };
 
 async function parseMultipartRequest(
   request: FastifyRequest,
 ): Promise<ParsedMultipart> {
-  const fields: Record<string, string> = {};
+  const fields: Record<string, any> = {};
   let photo: ParsedMultipart['photo'];
 
   for await (const part of request.parts()) {
@@ -34,7 +34,22 @@ async function parseMultipartRequest(
         mimetype: part.mimetype,
       };
     } else {
-      fields[part.fieldname] = part.value as string;
+      const strVal = part.value as string;
+      if (part.fieldname === 'tags') {
+        try {
+          fields.tags = JSON.parse(strVal);
+        } catch {
+          fields.tags = strVal.split(',').map((t) => t.trim()).filter(Boolean);
+        }
+      } else if (part.fieldname === 'items') {
+        try {
+          fields.items = JSON.parse(strVal);
+        } catch {
+          fields.items = strVal;
+        }
+      } else {
+        fields[part.fieldname] = strVal;
+      }
     }
   }
 
@@ -43,10 +58,11 @@ async function parseMultipartRequest(
 
 const listMealsQuerySchema = z.object({
   subjectId: z.string().optional(),
+  tag: z.string().optional(),
 });
 
 export const mealRoutes: FastifyPluginAsync = async (app) => {
-  app.get<{ Querystring: { subjectId?: string } }>(
+  app.get<{ Querystring: { subjectId?: string; tag?: string } }>(
     '/api/meals',
     {
       schema: {
@@ -56,8 +72,8 @@ export const mealRoutes: FastifyPluginAsync = async (app) => {
       },
     },
     async (request) => {
-      const { subjectId } = request.query;
-      return mealsService.listMeals(request.userId, subjectId);
+      const { subjectId, tag } = request.query;
+      return mealsService.listMeals(request.userId, subjectId, tag);
     },
   );
 
@@ -131,7 +147,7 @@ export const mealRoutes: FastifyPluginAsync = async (app) => {
         return reply.code(404).send({ error: 'Meal not found' });
       }
 
-      let fields: Record<string, string> = {};
+      let fields: Record<string, any> = {};
       let photo: ParsedMultipart['photo'];
 
       if (request.isMultipart()) {
@@ -139,7 +155,15 @@ export const mealRoutes: FastifyPluginAsync = async (app) => {
         fields = parsedMultipart.fields;
         photo = parsedMultipart.photo;
       } else {
-        fields = (request.body as Record<string, string>) ?? {};
+        const body = (request.body as Record<string, any>) ?? {};
+        fields = { ...body };
+        if (typeof fields.items === 'string') {
+          try {
+            fields.items = JSON.parse(fields.items);
+          } catch {
+            // mantém original
+          }
+        }
       }
 
       const parsedBody = mealUpdateSchema.safeParse(fields);

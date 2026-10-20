@@ -4,13 +4,16 @@ import {
   activities,
   appointmentAttachments,
   appointments,
+  biometricLogs,
   dependents,
   events,
   families,
   financeBudgets,
   financeCategories,
+  financeDebts,
   financeRecurringBills,
   financeTransactions,
+  routineBlocks,
   listItems,
   lists,
   meals,
@@ -34,8 +37,10 @@ function chunk<T>(items: T[], size = 50): T[][] {
 }
 
 const tablesInDeleteOrder = [
+  routineBlocks,
   listItems,
   lists,
+  biometricLogs,
   substanceLogs,
   activities,
   meals,
@@ -49,6 +54,7 @@ const tablesInDeleteOrder = [
   medications,
   events,
   financeTransactions,
+  financeDebts,
   financeRecurringBills,
   financeBudgets,
   financeCategories,
@@ -69,6 +75,7 @@ const tablesInInsertOrder: Array<{
   { name: 'financeCategories', table: financeCategories },
   { name: 'financeBudgets', table: financeBudgets },
   { name: 'financeRecurringBills', table: financeRecurringBills },
+  { name: 'financeDebts', table: financeDebts },
   { name: 'financeTransactions', table: financeTransactions },
   { name: 'events', table: events },
   { name: 'medications', table: medications },
@@ -82,8 +89,10 @@ const tablesInInsertOrder: Array<{
   { name: 'meals', table: meals },
   { name: 'activities', table: activities },
   { name: 'substanceLogs', table: substanceLogs },
+  { name: 'biometricLogs', table: biometricLogs },
   { name: 'lists', table: lists },
   { name: 'listItems', table: listItems },
+  { name: 'routineBlocks', table: routineBlocks },
 ];
 
 export async function exportBackup(): Promise<BackupData> {
@@ -95,6 +104,7 @@ export async function exportBackup(): Promise<BackupData> {
     financeCategoriesData,
     financeBudgetsData,
     financeRecurringBillsData,
+    financeDebtsData,
     financeTransactionsData,
     eventsData,
     medicationsData,
@@ -108,8 +118,10 @@ export async function exportBackup(): Promise<BackupData> {
     mealsData,
     activitiesData,
     substanceLogsData,
+    biometricLogsData,
     listsData,
     listItemsData,
+    routineBlocksData,
   ] = await Promise.all([
     db.select().from(families),
     db.select().from(users),
@@ -118,6 +130,7 @@ export async function exportBackup(): Promise<BackupData> {
     db.select().from(financeCategories),
     db.select().from(financeBudgets),
     db.select().from(financeRecurringBills),
+    db.select().from(financeDebts),
     db.select().from(financeTransactions),
     db.select().from(events),
     db.select().from(medications),
@@ -131,8 +144,10 @@ export async function exportBackup(): Promise<BackupData> {
     db.select().from(meals),
     db.select().from(activities),
     db.select().from(substanceLogs),
+    db.select().from(biometricLogs),
     db.select().from(lists),
     db.select().from(listItems),
+    db.select().from(routineBlocks),
   ]);
 
   return {
@@ -146,6 +161,7 @@ export async function exportBackup(): Promise<BackupData> {
       financeCategories: financeCategoriesData as any,
       financeBudgets: financeBudgetsData as any,
       financeRecurringBills: financeRecurringBillsData as any,
+      financeDebts: financeDebtsData as any,
       financeTransactions: financeTransactionsData as any,
       events: eventsData as any,
       medications: medicationsData as any,
@@ -159,8 +175,10 @@ export async function exportBackup(): Promise<BackupData> {
       meals: mealsData as any,
       activities: activitiesData as any,
       substanceLogs: substanceLogsData as any,
+      biometricLogs: biometricLogsData as any,
       lists: listsData as any,
       listItems: listItemsData as any,
+      routineBlocks: routineBlocksData as any,
     },
   };
 }
