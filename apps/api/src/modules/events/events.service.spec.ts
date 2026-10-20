@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { listEvents, createEvent } from './events.service.js';
+import {
+  listEvents,
+  createEvent,
+  addEventReaction,
+  removeEventReaction,
+  getPhysicalActivitiesFeed,
+  getWeeklyPhysicalActivityFrequency,
+} from './events.service.js';
 import { db } from '../../db/client.js';
 import * as tagsService from '../tags/tags.service.js';
 
@@ -9,17 +16,24 @@ vi.mock('../../db/client.js', () => {
       query: {
         users: {
           findFirst: vi.fn().mockResolvedValue({ id: 'user-1', familyId: 'fam-1' }),
+          findMany: vi.fn().mockResolvedValue([{ id: 'user-1', familyId: 'fam-1', name: 'Stella' }]),
+        },
+        dependents: {
+          findMany: vi.fn().mockResolvedValue([]),
         },
         events: {
           findMany: vi.fn().mockResolvedValue([{ id: 'ev-1', title: 'Reunião' }]),
           findFirst: vi.fn().mockResolvedValue({ id: 'ev-1', title: 'Reunião' }),
         },
+        eventReactions: {
+          findFirst: vi.fn().mockResolvedValue(null),
+        },
       },
       insert: vi.fn().mockReturnThis(),
       values: vi.fn().mockReturnThis(),
-      returning: vi.fn().mockReturnValue({
-        all: vi.fn().mockReturnValue([{ id: 'ev-1', title: 'Reunião' }]),
-      }),
+      delete: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      returning: vi.fn().mockReturnValue([{ id: 'mock-id' }]),
     },
   };
 });
@@ -142,5 +156,70 @@ describe('Events Service', () => {
     expect(result.event.durationMinutes).toBe(50);
     expect(result.event.photoUrl).toBe('/uploads/events/pilates.jpg');
     expect(db.insert).toHaveBeenCalled();
+  });
+
+  it('deve adicionar reação com emoji a um evento existente', async () => {
+    vi.mocked(db.returning).mockReturnValueOnce([{
+      id: 'react-1',
+      eventId: 'ev-1',
+      userId: 'user-1',
+      emoji: '🔥',
+      createdAt: '2026-10-10T12:00:00Z',
+    }] as any);
+
+    const result = await addEventReaction('user-1', 'ev-1', '🔥');
+    expect(result).toBeDefined();
+    expect(result?.emoji).toBe('🔥');
+    expect(db.insert).toHaveBeenCalled();
+  });
+
+  it('deve remover reação com emoji de um evento', async () => {
+    vi.mocked(db.returning).mockReturnValueOnce([{
+      id: 'react-1',
+      eventId: 'ev-1',
+      userId: 'user-1',
+      emoji: '🔥',
+    }] as any);
+
+    const result = await removeEventReaction('user-1', 'ev-1', '🔥');
+    expect(result).toBeDefined();
+    expect(db.delete).toHaveBeenCalled();
+  });
+
+  it('deve retornar feed de atividades físicas formatado como polaroid', async () => {
+    vi.mocked(db.query.events.findMany).mockResolvedValueOnce([
+      {
+        id: 'ev-ex-1',
+        userId: 'user-1',
+        title: 'Pilates Matutino',
+        description: 'Alongamento',
+        startTime: '2026-10-10T08:00:00Z',
+        endTime: '2026-10-10T08:50:00Z',
+        activityCategoryId: 'pilates',
+        durationMinutes: 50,
+        photoUrl: '/uploads/events/mat.jpg',
+        isAllDay: false,
+        isRecurring: true,
+        createdAt: '2026-10-10T07:00:00Z',
+        tag: { id: 'tag-ex', name: 'Exercício' },
+        reactions: [
+          {
+            id: 'r-1',
+            eventId: 'ev-ex-1',
+            userId: 'user-1',
+            emoji: '💪',
+            createdAt: '2026-10-10T08:30:00Z',
+            user: { name: 'Stella' },
+          },
+        ],
+      },
+    ] as any);
+
+    const feed = await getPhysicalActivitiesFeed('user-1');
+    expect(feed).toHaveLength(1);
+    expect(feed[0].title).toBe('Pilates Matutino');
+    expect(feed[0].activityCategoryLabel).toBe('Pilates');
+    expect(feed[0].reactions).toHaveLength(1);
+    expect(feed[0].reactions[0].emoji).toBe('💪');
   });
 });

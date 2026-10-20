@@ -29,6 +29,10 @@ vi.mock('../features/lists/components/HomeListsWidget', () => ({
   HomeListsWidget: () => <div data-testid="mock-home-lists">Listas</div>,
 }));
 
+vi.mock('../components/home/PhysicalActivityWidget', () => ({
+  PhysicalActivityWidget: () => <div data-testid="mock-physical-activity-widget">Mural</div>,
+}));
+
 vi.mock('../features/mood/components/MoodForm', () => ({
   MoodForm: () => <div data-testid="mock-mood-form">Form Humor</div>,
 }));
@@ -141,5 +145,18 @@ describe('HomePage - Atalhos Rápidos Personalizáveis', () => {
     // Clica em + Medicamento
     fireEvent.click(screen.getByText('+ Medicamento'));
     expect(screen.getByTestId('mock-medication-modal')).toBeTruthy();
+  });
+
+  it('deve abrir modal de evento ao clicar no atalho + Atividade Física', () => {
+    localStorage.setItem(
+      'health-tracker:quick-shortcuts',
+      JSON.stringify(['physicalActivity']),
+    );
+
+    renderComponent();
+
+    expect(screen.getByText('+ Atividade Física')).toBeTruthy();
+    fireEvent.click(screen.getByText('+ Atividade Física'));
+    expect(screen.getByTestId('mock-event-modal')).toBeTruthy();
   });
 });

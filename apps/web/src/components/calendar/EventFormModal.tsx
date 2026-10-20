@@ -6,6 +6,7 @@ import { RecurrenceActionDialog } from './RecurrenceActionDialog';
 import {
   useCreateEvent,
   useUpdateEvent,
+  useDeleteEvent,
   useTags,
   useUploadEventPhoto,
 } from '../../hooks/use-calendar';
@@ -31,6 +32,8 @@ type EventFormModalProps = {
   initialDate?: Date;
   initialStartTime?: string;
   initialEndTime?: string;
+  initialTagId?: string | null;
+  initialActivityCategoryId?: string | null;
   itemToEdit?: CalendarFeedItem | null;
   duplicateItem?: CalendarFeedItem | null;
 };
@@ -41,12 +44,15 @@ export function EventFormModal({
   initialDate,
   initialStartTime,
   initialEndTime,
+  initialTagId,
+  initialActivityCategoryId,
   itemToEdit,
   duplicateItem,
 }: EventFormModalProps) {
   const isEditing = Boolean(itemToEdit && itemToEdit.type === 'event');
   const createEventMutation = useCreateEvent();
   const updateEventMutation = useUpdateEvent();
+  const deleteEventMutation = useDeleteEvent();
   const uploadPhotoMutation = useUploadEventPhoto();
   const { data: tags = [] } = useTags();
 
@@ -60,7 +66,6 @@ export function EventFormModal({
   const [recurrence, setRecurrence] = useState<RecurrenceRule | null>(null);
 
   const [activityCategoryId, setActivityCategoryId] = useState<string>(DEFAULT_EXERCISE_CATEGORY_ID);
-  const [durationMinutes, setDurationMinutes] = useState<string>('');
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -68,6 +73,7 @@ export function EventFormModal({
 
   const [formError, setFormError] = useState<string | null>(null);
   const [isScopeDialogOpen, setIsScopeDialogOpen] = useState(false);
+  const [isDeleteScopeDialogOpen, setIsDeleteScopeDialogOpen] = useState(false);
   const [pendingPayload, setPendingPayload] = useState<UpdateEventInput | null>(null);
 
   const selectedTag =
@@ -101,7 +107,6 @@ export function EventFormModal({
       setIsAllDay(Boolean(original.isAllDay));
       setTagId(original.tagId || null);
       setActivityCategoryId(original.activityCategoryId || DEFAULT_EXERCISE_CATEGORY_ID);
-      setDurationMinutes(original.durationMinutes ? String(original.durationMinutes) : '');
       setPhotoUrl(original.photoUrl || null);
       setRecurrence(
         original?.recurrence || (itemToEdit.recurrence as RecurrenceRule | null) || null
@@ -140,13 +145,6 @@ export function EventFormModal({
           (duplicateItem as any)?.activityCategoryId ||
           DEFAULT_EXERCISE_CATEGORY_ID
       );
-      setDurationMinutes(
-        origEvt?.durationMinutes
-          ? String(origEvt.durationMinutes)
-          : (duplicateItem as any)?.durationMinutes
-          ? String((duplicateItem as any).durationMinutes)
-          : ''
-      );
       setPhotoUrl(
         origEvt?.photoUrl || (duplicateItem as any)?.photoUrl || null
       );
@@ -170,9 +168,8 @@ export function EventFormModal({
       setDescription('');
       setLocation('');
       setIsAllDay(false);
-      setTagId(null);
-      setActivityCategoryId(DEFAULT_EXERCISE_CATEGORY_ID);
-      setDurationMinutes('');
+      setTagId(initialTagId ?? null);
+      setActivityCategoryId(initialActivityCategoryId || DEFAULT_EXERCISE_CATEGORY_ID);
       setPhotoUrl(null);
       setRecurrence(null);
 
@@ -188,13 +185,19 @@ export function EventFormModal({
         setEndTimeLocal(isoToLocalInput(end.toISOString()));
       }
     }
-  }, [open, itemToEdit, duplicateItem, initialDate, initialStartTime, initialEndTime]);
+  }, [open, itemToEdit, duplicateItem, initialDate, initialStartTime, initialEndTime, initialTagId, initialActivityCategoryId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
-    if (!title.trim()) {
+    const selectedCategoryLabel =
+      EXERCISE_CATEGORIES.find((c) => c.id === activityCategoryId)?.label || 'Exercício';
+    const effectiveTitle = isExerciseTag
+      ? (title.trim() || selectedCategoryLabel)
+      : title.trim();
+
+    if (!effectiveTitle) {
       setFormError('O título do evento é obrigatório.');
       return;
     }
@@ -240,9 +243,16 @@ export function EventFormModal({
       }
     }
 
-    const parsedDuration = isExerciseTag && durationMinutes.trim() ? parseInt(durationMinutes, 10) : null;
+    // Calcula duração automaticamente em minutos a partir de início e fim se for exercício
+    let calculatedDuration: number | null = null;
+    if (isExerciseTag && startISO && endISO) {
+      const diffMs = new Date(endISO).getTime() - new Date(startISO).getTime();
+      const diffMins = Math.round(diffMs / (1000 * 60));
+      calculatedDuration = diffMins > 0 ? diffMins : null;
+    }
+
     const payload: UpdateEventInput = {
-      title: title.trim(),
+      title: effectiveTitle,
       description: description.trim() || null,
       location: location.trim() || null,
       startTime: startISO,
@@ -251,7 +261,7 @@ export function EventFormModal({
       tagId,
       recurrence,
       activityCategoryId: isExerciseTag ? (activityCategoryId || null) : null,
-      durationMinutes: parsedDuration && !isNaN(parsedDuration) && parsedDuration > 0 ? parsedDuration : null,
+      durationMinutes: calculatedDuration,
       photoUrl: isExerciseTag ? (photoUrl || null) : null,
     };
 
@@ -322,6 +332,62 @@ export function EventFormModal({
     }
   };
 
+  const handleDelete = async () => {
+    if (!itemToEdit) return;
+
+    const isOriginalRecurring = Boolean(
+      itemToEdit.isRecurring ||
+      itemToEdit.recurringEventId ||
+      (itemToEdit.originalItem as CalendarEvent)?.isRecurring ||
+      (itemToEdit.originalItem as CalendarEvent)?.recurringEventId ||
+      (itemToEdit.originalItem as CalendarEvent)?.recurrence
+    );
+
+    if (isOriginalRecurring) {
+      setIsDeleteScopeDialogOpen(true);
+      return;
+    }
+
+    if (!confirm('Deseja realmente excluir este evento?')) return;
+
+    try {
+      const targetId = (
+        itemToEdit.recurringEventId ||
+        (itemToEdit.originalItem as CalendarEvent)?.recurringEventId ||
+        itemToEdit.id
+      ).replace(/_occ_\d+$/, '');
+
+      await deleteEventMutation.mutateAsync(targetId);
+      onClose();
+    } catch (err: any) {
+      console.error('Falha ao excluir evento:', err);
+      setFormError(err?.message || 'Falha ao excluir evento. Tente novamente.');
+    }
+  };
+
+  const handleConfirmDeleteScope = async (scope: RecurrenceScope) => {
+    if (!itemToEdit) return;
+    try {
+      const targetId = (
+        itemToEdit.recurringEventId ||
+        (itemToEdit.originalItem as CalendarEvent)?.recurringEventId ||
+        itemToEdit.id
+      ).replace(/_occ_\d+$/, '');
+
+      await deleteEventMutation.mutateAsync({
+        id: targetId,
+        scope,
+        from: itemToEdit.startTime,
+      });
+      setIsDeleteScopeDialogOpen(false);
+      onClose();
+    } catch (err: any) {
+      console.error('Falha ao excluir evento recorrente:', err);
+      setFormError(err?.message || 'Falha ao excluir evento. Tente novamente.');
+      setIsDeleteScopeDialogOpen(false);
+    }
+  };
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -371,22 +437,24 @@ export function EventFormModal({
           </div>
         )}
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Título *
-          </label>
-          <input
-            type="text"
-            required
-            placeholder="Ex: Treino, Reunião ou Consulta de Rotina"
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              if (formError) setFormError(null);
-            }}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          />
-        </div>
+        {!isExerciseTag && (
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Título *
+            </label>
+            <input
+              type="text"
+              required={!isExerciseTag}
+              placeholder="Ex: Treino, Reunião ou Consulta de Rotina"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (formError) setFormError(null);
+              }}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            />
+          </div>
+        )}
 
         {/* Seleção de Tag */}
         <TagSelector selectedTagId={tagId} onSelectTag={setTagId} />
@@ -402,39 +470,22 @@ export function EventFormModal({
               <span>Detalhes do Treino / Atividade Física</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Categoria da Atividade
-                </label>
-                <select
-                  value={activityCategoryId}
-                  onChange={(e) => setActivityCategoryId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  data-testid="exercise-category-select"
-                >
-                  {EXERCISE_CATEGORIES.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  Duração (minutos)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  placeholder="Ex: 45, 60"
-                  value={durationMinutes}
-                  onChange={(e) => setDurationMinutes(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                  data-testid="exercise-duration-input"
-                />
-              </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Categoria da Atividade
+              </label>
+              <select
+                value={activityCategoryId}
+                onChange={(e) => setActivityCategoryId(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                data-testid="exercise-category-select"
+              >
+                {EXERCISE_CATEGORIES.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {/* Opção de Foto com Suporte Duplo */}
@@ -625,23 +676,47 @@ export function EventFormModal({
           />
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
-          >
-            {isSaving ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Criar Evento'}
-          </button>
+        <div className="flex items-center justify-between pt-2">
+          {isEditing && itemToEdit ? (
+            <button
+              type="button"
+              disabled={isSaving || deleteEventMutation.isPending}
+              onClick={handleDelete}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-100 hover:text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-400 dark:hover:bg-red-950/40"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Excluir
+            </button>
+          ) : <div />}
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving || deleteEventMutation.isPending}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {isSaving ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Criar Evento'}
+            </button>
+          </div>
         </div>
       </form>
+
+      {isDeleteScopeDialogOpen && (
+        <RecurrenceActionDialog
+          open={isDeleteScopeDialogOpen}
+          action="delete"
+          isLoading={deleteEventMutation.isPending}
+          onClose={() => setIsDeleteScopeDialogOpen(false)}
+          onConfirm={handleConfirmDeleteScope}
+        />
+      )}
 
       {isScopeDialogOpen && (
         <RecurrenceActionDialog

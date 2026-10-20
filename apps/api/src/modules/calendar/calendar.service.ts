@@ -3,7 +3,7 @@ import { db } from '../../db/client.js';
 import { appointments, events } from '../../db/schema.js';
 import type { CalendarFeedItem } from '@health-tracker/shared';
 
-function expandRecurringEvent(
+export function expandRecurringEvent(
   ev: any,
   queryStart: Date,
   queryEnd: Date

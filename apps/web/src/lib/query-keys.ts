@@ -24,6 +24,11 @@ export const queryKeys = {
     ['calendar', filters ?? {}] as const,
   lists: (subjectId?: string) => ['lists', subjectId ?? 'all'] as const,
   listDetail: (id: string, subjectId?: string) => ['lists', id, subjectId ?? 'all'] as const,
+  physicalActivities: {
+    feed: (subjectId?: string) => ['physical-activities', 'feed', subjectId ?? 'all'] as const,
+    weeklyFrequency: (date?: string, subjectId?: string) =>
+      ['physical-activities', 'weekly-frequency', date ?? 'current', subjectId ?? 'all'] as const,
+  },
   finance: {
     categories: ['finance', 'categories'] as const,
     transactions: (filters?: Record<string, unknown>) => ['finance', 'transactions', filters ?? {}] as const,
