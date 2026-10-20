@@ -114,4 +114,33 @@ describe('WeekView', () => {
     expect(screen.getByText('Plantão Semanal')).toBeTruthy();
     expect(screen.getByTestId('recurring-icon')).toBeTruthy();
   });
+
+  it('deve exibir emoji nos cards de eventos da semana (horário e dia inteiro)', () => {
+    const timedWithEmoji: CalendarFeedItem = {
+      id: 'evt-timed-emoji',
+      type: 'event',
+      title: 'Treino de Corrida',
+      emoji: '🏃',
+      startTime: '2026-10-06T07:00:00.000Z',
+      endTime: '2026-10-06T08:00:00.000Z',
+      isAllDay: false,
+    };
+
+    const headerWithEmoji: CalendarFeedItem = {
+      id: 'evt-header-emoji',
+      type: 'event',
+      title: 'Viagem de Trabalho',
+      emoji: '✈️',
+      startTime: '2026-10-07T00:00:00.000Z',
+      endTime: '2026-10-08T00:00:00.000Z',
+      isAllDay: true,
+    };
+
+    render(<WeekView {...defaultProps} feedItems={[timedWithEmoji, headerWithEmoji]} />);
+
+    const emojis = screen.getAllByTestId('event-emoji');
+    expect(emojis).toHaveLength(2);
+    expect(emojis.some((e) => e.textContent === '🏃')).toBe(true);
+    expect(emojis.some((e) => e.textContent === '✈️')).toBe(true);
+  });
 });

@@ -143,4 +143,36 @@ describe('Events Service', () => {
     expect(result.event.photoUrl).toBe('/uploads/events/pilates.jpg');
     expect(db.insert).toHaveBeenCalled();
   });
+
+  it('deve criar um evento com emoji associado', async () => {
+    vi.mocked(tagsService.getTagById).mockResolvedValueOnce({
+      id: 'tag-med',
+      userId: 'user-1',
+      name: 'Medicamento',
+      color: '#3b82f6',
+      isSystem: false,
+      createdAt: '2026-10-01T00:00:00Z',
+    });
+
+    vi.mocked(db.returning).mockReturnValueOnce({
+      all: vi.fn().mockReturnValueOnce([{
+        id: 'ev-emoji-1',
+        userId: 'user-1',
+        title: 'Tomar antibiótico',
+        emoji: '💊',
+      }]),
+    } as any);
+
+    const result = await createEvent('user-1', {
+      title: 'Tomar antibiótico',
+      startTime: '2026-10-19T08:00:00.000Z',
+      endTime: '2026-10-19T08:15:00.000Z',
+      tagId: 'tag-med',
+      emoji: '💊',
+    });
+
+    expect(result.event.title).toBe('Tomar antibiótico');
+    expect(result.event.emoji).toBe('💊');
+    expect(db.insert).toHaveBeenCalled();
+  });
 });

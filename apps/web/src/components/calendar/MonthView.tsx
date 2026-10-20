@@ -223,6 +223,11 @@ export function MonthView({
                         {isRecurring && (
                           <RotateCw className="h-2.5 w-2.5 shrink-0 opacity-80" data-testid="recurring-icon" />
                         )}
+                        {(item.emoji || item.tag?.emoji) && (
+                          <span className="shrink-0" data-testid="event-emoji">
+                            {item.emoji || item.tag?.emoji}
+                          </span>
+                        )}
                         <span className="truncate">{displayTitle}</span>
                         {isRecurringBill && item.billDetails && (
                           <span

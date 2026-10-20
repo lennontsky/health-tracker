@@ -39,6 +39,7 @@ export const tags = sqliteTable(
     userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     color: text('color').notNull(),
+    emoji: text('emoji'),
     isSystem: integer('is_system', { mode: 'boolean' }).notNull().default(false),
     createdAt: text('created_at').notNull(),
   },
@@ -69,6 +70,7 @@ export const events = sqliteTable(
     activityCategoryId: text('activity_category_id'),
     durationMinutes: integer('duration_minutes'),
     photoUrl: text('photo_url'),
+    emoji: text('emoji'),
     createdAt: text('created_at').notNull(),
   },
   (table) => ({

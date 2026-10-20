@@ -22,12 +22,15 @@ const PRESET_COLORS = [
   '#64748b', // Slate
 ];
 
+const PRESET_EMOJIS = ['💊', '🩺', '🏃', '🍽️', '💤', '💼', '✈️'];
+
 export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
   const { data: tags = [], isLoading } = useTags();
   const createTagMutation = useCreateTag();
 
   const [isCreating, setIsCreating] = useState(false);
   const [newTagName, setNewTagName] = useState('');
+  const [newTagEmoji, setNewTagEmoji] = useState('');
   const [newTagColor, setNewTagColor] = useState(PRESET_COLORS[3]);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -48,10 +51,12 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
       const created = (await createTagMutation.mutateAsync({
         name: trimmedNewTagName,
         color: newTagColor,
+        emoji: newTagEmoji.trim() || null,
         isSystem: false,
       })) as Tag;
       onSelectTag(created.id);
       setNewTagName('');
+      setNewTagEmoji('');
       setCreateError(null);
       setIsCreating(false);
     } catch (err: any) {
@@ -113,10 +118,14 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
                 color: isSelected ? tag.color : undefined,
               }}
             >
-              <span
-                className="h-2 w-2 rounded-full shrink-0"
-                style={{ backgroundColor: tag.color }}
-              />
+              {tag.emoji ? (
+                <span className="text-sm shrink-0 leading-none" data-testid="tag-emoji">{tag.emoji}</span>
+              ) : (
+                <span
+                  className="h-2 w-2 rounded-full shrink-0"
+                  style={{ backgroundColor: tag.color }}
+                />
+              )}
               <span>{formatSentenceCase(tag.name)}</span>
             </button>
           );
@@ -152,6 +161,40 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
               Esta tag já existe
             </div>
           )}
+
+          {/* Seletor de Emoji / Ícone para a nova tag */}
+          <div className="space-y-1">
+            <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+              Ícone ou Emoji da Categoria (opcional)
+            </label>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {PRESET_EMOJIS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setNewTagEmoji(newTagEmoji === preset ? '' : preset)}
+                  className={`flex h-7 w-7 items-center justify-center rounded-md text-sm transition-all ${
+                    newTagEmoji === preset
+                      ? 'bg-indigo-600 text-white ring-2 ring-indigo-500/50'
+                      : 'bg-white hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                  }`}
+                  data-testid={`new-tag-emoji-${preset}`}
+                  title={`Selecionar ${preset}`}
+                >
+                  {preset}
+                </button>
+              ))}
+              <input
+                type="text"
+                placeholder="Outro..."
+                value={newTagEmoji}
+                maxLength={8}
+                onChange={(e) => setNewTagEmoji(e.target.value)}
+                className="h-7 w-20 rounded-md border border-slate-300 bg-white px-2 text-center text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                data-testid="new-tag-custom-emoji"
+              />
+            </div>
+          </div>
 
           {createError && !isDuplicateTag && (
             <div className="text-[11px] text-red-600 dark:text-red-400">

@@ -6,6 +6,8 @@ import {
   calculateAppointmentEndTime,
   biometricLogSchema,
   createRecipeSchema,
+  eventSchema,
+  tagSchema,
 } from '../index.js';
 
 
@@ -167,6 +169,66 @@ describe('Zod Schemas Validation', () => {
         ],
       };
       expect(createRecipeSchema.safeParse(invalidUnitData).success).toBe(false);
+    });
+  });
+
+  describe('eventSchema & emoji field', () => {
+    it('should validate an event with valid emoji preset or text', () => {
+      const data = {
+        title: 'Tomar remédio',
+        startTime: '2026-10-19T20:00:00.000Z',
+        endTime: '2026-10-19T20:30:00.000Z',
+        emoji: '💊',
+      };
+      const parsed = eventSchema.parse(data);
+      expect(parsed.emoji).toBe('💊');
+    });
+
+    it('should accept null or undefined emoji', () => {
+      const dataWithNull = {
+        title: 'Sem emoji',
+        startTime: '2026-10-19T20:00:00.000Z',
+        endTime: '2026-10-19T20:30:00.000Z',
+        emoji: null,
+      };
+      expect(eventSchema.parse(dataWithNull).emoji).toBeNull();
+
+      const dataWithoutEmoji = {
+        title: 'Sem campo emoji',
+        startTime: '2026-10-19T20:00:00.000Z',
+        endTime: '2026-10-19T20:30:00.000Z',
+      };
+      expect(eventSchema.parse(dataWithoutEmoji).emoji).toBeUndefined();
+    });
+
+    it('should reject emoji longer than 32 characters', () => {
+      const invalidData = {
+        title: 'Emoji longo',
+        startTime: '2026-10-19T20:00:00.000Z',
+        endTime: '2026-10-19T20:30:00.000Z',
+        emoji: 'a'.repeat(33),
+      };
+      expect(eventSchema.safeParse(invalidData).success).toBe(false);
+    });
+  });
+
+  describe('tagSchema & emoji field', () => {
+    it('should validate a tag with valid emoji', () => {
+      const data = {
+        name: 'Saúde',
+        color: '#10b981',
+        emoji: '🩺',
+      };
+      const parsed = tagSchema.parse(data);
+      expect(parsed.emoji).toBe('🩺');
+    });
+
+    it('should accept null or undefined emoji in tag', () => {
+      const data = {
+        name: 'Geral',
+        color: '#6366f1',
+      };
+      expect(tagSchema.parse(data).emoji).toBeUndefined();
     });
   });
 });

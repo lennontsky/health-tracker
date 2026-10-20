@@ -276,4 +276,30 @@ describe('Calendar Service', () => {
     expect(feed[0].title).toBe('Energia Elétrica');
     expect(db.query.financeRecurringBills.findMany).toHaveBeenCalled();
   });
+
+  it('deve incluir o emoji do evento no feed e em ocorrências recorrentes', async () => {
+    vi.mocked(db.query.events.findMany).mockResolvedValueOnce([
+      {
+        id: 'ev-emoji',
+        userId: 'u-1',
+        title: 'Corrida Matinal',
+        emoji: '🏃',
+        startTime: '2026-10-05T07:00:00.000Z',
+        endTime: '2026-10-05T08:00:00.000Z',
+        isAllDay: false,
+        isRecurring: false,
+        createdAt: '2026-10-01T00:00:00.000Z',
+      } as any,
+    ]);
+    vi.mocked(db.query.appointments.findMany).mockResolvedValueOnce([]);
+    vi.mocked(db.query.financeRecurringBills.findMany).mockResolvedValueOnce([]);
+    vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([]);
+
+    const feed = await getCalendarFeed('u-1', {});
+
+    expect(feed).toHaveLength(1);
+    expect(feed[0].title).toBe('Corrida Matinal');
+    expect(feed[0].emoji).toBe('🏃');
+    expect(feed[0].originalItem.emoji).toBe('🏃');
+  });
 });

@@ -127,6 +127,20 @@
       "when": 1792258601950,
       "tag": "0017_add_meal_items_table",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1792453963456,
+      "tag": "0018_add_emoji_to_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1792454966094,
+      "tag": "0019_add_emoji_to_tags",
+      "breakpoints": true
     }
   ]
 }
