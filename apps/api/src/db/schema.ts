@@ -701,4 +701,28 @@ export const financeBudgetsRelations = relations(financeBudgets, ({ one }) => ({
   family: one(families, { fields: [financeBudgets.familyId], references: [families.id] }),
 }));
 
+export const routineBlocks = sqliteTable(
+  'routine_blocks',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    subjectId: text('subject_id'),
+    title: text('title').notNull(),
+    area: text('area').notNull(),
+    daysOfWeek: text('days_of_week').notNull(),
+    startTime: text('start_time').notNull(),
+    endTime: text('end_time').notNull(),
+    color: text('color'),
+    notes: text('notes'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    userIdIdx: index('routine_blocks_user_id_idx').on(table.userId),
+    subjectIdIdx: index('routine_blocks_subject_id_idx').on(table.subjectId),
+  }),
+);
+
+export const routineBlocksRelations = relations(routineBlocks, ({ one }) => ({
+  user: one(users, { fields: [routineBlocks.userId], references: [users.id] }),
+}));
 

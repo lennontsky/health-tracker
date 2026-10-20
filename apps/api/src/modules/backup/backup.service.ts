@@ -13,6 +13,7 @@ import {
   financeDebts,
   financeRecurringBills,
   financeTransactions,
+  routineBlocks,
   listItems,
   lists,
   meals,
@@ -36,6 +37,7 @@ function chunk<T>(items: T[], size = 50): T[][] {
 }
 
 const tablesInDeleteOrder = [
+  routineBlocks,
   listItems,
   lists,
   biometricLogs,
@@ -90,6 +92,7 @@ const tablesInInsertOrder: Array<{
   { name: 'biometricLogs', table: biometricLogs },
   { name: 'lists', table: lists },
   { name: 'listItems', table: listItems },
+  { name: 'routineBlocks', table: routineBlocks },
 ];
 
 export async function exportBackup(): Promise<BackupData> {
@@ -118,6 +121,7 @@ export async function exportBackup(): Promise<BackupData> {
     biometricLogsData,
     listsData,
     listItemsData,
+    routineBlocksData,
   ] = await Promise.all([
     db.select().from(families),
     db.select().from(users),
@@ -143,6 +147,7 @@ export async function exportBackup(): Promise<BackupData> {
     db.select().from(biometricLogs),
     db.select().from(lists),
     db.select().from(listItems),
+    db.select().from(routineBlocks),
   ]);
 
   return {
@@ -173,6 +178,7 @@ export async function exportBackup(): Promise<BackupData> {
       biometricLogs: biometricLogsData as any,
       lists: listsData as any,
       listItems: listItemsData as any,
+      routineBlocks: routineBlocksData as any,
     },
   };
 }

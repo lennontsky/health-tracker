@@ -27,6 +27,8 @@
   listDetail: (id: string, subjectId?: string) => ['lists', id, subjectId ?? 'all'] as const,
   recipes: () => ['recipes'] as const,
   recipeDetail: (id: string) => ['recipes', id] as const,
+  routine: (subjectId?: string) => ['routine', subjectId ?? 'all'] as const,
+  routineSummary: (subjectId?: string) => ['routine', 'summary', subjectId ?? 'all'] as const,
   system: {
     health: ['system', 'health'] as const,
   },
