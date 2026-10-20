@@ -97,7 +97,7 @@
       "idx": 13,
       "version": "6",
       "when": 1792225419880,
-      "tag": "0013_worried_golden_guardian",
+      "tag": "0013_add_is_as_needed_to_medications",
       "breakpoints": true
     },
     {
@@ -131,15 +131,29 @@
     {
       "idx": 18,
       "version": "6",
-      "when": 1792453963456,
-      "tag": "0018_add_emoji_to_events",
+      "when": 1792447497773,
+      "tag": "0018_add_event_id_to_lists",
       "breakpoints": true
     },
     {
       "idx": 19,
       "version": "6",
-      "when": 1792454966094,
-      "tag": "0019_add_emoji_to_tags",
+      "when": 1792524311049,
+      "tag": "0019_add_routine_blocks_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1792529037484,
+      "tag": "0020_add_habits_and_habit_logs_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1792534272205,
+      "tag": "0021_add_emoji_to_events_and_tags",
       "breakpoints": true
     }
   ]

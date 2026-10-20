@@ -17,6 +17,15 @@ export function useLists() {
   });
 }
 
+export function useEventLists(eventId?: string | null) {
+  const { activeSubjectId } = useSubject();
+  return useQuery({
+    queryKey: ['lists', { subjectId: activeSubjectId, eventId }],
+    queryFn: () => listsApi.list({ subjectId: activeSubjectId, eventId: eventId || undefined }),
+    enabled: Boolean(eventId),
+  });
+}
+
 export function useList(id: string) {
   const { activeSubjectId } = useSubject();
   return useQuery({

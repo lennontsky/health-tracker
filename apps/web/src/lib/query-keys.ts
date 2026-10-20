@@ -1,4 +1,4 @@
-export const queryKeys = {
+﻿export const queryKeys = {
   mood: (subjectId?: string) => ['mood', subjectId ?? 'all'] as const,
   medications: (subjectId?: string) => ['medications', subjectId ?? 'all'] as const,
   medicationLogs: (subjectId?: string) => ['medications', 'log', subjectId ?? 'all'] as const,
@@ -27,6 +27,14 @@ export const queryKeys = {
   listDetail: (id: string, subjectId?: string) => ['lists', id, subjectId ?? 'all'] as const,
   recipes: () => ['recipes'] as const,
   recipeDetail: (id: string) => ['recipes', id] as const,
+  routine: (subjectId?: string) => ['routine', subjectId ?? 'all'] as const,
+  routineSummary: (subjectId?: string) => ['routine', 'summary', subjectId ?? 'all'] as const,
+  habits: (subjectId?: string) => ['habits', subjectId ?? 'all'] as const,
+  habitsTodaySummary: (subjectId?: string, date?: string) => ['habits', 'summary', subjectId ?? 'all', date ?? 'today'] as const,
+  habitDetail: (id: string, subjectId?: string) => ['habits', id, subjectId ?? 'all'] as const,
+  system: {
+    health: ['system', 'health'] as const,
+  },
   finance: {
     categories: ['finance', 'categories'] as const,
     transactions: (filters?: Record<string, unknown>) => ['finance', 'transactions', filters ?? {}] as const,

@@ -23,7 +23,9 @@ import type {
   UpdateEventInput,
   Tag,
 } from '@health-tracker/shared';
-import { Camera, Dumbbell, Trash2, Upload } from 'lucide-react';
+import { Camera, Dumbbell, Trash2, Upload, CheckCircle2 } from 'lucide-react';
+import { ListFormModal } from '../../features/lists/components/ListFormModal';
+import { useCreateList } from '../../features/lists/hooks/useLists';
 
 type EventFormModalProps = {
   open: boolean;
@@ -48,7 +50,11 @@ export function EventFormModal({
   const createEventMutation = useCreateEvent();
   const updateEventMutation = useUpdateEvent();
   const uploadPhotoMutation = useUploadEventPhoto();
+  const createListMutation = useCreateList();
   const { data: tags = [] } = useTags();
+
+  const [suggestedEvent, setSuggestedEvent] = useState<{ id: string; title: string } | null>(null);
+  const [isListModalOpen, setIsListModalOpen] = useState(false);
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -92,6 +98,8 @@ export function EventFormModal({
     setPendingPayload(null);
     setIsCameraOpen(false);
     setUploadError(null);
+    setSuggestedEvent(null);
+    setIsListModalOpen(false);
 
     if (itemToEdit && itemToEdit.type === 'event') {
       const original = itemToEdit.originalItem as CalendarEvent;
@@ -282,11 +290,19 @@ export function EventFormModal({
           id: targetId,
           input: payload,
         });
+        onClose();
       } else {
-        await createEventMutation.mutateAsync(payload as any);
+        const res = await createEventMutation.mutateAsync(payload as any);
+        const createdEvent = (res as any)?.event ?? res;
+        if (!duplicateItem && createdEvent?.id) {
+          setSuggestedEvent({
+            id: createdEvent.id,
+            title: createdEvent.title || title.trim(),
+          });
+        } else {
+          onClose();
+        }
       }
-
-      onClose();
     } catch (err: any) {
       console.error('Falha ao salvar evento:', err);
       const msg = err?.details?.fieldErrors
@@ -352,6 +368,74 @@ export function EventFormModal({
     createEventMutation.isPending ||
     updateEventMutation.isPending ||
     uploadPhotoMutation.isPending;
+
+  if (suggestedEvent && !isListModalOpen) {
+    return (
+      <Modal
+        open={open}
+        onClose={() => {
+          setSuggestedEvent(null);
+          onClose();
+        }}
+        title="Evento Agendado!"
+      >
+        <div className="space-y-4 py-2">
+          <div className="flex items-center gap-3 rounded-lg bg-emerald-50 p-3 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+            <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <div className="text-sm">
+              <span className="font-semibold">{suggestedEvent.title}</span> foi agendado com sucesso!
+            </div>
+          </div>
+
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Deseja criar uma lista de tarefas ou preparativos para este evento?
+          </p>
+
+          <div className="flex justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => {
+                setSuggestedEvent(null);
+                onClose();
+              }}
+              className="rounded-lg px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
+            >
+              Agora não
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsListModalOpen(true)}
+              className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 shadow-sm"
+            >
+              Sim, criar lista
+            </button>
+          </div>
+        </div>
+      </Modal>
+    );
+  }
+
+  if (suggestedEvent && isListModalOpen) {
+    return (
+      <ListFormModal
+        isOpen={open}
+        initialEventId={suggestedEvent.id}
+        initialTitle={`Checklist: ${suggestedEvent.title}`}
+        onClose={() => {
+          setIsListModalOpen(false);
+          setSuggestedEvent(null);
+          onClose();
+        }}
+        onSubmit={async (data) => {
+          await createListMutation.mutateAsync(data);
+          setIsListModalOpen(false);
+          setSuggestedEvent(null);
+          onClose();
+        }}
+        isSubmitting={createListMutation.isPending}
+      />
+    );
+  }
 
   return (
     <Modal

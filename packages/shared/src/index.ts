@@ -1,4 +1,4 @@
-import { z } from 'zod';
+﻿import { z } from 'zod';
 import { recipeUnitSchema } from './schemas/recipe.schema.js';
 
 export * from './schemas/family.schema.js';
@@ -7,6 +7,9 @@ export * from './schemas/finance.schema.js';
 export * from './schemas/backup.schema.js';
 export * from './schemas/biometrics.schema.js';
 export * from './schemas/recipe.schema.js';
+export * from './schemas/health.schema.js';
+export * from './schemas/routine.schema.js';
+export * from './schemas/habit.schema.js';
 export * from './utils/cooking-conversions.js';
 
 export const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000001';
@@ -678,6 +681,7 @@ export type ListVisibility = z.infer<typeof listVisibilitySchema>;
 export const createListSchema = z.object({
   title: z.string().min(1, 'Título é obrigatório').max(200),
   subjectId: z.string().uuid().optional().nullable(),
+  eventId: z.string().uuid().optional().nullable(),
   visibility: listVisibilitySchema.default('personal'),
   notes: z.string().optional().default(''),
   isFeatured: z.boolean().optional().default(false),
@@ -715,10 +719,20 @@ export interface ListItemResponse {
   updatedAt: string;
 }
 
+export interface ListEventSummary {
+  id: string;
+  title: string;
+  startTime: string;
+  endTime: string;
+  isAllDay?: boolean;
+}
+
 export interface ListResponse {
   id: string;
   userId: string;
   subjectId?: string | null;
+  eventId?: string | null;
+  event?: ListEventSummary | null;
   title: string;
   visibility: ListVisibility;
   notes: string;
