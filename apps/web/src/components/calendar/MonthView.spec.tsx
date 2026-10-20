@@ -177,5 +177,32 @@ describe('MonthView', () => {
       vi.useRealTimers();
     }
   });
+
+  it('deve renderizar o emoji antes do título na pílula do mês quando o evento possuir emoji direto ou na tag', () => {
+    const mockEventWithEmoji: CalendarFeedItem = {
+      id: 'evt-emoji-med',
+      type: 'event',
+      title: 'Tomar Remédio',
+      tag: {
+        id: 'tag-med',
+        userId: 'u-1',
+        name: 'Saúde',
+        color: '#10b981',
+        emoji: '💊',
+        isSystem: true,
+        createdAt: '2026-10-01',
+      },
+      startTime: '2026-10-15T09:00:00.000Z',
+      endTime: '2026-10-15T09:30:00.000Z',
+      isAllDay: false,
+    };
+
+    render(<MonthView {...defaultProps} feedItems={[mockEventWithEmoji]} />);
+
+    const emojiElement = screen.getByTestId('event-emoji');
+    expect(emojiElement).toBeTruthy();
+    expect(emojiElement.textContent).toBe('💊');
+    expect(screen.getByText('Tomar Remédio')).toBeTruthy();
+  });
 });
 

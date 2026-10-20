@@ -328,6 +328,32 @@ describe('EventDetailPopover', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/financeiro');
   });
 
+  it('deve exibir o emoji no cabeçalho do popover de detalhes do evento', () => {
+    const mockEventWithEmoji: CalendarFeedItem = {
+      id: 'evt-popover-emoji',
+      type: 'event',
+      title: 'Tomar Antibiótico',
+      emoji: '💊',
+      startTime: '2026-10-15T09:00:00.000Z',
+      endTime: '2026-10-15T09:15:00.000Z',
+      isAllDay: false,
+    };
+
+    renderWithProviders(
+      <EventDetailPopover
+        item={mockEventWithEmoji}
+        open={true}
+        onClose={vi.fn()}
+        onEditEvent={vi.fn()}
+      />
+    );
+
+    const emojiElement = screen.getByTestId('event-detail-emoji');
+    expect(emojiElement).toBeTruthy();
+    expect(emojiElement.textContent).toBe('💊');
+    expect(screen.getByText('Tomar Antibiótico')).toBeTruthy();
+  });
+
   it('deve renderizar a seção de checklist vinculada com itens e permitir alternar checked', () => {
     renderWithProviders(
       <EventDetailPopover

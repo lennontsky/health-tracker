@@ -520,6 +520,7 @@ export const tagSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().min(1, 'Nome da tag é obrigatório'),
   color: z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Cor inválida'),
+  emoji: z.string().max(32).optional().nullable(),
   isSystem: z.boolean().default(false),
 });
 
@@ -532,6 +533,7 @@ export type Tag = {
   userId: string;
   name: string;
   color: string;
+  emoji?: string | null;
   isSystem: boolean;
   createdAt: string;
 };
@@ -590,6 +592,7 @@ export const eventSchema = z.object({
   activityCategoryId: z.string().optional().nullable(),
   durationMinutes: z.number().int().min(1).optional().nullable(),
   photoUrl: z.string().optional().nullable(),
+  emoji: z.string().max(32).optional().nullable(),
 });
 
 export const createEventSchema = eventSchema.omit({ id: true }).refine(
@@ -622,6 +625,7 @@ export type CalendarEvent = {
   activityCategoryId?: string | null;
   durationMinutes?: number | null;
   photoUrl?: string | null;
+  emoji?: string | null;
   createdAt: string;
   isRecurring?: boolean;
   recurringEventId?: string | null;
@@ -658,6 +662,7 @@ export type CalendarFeedItem = {
   activityCategoryId?: string | null;
   durationMinutes?: number | null;
   photoUrl?: string | null;
+  emoji?: string | null;
   status?: AppointmentStatus;
   billDetails?: CalendarBillDetails;
   originalItem?: CalendarEvent | Appointment | any;

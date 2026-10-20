@@ -48,6 +48,7 @@ export async function createTag(userId: string, data: TagInput) {
       userId,
       name: trimmedName,
       color: data.color.toLowerCase(),
+      emoji: data.emoji ?? null,
       isSystem: data.isSystem ?? false,
       createdAt: now,
     })
@@ -70,6 +71,7 @@ export async function updateTag(userId: string, id: string, data: Partial<TagInp
     .set({
       name: data.name ? data.name.trim() : undefined,
       color: data.color ? data.color.toLowerCase() : undefined,
+      emoji: data.emoji !== undefined ? data.emoji : undefined,
     })
     .where(and(eq(tags.id, id), eq(tags.userId, userId)))
     .returning();

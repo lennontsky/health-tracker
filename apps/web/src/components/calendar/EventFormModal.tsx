@@ -251,6 +251,7 @@ export function EventFormModal({
     const parsedDuration = isExerciseTag && durationMinutes.trim() ? parseInt(durationMinutes, 10) : null;
     const payload: UpdateEventInput = {
       title: title.trim(),
+      emoji: selectedTag?.emoji || null,
       description: description.trim() || null,
       location: location.trim() || null,
       startTime: startISO,
@@ -456,23 +457,44 @@ export function EventFormModal({
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Título *
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <span>Título *</span>
+            {selectedTag?.emoji && (
+              <span
+                className="inline-flex items-center gap-1 rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-normal text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300"
+                data-testid="selected-category-emoji-badge"
+              >
+                <span>{selectedTag.emoji}</span>
+                <span className="text-[10px] opacity-75">({selectedTag.name})</span>
+              </span>
+            )}
           </label>
-          <input
-            type="text"
-            required
-            placeholder="Ex: Treino, Reunião ou Consulta de Rotina"
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              if (formError) setFormError(null);
-            }}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-          />
+          <div className="relative mt-1 flex items-center">
+            {selectedTag?.emoji && (
+              <span
+                className="absolute left-3 text-base pointer-events-none select-none"
+                data-testid="input-category-emoji-icon"
+              >
+                {selectedTag.emoji}
+              </span>
+            )}
+            <input
+              type="text"
+              required
+              placeholder="Ex: Treino, Reunião ou Consulta de Rotina"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                if (formError) setFormError(null);
+              }}
+              className={`w-full rounded-lg border border-slate-300 bg-white py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 ${
+                selectedTag?.emoji ? 'pl-9 pr-3' : 'px-3'
+              }`}
+            />
+          </div>
         </div>
 
-        {/* Seleção de Tag */}
+        {/* Seleção de Tag / Categoria */}
         <TagSelector selectedTagId={tagId} onSelectTag={setTagId} />
 
         {/* Campos Condicionais para a Tag 'Exercício' */}

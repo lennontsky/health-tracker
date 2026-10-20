@@ -40,6 +40,7 @@ export const tagBackupItemSchema = z.object({
   userId: z.string(),
   name: z.string(),
   color: z.string(),
+  emoji: z.string().nullable().optional(),
   isSystem: booleanField.default(false),
   createdAt: z.string(),
 });
@@ -63,6 +64,7 @@ export const eventBackupItemSchema = z.object({
   activityCategoryId: z.string().nullable().optional(),
   durationMinutes: z.number().nullable().optional(),
   photoUrl: z.string().nullable().optional(),
+  emoji: z.string().nullable().optional(),
   createdAt: z.string(),
 });
 

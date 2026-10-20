@@ -171,6 +171,7 @@ export async function createEvent(userId: string, data: EventInput) {
       activityCategoryId: data.activityCategoryId ?? null,
       durationMinutes: data.durationMinutes ?? null,
       photoUrl: data.photoUrl ?? null,
+      emoji: data.emoji ?? null,
       createdAt: now,
     })
     .returning()
@@ -214,6 +215,9 @@ export async function updateEvent(userId: string, id: string, data: UpdateEventI
   }
   if (data.photoUrl !== undefined) {
     updateValues.photoUrl = data.photoUrl;
+  }
+  if (data.emoji !== undefined) {
+    updateValues.emoji = data.emoji;
   }
 
   if (data.recurrence !== undefined) {
