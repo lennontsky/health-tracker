@@ -30,6 +30,7 @@ import { healthRoutes } from './modules/health/health.routes.js';
 import { routineRoutes } from './modules/routine/routine.routes.js';
 import { habitRoutes } from './modules/habits/habits.routes.js';
 import { cycleRoutes } from './modules/cycle/cycle.routes.js';
+import { mealPlansRoutes } from './modules/meal-plans/meal-plans.routes.js';
 
 import { getUploadsDir, ensureUploadsDir } from './lib/uploads.js';
 import { ensureDatabaseSetup } from './db/setup.js';
@@ -167,6 +168,7 @@ export async function buildServer() {
   await app.register(routineRoutes);
   await app.register(habitRoutes);
   await app.register(cycleRoutes);
+  await app.register(mealPlansRoutes);
 
   const isProd = process.env.NODE_ENV === 'production';
   if (isProd) {

@@ -833,3 +833,34 @@ export const cycleLogs = sqliteTable(
 export const cycleLogsRelations = relations(cycleLogs, ({ one }) => ({
   user: one(users, { fields: [cycleLogs.userId], references: [users.id] }),
 }));
+
+
+export const mealPlans = sqliteTable(
+  'meal_plans',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    familyId: text('family_id').references(() => families.id),
+    date: text('date').notNull(),
+    slot: text('slot', { enum: ['breakfast', 'lunch', 'snack', 'dinner'] }).notNull(),
+    title: text('title').notNull(),
+    recipeId: text('recipe_id').references(() => recipes.id, { onDelete: 'set null' }),
+    mealId: text('meal_id').references(() => meals.id, { onDelete: 'set null' }),
+    notes: text('notes'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    slotValid: check('meal_plans_slot_valid', sql`${table.slot} IN ('breakfast', 'lunch', 'snack', 'dinner')`),
+    familyDateIdx: index('meal_plans_family_date_idx').on(table.familyId, table.date),
+    userDateIdx: index('meal_plans_user_date_idx').on(table.userId, table.date),
+    mealIdIdx: index('meal_plans_meal_id_idx').on(table.mealId),
+    recipeIdIdx: index('meal_plans_recipe_id_idx').on(table.recipeId),
+  }),
+);
+
+export const mealPlansRelations = relations(mealPlans, ({ one }) => ({
+  user: one(users, { fields: [mealPlans.userId], references: [users.id] }),
+  family: one(families, { fields: [mealPlans.familyId], references: [families.id] }),
+  recipe: one(recipes, { fields: [mealPlans.recipeId], references: [recipes.id] }),
+  meal: one(meals, { fields: [mealPlans.mealId], references: [meals.id] }),
+}));

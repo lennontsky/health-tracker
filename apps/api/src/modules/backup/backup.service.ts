@@ -18,6 +18,7 @@ import {
   habits,
   listItems,
   lists,
+  mealPlans,
   meals,
   medicationLogs,
   medications,
@@ -47,6 +48,7 @@ const tablesInDeleteOrder = [
   biometricLogs,
   substanceLogs,
   activities,
+  mealPlans,
   meals,
   appointmentAttachments,
   appointments,
@@ -99,6 +101,7 @@ const tablesInInsertOrder: Array<{
   { name: 'routineBlocks', table: routineBlocks },
   { name: 'habits', table: habits },
   { name: 'habitLogs', table: habitLogs },
+  { name: 'mealPlans', table: mealPlans },
 ];
 
 export async function exportBackup(): Promise<BackupData> {
@@ -130,6 +133,7 @@ export async function exportBackup(): Promise<BackupData> {
     routineBlocksData,
     habitsData,
     habitLogsData,
+    mealPlansData,
   ] = await Promise.all([
     db.select().from(families),
     db.select().from(users),
@@ -158,6 +162,7 @@ export async function exportBackup(): Promise<BackupData> {
     db.select().from(routineBlocks),
     db.select().from(habits),
     db.select().from(habitLogs),
+    db.select().from(mealPlans),
   ]);
 
   return {
@@ -191,6 +196,7 @@ export async function exportBackup(): Promise<BackupData> {
       routineBlocks: routineBlocksData as any,
       habits: habitsData as any,
       habitLogs: habitLogsData as any,
+      mealPlans: mealPlansData as any,
     },
   };
 }

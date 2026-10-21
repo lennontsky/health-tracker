@@ -371,6 +371,19 @@ export const habitLogBackupItemSchema = z.object({
   createdAt: z.string(),
 });
 
+export const mealPlanBackupItemSchema = z.object({
+  id: z.string(),
+  familyId: z.string().nullable().optional(),
+  userId: z.string(),
+  date: z.string(),
+  slot: z.string(),
+  title: z.string(),
+  recipeId: z.string().nullable().optional(),
+  mealId: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  createdAt: z.string(),
+});
+
 export const backupTablesDataSchema = z.object({
   families: z.array(familyBackupItemSchema).default([]),
   users: z.array(userBackupItemSchema).default([]),
@@ -399,6 +412,7 @@ export const backupTablesDataSchema = z.object({
   routineBlocks: z.array(routineBlockBackupItemSchema).default([]),
   habits: z.array(habitBackupItemSchema).default([]),
   habitLogs: z.array(habitLogBackupItemSchema).default([]),
+  mealPlans: z.array(mealPlanBackupItemSchema).default([]),
 });
 
 export const backupDataSchema = z.object({

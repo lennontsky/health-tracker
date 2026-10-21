@@ -12,5 +12,4 @@ export * from '../features/lists/api/lists';
 export * from '../features/integrations/api/integrations';
 export * from '../features/biometrics/api/biometrics';
 export * from '../features/recipes/api/recipes';
-
-
+export * from '../features/meals/api/meal-plans';

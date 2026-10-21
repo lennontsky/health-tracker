@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { MealsPage } from './MealsPage';
 
 vi.mock('../features/meals/components/MealForm', () => ({
@@ -9,6 +10,10 @@ vi.mock('../features/meals/components/MealForm', () => ({
 
 vi.mock('../features/meals/components/MealHistoryList', () => ({
   MealHistoryList: () => <div data-testid="meal-history">Meal History Mock</div>,
+}));
+
+vi.mock('../features/meals/components/MealPlannerWeekView', () => ({
+  MealPlannerWeekView: () => <div data-testid="meal-planner">Meal Planner Mock</div>,
 }));
 
 vi.mock('../features/recipes/components/RecipeList', () => ({
@@ -35,32 +40,57 @@ describe('MealsPage Component', () => {
   });
 
   it('renders registered meals tab by default', () => {
-    render(<MealsPage />);
+    render(
+      <MemoryRouter>
+        <MealsPage />
+      </MemoryRouter>,
+    );
 
     expect(screen.getByText('Refeições & Nutrição')).toBeDefined();
     expect(screen.getByTestId('meal-form')).toBeDefined();
     expect(screen.getByTestId('meal-history')).toBeDefined();
     expect(screen.queryByTestId('recipe-list')).toBeNull();
+    expect(screen.queryByTestId('meal-planner')).toBeNull();
   });
 
-  it('switches between tabs', () => {
-    render(<MealsPage />);
+  it('switches between planner, recipes and meals tabs', () => {
+    render(
+      <MemoryRouter>
+        <MealsPage />
+      </MemoryRouter>,
+    );
 
+    // Switch to Planner
+    const plannerTabBtn = screen.getByText('Planejador Semanal');
+    fireEvent.click(plannerTabBtn);
+
+    expect(screen.getByTestId('meal-planner')).toBeDefined();
+    expect(screen.queryByTestId('meal-form')).toBeNull();
+    expect(screen.queryByTestId('recipe-list')).toBeNull();
+
+    // Switch to Recipes
     const recipesTabBtn = screen.getByText('Livro de Receitas');
     fireEvent.click(recipesTabBtn);
 
     expect(screen.getByTestId('recipe-list')).toBeDefined();
+    expect(screen.queryByTestId('meal-planner')).toBeNull();
     expect(screen.queryByTestId('meal-form')).toBeNull();
 
+    // Switch back to Registered Meals
     const mealsTabBtn = screen.getByText('Refeições Registradas');
     fireEvent.click(mealsTabBtn);
 
     expect(screen.getByTestId('meal-form')).toBeDefined();
     expect(screen.queryByTestId('recipe-list')).toBeNull();
+    expect(screen.queryByTestId('meal-planner')).toBeNull();
   });
 
   it('opens and closes recipe converter modal from header action button', () => {
-    render(<MealsPage />);
+    render(
+      <MemoryRouter>
+        <MealsPage />
+      </MemoryRouter>,
+    );
 
     expect(screen.queryByTestId('recipe-converter-modal')).toBeNull();
 
