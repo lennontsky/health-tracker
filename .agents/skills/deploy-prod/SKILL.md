@@ -1,17 +1,25 @@
 ---
 name: deploy-prod
-description: Atualiza o ambiente de produção local (C:\Users\clara\dev\pessoal\prod\health-tracker) sincronizando a branch main, iniciando o Docker Desktop automaticamente se estiver fechado, fazendo backup do banco SQLite e recriando os containers (prod:down + prod:up).
+description: Atualiza o ambiente de produção local (C:\Users\clara\dev\pessoal\prod\health-tracker) sincronizando a branch main, iniciando o Docker Desktop automaticamente se estiver fechado, fazendo backup do banco SQLite, recriando os containers (prod:down + prod:up) e executando rollback automático em caso de falha.
 ---
 
 # Deploy e Atualização de Produção Local (`deploy-prod`)
 
-Use esta skill sempre que o usuário pedir para atualizar o ambiente de produção local com a branch `main` mais recente, fazer deploy local ou reiniciar os containers de produção.
+O Health Tracker possui deploy automatizado pós-merge acionado via GitHub Actions (`.github/workflows/deploy-prod.yml`) rodando em um **Self-Hosted Runner** local. Além disso, o deploy pode ser disparado manualmente via CLI ou pelo agente quando solicitado.
 
 ---
 
-## 1. Como Funciona o Fluxo Automatizado
+## 1. Fluxo Automatizado no CI/CD (Pós-Merge)
 
-O repositório possui dois scripts equivalentes que automatizam todo o ciclo de atualização apontando para `C:\Users\clara\dev\pessoal\prod\health-tracker` (`/c/Users/clara/dev/pessoal/prod/health-tracker`):
+1. **Gatilho:** Merge de Pull Request na branch `main` e conclusão com sucesso do workflow `CI` (ou disparo manual via `workflow_dispatch`).
+2. **Runner:** Etiquetado como `[self-hosted, health-tracker-prod]`. Para detalhes de instalação e migração de máquina, consulte [docs/guides/deploy-prod-runner.md](../../../docs/guides/deploy-prod-runner.md).
+3. **Execução:** O runner executa `node scripts/deploy-prod.mjs`.
+
+---
+
+## 2. Como Funciona o Script `scripts/deploy-prod.mjs`
+
+O repositório possui dois scripts equivalentes que automatizam todo o ciclo de atualização apontando para `C:\Users\clara\dev\pessoal\prod\health-tracker` (ou caminho definido em `HT_PROD_DIR`):
 
 - **Via Node.js / pnpm (PowerShell, CMD ou Git Bash):**
   ```bash
@@ -22,23 +30,27 @@ O repositório possui dois scripts equivalentes que automatizam todo o ciclo de 
   bash scripts/deploy-prod.sh
   ```
 
-### Etapas Executadas pelo Script:
-1. **Auto-Start do Docker Desktop**:
+### Etapas Executadas:
+1. **Auto-Start do Docker Desktop (Windows) / Detecção de Daemon (Linux)**:
    - Verifica se o daemon do Docker está ativo (`docker info`).
-   - Se o **Docker Desktop estiver fechado**, inicia automaticamente `C:\Program Files\Docker\Docker\Docker Desktop.exe` e aguarda até 90 segundos (checando a cada 3s) até o motor do Docker ficar pronto.
-2. **Validação e Atualização Git (`main`)**:
-   - Acessa `C:\Users\clara\dev\pessoal\prod\health-tracker` (ou o caminho definido em `HT_PROD_DIR`).
-   - Verifica se não há alterações locais não commitadas (`git status --porcelain`).
-   - Executa `git fetch origin main`, `git checkout main` e `git pull --ff-only origin main`.
+   - No Windows, se o **Docker Desktop estiver fechado**, inicia automaticamente `C:\Program Files\Docker\Docker\Docker Desktop.exe` e aguarda até 90 segundos o motor ficar pronto.
+   - No Linux, valida o daemon do Docker via socket.
+2. **Validação Git & Registro de Versão Anterior**:
+   - Salva o hash do commit atual (`git rev-parse HEAD`) para permitir rollback automático se necessário.
+   - Sincroniza a branch `main`: `git fetch origin main && git checkout main && git pull --ff-only origin main`.
 3. **Backup Preventivo do SQLite**:
-   - Copia `data/sqlite/health-tracker.db` para `data/backups/health-tracker-YYYYMMDD-HHMMSS.db` e mantém automaticamente os 5 backups mais recentes.
+   - Copia `data/sqlite/health-tracker.db` para `data/backups/health-tracker-YYYYMMDD-HHMMSS.db` e mantém os 5 backups mais recentes.
 4. **Recriação dos Containers (`prod:down` + `prod:up`)**:
    - Executa `docker compose down`.
-   - Executa `docker compose up -d --build` e exibe o banner com os endereços de acesso na rede local (`scripts/prod-banner.mjs`).
+   - Executa `docker compose up -d --build`.
+5. **Health Check Pós-Deploy**:
+   - Consulta `http://127.0.0.1/api/health` aguardando até 45s por resposta `status: "ok"`.
+6. **Rollback Automático em Caso de Erro**:
+   - Caso o build falhe ou o health check expire, o script automaticamente derruba os containers, restaura o backup do SQLite, desfaz o pull (`git checkout <commit_anterior>`) e reativa os containers com a versão estável anterior.
 
 ---
 
-## 2. Procedimento para o Agente
+## 3. Procedimento Manual para o Agente
 
 1. **Simulação (Opcional)**:
    - Para apenas validar o estado do diretório de produção sem derrubar os containers:
@@ -51,22 +63,4 @@ O repositório possui dois scripts equivalentes que automatizam todo o ciclo de 
      node scripts/deploy-prod.mjs
      ```
 3. **Verificação Pós-Deploy**:
-   - Confirme na saída do comando que os containers `health-tracker` e `health_tracker_proxy` (Caddy) subiram sem erros e informe ao usuário os links exibidos no banner.
-
----
-
-## 3. Procedimento de Rollback em Caso de Falha
-
-Caso uma atualização apresente problema após o deploy:
-1. No diretório `C:\Users\clara\dev\pessoal\prod\health-tracker`, pare os containers:
-   ```bash
-   docker compose down
-   ```
-2. Restaure o backup mais recente do SQLite em `data/backups/`:
-   ```bash
-   cp data/backups/health-tracker-<TIMESTAMP>.db data/sqlite/health-tracker.db
-   ```
-3. Volte para o commit anterior na `main` (`git checkout <commit_anterior>`) e suba novamente:
-   ```bash
-   docker compose up -d --build
-   ```
+   - Confirme na saída do comando que o health check foi aprovado e informe ao usuário os links de acesso exibidos no banner.
