@@ -1,24 +1,46 @@
-import { useState } from 'react';
-import { BookOpen, Scale, Utensils } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { BookOpen, Calendar, Scale, Utensils } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/Button';
 import { MealForm } from '../features/meals/components/MealForm';
 import { MealHistoryList } from '../features/meals/components/MealHistoryList';
+import { MealPlannerWeekView } from '../features/meals/components/MealPlannerWeekView';
 import { RecipeList } from '../features/recipes/components/RecipeList';
 import { RecipeConverterModal } from '../features/recipes/components/RecipeConverterModal';
 
-type Tab = 'meals' | 'recipes';
+type Tab = 'planner' | 'meals' | 'recipes';
 
 export function MealsPage() {
-  const [activeTab, setActiveTab] = useState<Tab>('meals');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = (searchParams.get('tab') as Tab) || 'meals';
+  const [activeTab, setActiveTab] = useState<Tab>(
+    ['planner', 'meals', 'recipes'].includes(initialTab) ? initialTab : 'meals',
+  );
   const [converterOpen, setConverterOpen] = useState(false);
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab') as Tab;
+    if (tabParam && ['planner', 'meals', 'recipes'].includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
+
+  const handleTabChange = (tab: Tab) => {
+    setActiveTab(tab);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('tab', tab);
+      return next;
+    });
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
           title="Refeições & Nutrição"
-          description="Registre refeições diárias e gerencie seu catálogo de receitas culinárias"
+          description="Planeje as refeições da semana, registre o consumo diário e gerencie seu catálogo de receitas"
         />
 
         <div className="flex items-center gap-2">
@@ -36,10 +58,23 @@ export function MealsPage() {
       </div>
 
       {/* Navegação por Abas */}
-      <div className="flex gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
         <button
           type="button"
-          onClick={() => setActiveTab('meals')}
+          onClick={() => handleTabChange('planner')}
+          className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+            activeTab === 'planner'
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+          }`}
+        >
+          <Calendar className="h-4 w-4" />
+          Planejador Semanal
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleTabChange('meals')}
           className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
             activeTab === 'meals'
               ? 'bg-indigo-600 text-white shadow-sm'
@@ -52,7 +87,7 @@ export function MealsPage() {
 
         <button
           type="button"
-          onClick={() => setActiveTab('recipes')}
+          onClick={() => handleTabChange('recipes')}
           className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
             activeTab === 'recipes'
               ? 'bg-indigo-600 text-white shadow-sm'
@@ -64,7 +99,9 @@ export function MealsPage() {
         </button>
       </div>
 
-      {activeTab === 'meals' ? (
+      {activeTab === 'planner' ? (
+        <MealPlannerWeekView />
+      ) : activeTab === 'meals' ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <MealForm />
 

@@ -34,6 +34,7 @@ import { HomeListsWidget } from '../features/lists/components/HomeListsWidget';
 import { PhysicalActivityWidget } from '../components/home/PhysicalActivityWidget';
 import { useTags, useDeleteEvent } from '../hooks/use-calendar';
 import { DailyHabitsWidget } from '../features/habits/components/DailyHabitsWidget';
+import { TodayMealPlanCard } from '../features/meals/components/TodayMealPlanCard';
 
 
 type QuickModalType =
@@ -128,6 +129,9 @@ export function HomePage() {
 
             {/* 3. Hábitos e Rituais de Hoje */}
             <DailyHabitsWidget />
+
+            {/* 4. Cardápio de Hoje (Meal Planner) */}
+            <TodayMealPlanCard />
 
             {/* 4. Feed do Dia (Timeline Cronológica) */}
             <Card>

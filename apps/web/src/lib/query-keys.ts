@@ -31,6 +31,8 @@ export const queryKeys = {
       ['physical-activities', 'weekly-frequency', date ?? 'current', subjectId ?? 'all'] as const,
   },
   recipes: () => ['recipes'] as const,
+  mealPlans: (startDate?: string, endDate?: string) =>
+    ['meal-plans', startDate ?? 'all', endDate ?? 'all'] as const,
   recipeDetail: (id: string) => ['recipes', id] as const,
   routine: (subjectId?: string) => ['routine', subjectId ?? 'all'] as const,
   routineSummary: (subjectId?: string) => ['routine', 'summary', subjectId ?? 'all'] as const,

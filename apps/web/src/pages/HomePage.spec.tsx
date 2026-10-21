@@ -61,6 +61,10 @@ vi.mock('../features/appointments/components/AppointmentFormModal', () => ({
     open ? <div data-testid="mock-appointment-modal">Modal Consulta</div> : null,
 }));
 
+vi.mock('../features/meals/components/TodayMealPlanCard', () => ({
+  TodayMealPlanCard: () => <div data-testid="mock-today-meal-plan-card">Cardápio de Hoje</div>,
+}));
+
 vi.mock('../components/calendar/EventFormModal', () => ({
   EventFormModal: ({ open }: { open: boolean }) =>
     open ? <div data-testid="mock-event-modal">Modal Evento</div> : null,
