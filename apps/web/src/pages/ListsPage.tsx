@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import type { CreateListInput, ListResponse } from '@health-tracker/shared';
-import { Plus, ListCheck, Search } from 'lucide-react';
+import { Plus, ListCheck, Search, Archive } from 'lucide-react';
 import { ListCard } from '../features/lists/components/ListCard';
 import { ListFormModal } from '../features/lists/components/ListFormModal';
 import {
@@ -12,7 +12,8 @@ import {
 } from '../features/lists/hooks/useLists';
 
 export function ListsPage() {
-  const { data: lists, isLoading } = useLists();
+  const [activeTab, setActiveTab] = useState<'active' | 'archived'>('active');
+  const { data: lists, isLoading } = useLists({ archived: activeTab === 'archived' });
   const createList = useCreateList();
   const updateList = useUpdateList();
   const deleteList = useDeleteList();
@@ -83,6 +84,34 @@ export function ListsPage() {
         </button>
       </div>
 
+      {/* Tabs: Ativas / Arquivadas */}
+      <div className="flex border-b border-gray-200 dark:border-gray-700">
+        <button
+          type="button"
+          onClick={() => setActiveTab('active')}
+          className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
+            activeTab === 'active'
+              ? 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
+              : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+          }`}
+        >
+          <ListCheck className="h-4 w-4" />
+          Ativas
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('archived')}
+          className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
+            activeTab === 'archived'
+              ? 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
+              : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
+          }`}
+        >
+          <Archive className="h-4 w-4" />
+          Arquivadas
+        </button>
+      </div>
+
       {/* Filter / Search Bar */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -110,16 +139,28 @@ export function ListsPage() {
       {/* Empty State */}
       {!isLoading && filteredLists.length === 0 && (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-300 p-12 text-center dark:border-gray-700">
-          <ListCheck className="h-12 w-12 text-gray-300 dark:text-gray-600 mb-3" />
+          {activeTab === 'archived' ? (
+            <Archive className="h-12 w-12 text-gray-300 dark:text-gray-600 mb-3" />
+          ) : (
+            <ListCheck className="h-12 w-12 text-gray-300 dark:text-gray-600 mb-3" />
+          )}
           <h3 className="text-base font-semibold text-gray-700 dark:text-gray-300">
-            {searchTerm ? 'Nenhuma lista encontrada' : 'Nenhuma lista criada'}
+            {searchTerm
+              ? activeTab === 'archived'
+                ? 'Nenhuma lista arquivada encontrada'
+                : 'Nenhuma lista encontrada'
+              : activeTab === 'archived'
+                ? 'Nenhuma lista arquivada'
+                : 'Nenhuma lista criada'}
           </h3>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 max-w-sm">
             {searchTerm
               ? 'Tente ajustar os termos de busca.'
-              : 'Crie sua primeira lista de tarefas, mala de viagem ou notas com checklist.'}
+              : activeTab === 'archived'
+                ? 'Listas concluídas ou passadas arquivadas aparecerão aqui.'
+                : 'Crie sua primeira lista de tarefas, mala de viagem ou notas com checklist.'}
           </p>
-          {!searchTerm && (
+          {!searchTerm && activeTab === 'active' && (
             <button
               type="button"
               onClick={handleOpenCreateModal}

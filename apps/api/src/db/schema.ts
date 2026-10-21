@@ -411,6 +411,7 @@ export const lists = sqliteTable(
     visibility: text('visibility', { enum: ['personal', 'public'] }).notNull().default('personal'),
     notes: text('notes').notNull().default(''),
     isFeatured: integer('is_featured', { mode: 'boolean' }).notNull().default(false),
+    isArchived: integer('is_archived', { mode: 'boolean' }).notNull().default(false),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },
@@ -418,6 +419,7 @@ export const lists = sqliteTable(
     userIdIdx: index('lists_user_id_idx').on(table.userId),
     subjectIdIdx: index('lists_subject_id_idx').on(table.subjectId),
     eventIdIdx: index('lists_event_id_idx').on(table.eventId),
+    userArchivedIdx: index('lists_user_is_archived_idx').on(table.userId, table.isArchived),
   }),
 );
 

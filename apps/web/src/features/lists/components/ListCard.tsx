@@ -12,6 +12,8 @@ import {
   ChevronDown,
   ChevronUp,
   Calendar,
+  Archive,
+  ArchiveRestore,
 } from 'lucide-react';
 import { formatDate } from '../../../lib/date';
 import { MarkdownRenderer } from './MarkdownRenderer';
@@ -19,21 +21,24 @@ import {
   useCreateListItem,
   useUpdateListItem,
   useDeleteListItem,
+  useUpdateList,
 } from '../hooks/useLists';
 
 interface ListCardProps {
   list: ListResponse;
   onEdit: (list: ListResponse) => void;
   onDelete: (listId: string) => void;
+  onToggleArchive?: (list: ListResponse) => void;
 }
 
-export function ListCard({ list, onEdit, onDelete }: ListCardProps) {
+export function ListCard({ list, onEdit, onDelete, onToggleArchive }: ListCardProps) {
   const [newItemText, setNewItemText] = useState('');
   const [showNotes, setShowNotes] = useState(true);
 
   const createListItem = useCreateListItem();
   const updateListItem = useUpdateListItem();
   const deleteListItem = useDeleteListItem();
+  const updateList = useUpdateList();
 
   const handleAddItem = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,6 +87,15 @@ export function ListCard({ list, onEdit, onDelete }: ListCardProps) {
                   Destaque
                 </span>
               )}
+              {list.isArchived && (
+                <span
+                  data-testid="archived-badge"
+                  className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                >
+                  <Archive className="h-3 w-3" />
+                  Arquivada
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -111,6 +125,25 @@ export function ListCard({ list, onEdit, onDelete }: ListCardProps) {
           </div>
 
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                if (onToggleArchive) {
+                  onToggleArchive(list);
+                } else {
+                  updateList.mutate({ id: list.id, input: { isArchived: !list.isArchived } });
+                }
+              }}
+              className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+              title={list.isArchived ? 'Desarquivar Lista' : 'Arquivar Lista'}
+              aria-label={list.isArchived ? 'Desarquivar Lista' : 'Arquivar Lista'}
+            >
+              {list.isArchived ? (
+                <ArchiveRestore className="h-4 w-4" />
+              ) : (
+                <Archive className="h-4 w-4" />
+              )}
+            </button>
             <button
               type="button"
               onClick={() => onEdit(list)}
@@ -223,6 +256,7 @@ export function ListCard({ list, onEdit, onDelete }: ListCardProps) {
       </div>
 
       {/* Add New Item Form */}
+      {!list.isArchived && (
       <form onSubmit={handleAddItem} className="mt-4 flex gap-2 pt-3 border-t dark:border-gray-700">
         <input
           type="text"
@@ -240,6 +274,7 @@ export function ListCard({ list, onEdit, onDelete }: ListCardProps) {
           Add
         </button>
       </form>
+      )}
     </div>
   );
 }

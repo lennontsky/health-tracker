@@ -9,13 +9,14 @@ import type {
 import { api } from '../../../lib/api-client';
 
 export const listsApi = {
-  list: (params?: string | { subjectId?: string; eventId?: string }) => {
+  list: (params?: string | { subjectId?: string; eventId?: string; archived?: boolean }) => {
     const searchParams = new URLSearchParams();
     if (typeof params === 'string') {
       if (params) searchParams.set('subjectId', params);
     } else if (params) {
       if (params.subjectId) searchParams.set('subjectId', params.subjectId);
       if (params.eventId) searchParams.set('eventId', params.eventId);
+      if (params.archived !== undefined) searchParams.set('archived', String(params.archived));
     }
     const query = searchParams.toString();
     return api.get<ListResponse[]>(query ? `/api/lists?${query}` : '/api/lists');

@@ -9,11 +9,12 @@ import { listsApi } from '../api/lists';
 import { queryKeys } from '../../../lib/query-keys';
 import { useSubject } from '../../../contexts/SubjectContext';
 
-export function useLists() {
+export function useLists(options?: { archived?: boolean }) {
   const { activeSubjectId } = useSubject();
+  const archived = options?.archived ?? false;
   return useQuery({
-    queryKey: queryKeys.lists(activeSubjectId),
-    queryFn: () => listsApi.list(activeSubjectId),
+    queryKey: queryKeys.lists(activeSubjectId, archived),
+    queryFn: () => listsApi.list({ subjectId: activeSubjectId, archived }),
   });
 }
 

@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { extname, join } from 'node:path';
 import { db } from '../../db/client.js';
-import { appointments, eventReactions, events, tags, users } from '../../db/schema.js';
+import { appointments, eventReactions, events, lists, tags, users } from '../../db/schema.js';
 import {
   EXERCISE_CATEGORIES,
   type ActivityReactionItem,
@@ -263,6 +263,10 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
 
   if (scope === 'all' || !scope) {
     await db
+      .update(lists)
+      .set({ isArchived: true, isFeatured: false })
+      .where(or(eq(lists.eventId, masterId), eq(lists.eventId, cleanId)));
+    await db
       .delete(events)
       .where(or(eq(events.id, masterId), eq(events.recurringEventId, masterId)));
     return { id: cleanId };
@@ -274,6 +278,10 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
 
     // Se excluindo da data inicial do master ou antes, exclui toda a série
     if (fromDateStr <= masterDateStr) {
+      await db
+        .update(lists)
+        .set({ isArchived: true, isFeatured: false })
+        .where(or(eq(lists.eventId, masterId), eq(lists.eventId, cleanId)));
       await db
         .delete(events)
         .where(or(eq(events.id, masterId), eq(events.recurringEventId, masterId)));

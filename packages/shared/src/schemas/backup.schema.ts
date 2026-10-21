@@ -219,6 +219,7 @@ export const listBackupItemSchema = z.object({
   visibility: z.enum(['personal', 'public']).or(z.string()).default('personal'),
   notes: z.string().default(''),
   isFeatured: booleanField.default(false),
+  isArchived: booleanField.default(false),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
