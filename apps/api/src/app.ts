@@ -1,4 +1,4 @@
-﻿import cors from '@fastify/cors';
+import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import swagger from '@fastify/swagger';
@@ -29,7 +29,7 @@ import { recipeRoutes } from './modules/recipes/recipes.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { routineRoutes } from './modules/routine/routine.routes.js';
 import { habitRoutes } from './modules/habits/habits.routes.js';
-
+import { cycleRoutes } from './modules/cycle/cycle.routes.js';
 
 import { getUploadsDir, ensureUploadsDir } from './lib/uploads.js';
 import { ensureDatabaseSetup } from './db/setup.js';
@@ -113,6 +113,7 @@ export async function buildServer() {
         { name: 'backup', description: 'Backup e restauração de dados em formato JSON' },
         { name: 'recipes', description: 'Catálogo de receitas culinárias e ingredientes' },
         { name: 'health', description: 'Monitoramento de integridade e conectividade local' },
+        { name: 'cycle', description: 'Rastreamento de ciclo menstrual, fluxo e sintomas' },
       ],
     },
   });
@@ -165,7 +166,7 @@ export async function buildServer() {
   await app.register(healthRoutes);
   await app.register(routineRoutes);
   await app.register(habitRoutes);
-
+  await app.register(cycleRoutes);
 
   const isProd = process.env.NODE_ENV === 'production';
   if (isProd) {

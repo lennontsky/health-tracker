@@ -14,6 +14,7 @@ import { ListsPage } from './pages/ListsPage';
 import { RoutinePage } from './pages/RoutinePage';
 import { HabitsPage } from './pages/HabitsPage';
 import { FinancePage } from './pages/FinancePage';
+import { CyclePage } from './pages/CyclePage';
 import { FamilySettingsPage } from './pages/FamilySettingsPage';
 import { MemberClinicalProfilePage } from './pages/MemberClinicalProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -25,30 +26,32 @@ function App() {
     <ThemeProvider>
       <SubjectProvider>
         <BrowserRouter>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route index element={<HomePage />} />
-          <Route path="financeiro" element={<FinancePage />} />
-          <Route path="calendario" element={<CalendarPage />} />
-          <Route path="rotina" element={<RoutinePage />} />
-          <Route path="habitos" element={<HabitsPage />} />
-          <Route path="listas" element={<ListsPage />} />
-          <Route path="analytics" element={<DashboardPage />} />
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route index element={<HomePage />} />
+              <Route path="financeiro" element={<FinancePage />} />
+              <Route path="calendario" element={<CalendarPage />} />
+              <Route path="rotina" element={<RoutinePage />} />
+              <Route path="habitos" element={<HabitsPage />} />
+              <Route path="listas" element={<ListsPage />} />
+              <Route path="analytics" element={<DashboardPage />} />
 
-          <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="humor" element={<MoodPage />} />
-          <Route path="medicamentos" element={<MedicationsPage />} />
-          <Route path="sintomas" element={<SymptomsPage />} />
-          <Route path="sono" element={<SleepPage />} />
-          <Route path="refeicoes" element={<MealsPage />} />
-          <Route path="substancias" element={<SubstancesPage />} />
-          <Route path="consultas" element={<AppointmentsPage />} />
-          <Route path="familia" element={<FamilySettingsPage />} />
-          <Route path="familia/perfil/:id" element={<MemberClinicalProfilePage />} />
-          <Route path="configuracoes" element={<SettingsPage />} />
-        </Route>
-      </Routes>
-    </BrowserRouter></SubjectProvider>
+              <Route path="ciclo" element={<CyclePage />} />
+              <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="humor" element={<MoodPage />} />
+              <Route path="medicamentos" element={<MedicationsPage />} />
+              <Route path="sintomas" element={<SymptomsPage />} />
+              <Route path="sono" element={<SleepPage />} />
+              <Route path="refeicoes" element={<MealsPage />} />
+              <Route path="substancias" element={<SubstancesPage />} />
+              <Route path="consultas" element={<AppointmentsPage />} />
+              <Route path="familia" element={<FamilySettingsPage />} />
+              <Route path="familia/perfil/:id" element={<MemberClinicalProfilePage />} />
+              <Route path="configuracoes" element={<SettingsPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </SubjectProvider>
     </ThemeProvider>
   );
 }
