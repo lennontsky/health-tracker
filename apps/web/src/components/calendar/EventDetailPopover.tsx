@@ -130,13 +130,14 @@ export function EventDetailPopover({
     (isRecurringBill ? (isPaid ? '#10b981' : '#f59e0b') : isAppointment ? '#10b981' : '#6366f1');
 
   const isRecurring = Boolean(
-    !isAppointment &&
-      !isRecurringBill &&
+    !isRecurringBill &&
       (item.isRecurring ||
         item.recurringEventId ||
-        (item.originalItem as CalendarEvent)?.isRecurring ||
-        (item.originalItem as CalendarEvent)?.recurringEventId ||
-        (item.originalItem as CalendarEvent)?.recurrence)
+        (item.originalItem as any)?.isRecurring ||
+        (item.originalItem as any)?.recurringEventId ||
+        (item.originalItem as any)?.recurringAppointmentId ||
+        (item.originalItem as any)?.recurrence ||
+        (item.originalItem as any)?.recurrenceRule)
   );
 
   const durationStr =
@@ -172,15 +173,23 @@ export function EventDetailPopover({
 
   const handleConfirmDeleteScope = async (scope: RecurrenceScope) => {
     try {
-      await deleteEventMutation.mutateAsync({
-        id: targetEventId,
-        scope,
-        from: item.startTime,
-      });
+      if (isAppointment) {
+        await deleteAppointmentMutation.mutateAsync({
+          id: targetEventId,
+          scope,
+          from: item.startTime,
+        });
+      } else {
+        await deleteEventMutation.mutateAsync({
+          id: targetEventId,
+          scope,
+          from: item.startTime,
+        });
+      }
       setIsDeleteScopeOpen(false);
       onClose();
     } catch (err) {
-      console.error('Falha ao excluir evento com escopo:', err);
+      console.error('Falha ao excluir item com escopo:', err);
     }
   };
 
@@ -794,7 +803,7 @@ export function EventDetailPopover({
         <RecurrenceActionDialog
           open={isDeleteScopeOpen}
           action="delete"
-          isLoading={deleteEventMutation.isPending}
+          isLoading={isAppointment ? deleteAppointmentMutation.isPending : deleteEventMutation.isPending}
           onClose={() => setIsDeleteScopeOpen(false)}
           onConfirm={handleConfirmDeleteScope}
         />

@@ -152,6 +152,9 @@ export const appointmentBackupItemSchema = z.object({
   preNotes: z.string().nullable().optional(),
   postNotes: z.string().nullable().optional(),
   returnDate: z.string().nullable().optional(),
+  recurrenceRule: z.string().nullable().optional(),
+  isRecurring: z.boolean().nullable().optional(),
+  recurringAppointmentId: z.string().nullable().optional(),
   createdAt: z.string(),
 });
 

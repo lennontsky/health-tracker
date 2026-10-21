@@ -180,6 +180,25 @@ export type SubstanceLog = {
   createdAt: string;
 };
 
+export const recurrenceFrequencySchema = z.enum(['daily', 'weekly', 'monthly', 'yearly']);
+export const recurrenceScopeSchema = z.enum(['this', 'future', 'all']);
+export const recurrenceEndTypeSchema = z.enum(['never', 'after', 'until']);
+
+export const recurrenceRuleSchema = z.object({
+  frequency: recurrenceFrequencySchema,
+  interval: z.number().int().min(1).default(1),
+  daysOfWeek: z.array(z.number().int().min(0).max(6)).optional().default([]),
+  endType: recurrenceEndTypeSchema.default('never'),
+  count: z.number().int().min(1).optional().nullable(),
+  until: z.string().optional().nullable(),
+  exceptions: z.array(z.string()).optional(),
+});
+
+export type RecurrenceFrequency = z.infer<typeof recurrenceFrequencySchema>;
+export type RecurrenceScope = z.infer<typeof recurrenceScopeSchema>;
+export type RecurrenceEndType = z.infer<typeof recurrenceEndTypeSchema>;
+export type RecurrenceRule = z.infer<typeof recurrenceRuleSchema>;
+
 // Schema de Consultas Médicas
 export const appointmentStatusSchema = z.enum([
   'scheduled',
@@ -233,6 +252,10 @@ export const baseAppointmentSchema = z.object({
   preNotes: z.string().optional(),
   postNotes: z.string().optional(),
   returnDate: z.string().datetime().optional(),
+  recurrence: recurrenceRuleSchema.optional().nullable(),
+  isRecurring: z.boolean().optional(),
+  recurringAppointmentId: z.string().uuid().optional().nullable(),
+  scope: recurrenceScopeSchema.optional(),
 });
 
 export const appointmentSchema = baseAppointmentSchema.refine(
@@ -484,6 +507,10 @@ export type Appointment = {
   postNotes: string | null;
   returnDate: string | null;
   attachments?: AppointmentAttachment[];
+  isRecurring?: boolean;
+  recurrenceRule?: string | null;
+  recurrence?: RecurrenceRule | null;
+  recurringAppointmentId?: string | null;
   createdAt: string;
 };
 
@@ -540,24 +567,6 @@ export type Tag = {
   createdAt: string;
 };
 
-export const recurrenceFrequencySchema = z.enum(['daily', 'weekly', 'monthly', 'yearly']);
-export const recurrenceScopeSchema = z.enum(['this', 'future', 'all']);
-export const recurrenceEndTypeSchema = z.enum(['never', 'after', 'until']);
-
-export const recurrenceRuleSchema = z.object({
-  frequency: recurrenceFrequencySchema,
-  interval: z.number().int().min(1).default(1),
-  daysOfWeek: z.array(z.number().int().min(0).max(6)).optional().default([]),
-  endType: recurrenceEndTypeSchema.default('never'),
-  count: z.number().int().min(1).optional().nullable(),
-  until: z.string().optional().nullable(),
-  exceptions: z.array(z.string()).optional(),
-});
-
-export type RecurrenceFrequency = z.infer<typeof recurrenceFrequencySchema>;
-export type RecurrenceScope = z.infer<typeof recurrenceScopeSchema>;
-export type RecurrenceEndType = z.infer<typeof recurrenceEndTypeSchema>;
-export type RecurrenceRule = z.infer<typeof recurrenceRuleSchema>;
 
 export const EXERCISE_CATEGORIES = [
   { id: 'pilates', label: 'Pilates' },

@@ -61,84 +61,84 @@
     {
       "idx": 8,
       "version": "6",
-      "when": 1791693265778,
+      "when": 1791689269455,
       "tag": "0008_add_avatar_url_to_users_and_dependents",
       "breakpoints": true
     },
     {
       "idx": 9,
       "version": "6",
-      "when": 1791696630195,
+      "when": 1791693000000,
       "tag": "0009_add_subject_id_to_lists",
       "breakpoints": true
     },
     {
       "idx": 10,
       "version": "6",
-      "when": 1791696700000,
+      "when": 1791694200000,
       "tag": "0010_add_exercise_fields_to_events",
       "breakpoints": true
     },
     {
       "idx": 11,
       "version": "6",
-      "when": 1792210949923,
+      "when": 1792525300000,
       "tag": "0011_add_biometric_logs_table",
       "breakpoints": true
     },
     {
       "idx": 12,
       "version": "6",
-      "when": 1792219156666,
+      "when": 1792525350000,
       "tag": "0012_add_finance_debts_table",
       "breakpoints": true
     },
     {
       "idx": 13,
       "version": "6",
-      "when": 1792225419880,
+      "when": 1792526000000,
       "tag": "0013_add_is_as_needed_to_medications",
       "breakpoints": true
     },
     {
       "idx": 14,
       "version": "6",
-      "when": 1792229978836,
+      "when": 1792527000000,
       "tag": "0014_add_tags_to_meals",
       "breakpoints": true
     },
     {
       "idx": 15,
       "version": "6",
-      "when": 1792232207550,
+      "when": 1792527500000,
       "tag": "0015_add_type_and_free_mode_to_finance_debts",
       "breakpoints": true
     },
     {
       "idx": 16,
       "version": "6",
-      "when": 1792261268725,
+      "when": 1792528000000,
       "tag": "0016_add_recipes_and_recipe_ingredients_tables",
       "breakpoints": true
     },
     {
       "idx": 17,
       "version": "6",
-      "when": 1792258601950,
+      "when": 1792528500000,
       "tag": "0017_add_meal_items_table",
       "breakpoints": true
     },
     {
       "idx": 18,
       "version": "6",
-      "when": 1792447497773,
+      "when": 1792528700000,
       "tag": "0018_add_event_id_to_lists",
       "breakpoints": true
     },
     {
       "idx": 19,
       "version": "6",
-      "when": 1792524311049,
+      "when": 1792528900000,
       "tag": "0019_add_routine_blocks_table",
       "breakpoints": true
     },
@@ -182,6 +182,13 @@
       "version": "6",
       "when": 1792555263009,
       "tag": "0025_add_is_archived_to_lists",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1792543276901,
+      "tag": "0026_add_recurrence_to_appointments",
       "breakpoints": true
     }
   ]

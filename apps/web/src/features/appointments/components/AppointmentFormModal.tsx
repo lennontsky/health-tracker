@@ -3,6 +3,8 @@ import type {
   Appointment,
   AppointmentStatus,
   AttachmentCategory,
+  RecurrenceRule,
+  RecurrenceScope,
 } from '@health-tracker/shared';
 import {
   ATTACHMENT_CATEGORY_LABELS,
@@ -40,6 +42,8 @@ import { Field } from '../../../components/ui/Field';
 import { Select } from '../../../components/ui/Select';
 import { Button } from '../../../components/ui/Button';
 import { CollapsibleSection } from '../../../components/ui/CollapsibleSection';
+import { RecurrenceSelector } from '../../../components/calendar/RecurrenceSelector';
+import { RecurrenceActionDialog } from '../../../components/calendar/RecurrenceActionDialog';
 
 const STATUS_LABELS: Record<AppointmentStatus, string> = {
   scheduled: 'Agendada',
@@ -94,6 +98,9 @@ export function AppointmentFormModal({
   const [preNotes, setPreNotes] = useState('');
   const [postNotes, setPostNotes] = useState('');
   const [returnDate, setReturnDate] = useState('');
+  const [recurrence, setRecurrence] = useState<RecurrenceRule | null>(null);
+  const [isScopeDialogOpen, setIsScopeDialogOpen] = useState(false);
+  const [pendingPayload, setPendingPayload] = useState<any | null>(null);
 
   // Draft de novos arquivos a serem anexados
   const [draftAttachments, setDraftAttachments] = useState<DraftAttachment[]>([]);
@@ -161,6 +168,7 @@ export function AppointmentFormModal({
       setPreNotes('');
       setPostNotes('');
       setReturnDate('');
+      setRecurrence(null);
     }
     setTimeValidationError(null);
     setDraftAttachments([]);
@@ -290,6 +298,19 @@ export function AppointmentFormModal({
       return;
     }
 
+    if (recurrence && recurrence.frequency === 'weekly' && (!recurrence.daysOfWeek || recurrence.daysOfWeek.length === 0)) {
+      setTimeValidationError('Selecione pelo menos um dia da semana para repetição semanal.');
+      return;
+    }
+
+    if (recurrence && recurrence.endType === 'until' && recurrence.until) {
+      const startDateStr = appointmentAt.slice(0, 10);
+      if (recurrence.until < startDateStr) {
+        setTimeValidationError('A data limite deve ser igual ou posterior à data de início da consulta.');
+        return;
+      }
+    }
+
     const input = {
       specialty: specialty.trim(),
       professionalName: professionalName.trim(),
@@ -299,7 +320,21 @@ export function AppointmentFormModal({
       preNotes: preNotes.trim() || undefined,
       postNotes: postNotes.trim() || undefined,
       returnDate: returnDate ? localInputToISO(returnDate) : undefined,
+      recurrence,
     };
+
+    const isRecurringAppointment = Boolean(
+      appointment?.isRecurring ||
+      appointment?.recurringAppointmentId ||
+      appointment?.recurrenceRule ||
+      appointment?.recurrence
+    );
+
+    if (isEditing && appointment && isRecurringAppointment) {
+      setPendingPayload(input);
+      setIsScopeDialogOpen(true);
+      return;
+    }
 
     try {
       if (isEditing && appointment) {
@@ -320,6 +355,25 @@ export function AppointmentFormModal({
       }
     } catch {
       // Erros são tratados pelo React Query state
+    }
+  }
+
+  async function handleConfirmScope(scope: RecurrenceScope) {
+    if (!pendingPayload || !appointment) return;
+    try {
+      const result = await updateAppointment.mutateAsync({
+        id: appointment.id,
+        input: pendingPayload,
+        scope,
+      });
+      if (draftAttachments.length > 0) {
+        await uploadDraftFiles(result.appointment.id);
+      }
+      setIsScopeDialogOpen(false);
+      setPendingPayload(null);
+      resetAndClose();
+    } catch {
+      // Erros tratados pelo react-query
     }
   }
 
@@ -449,6 +503,13 @@ export function AppointmentFormModal({
             </p>
           )}
         </div>
+        {/* Seletor de Recorrência */}
+        <RecurrenceSelector
+          value={recurrence}
+          onChange={setRecurrence}
+          startDate={appointmentAt ? appointmentAt.slice(0, 10) : undefined}
+        />
+
         <Select
           id="appointment-status"
           label="Status"
@@ -696,6 +757,18 @@ export function AppointmentFormModal({
           </Button>
         </div>
       </form>
+      {isScopeDialogOpen && (
+        <RecurrenceActionDialog
+          open={isScopeDialogOpen}
+          action="edit"
+          isLoading={isPending}
+          onClose={() => {
+            setIsScopeDialogOpen(false);
+            setPendingPayload(null);
+          }}
+          onConfirm={handleConfirmScope}
+        />
+      )}
     </Modal>
   );
 }

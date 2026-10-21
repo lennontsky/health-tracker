@@ -4,7 +4,7 @@ import {
   calculateAppointmentEndTime,
 } from '@health-tracker/shared';
 
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or } from 'drizzle-orm';
 import { unlink, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { db } from '../../db/client.js';
@@ -135,6 +135,8 @@ export async function createAppointment(userId: string, data: any) {
     : calculateAppointmentEndTime(appointmentAtIso, DEFAULT_APPOINTMENT_DURATION_MINUTES);
 
   return db.transaction((tx) => {
+    const recurrenceRuleStr = rest.recurrence ? JSON.stringify(rest.recurrence) : null;
+    const isRecurringBool = Boolean(rest.recurrence || rest.isRecurring);
     const [appointment] = tx
       .insert(appointments)
       .values({
@@ -150,6 +152,9 @@ export async function createAppointment(userId: string, data: any) {
         preNotes: rest.preNotes ?? null,
         postNotes: rest.postNotes ?? null,
         returnDate: returnDate ? new Date(returnDate).toISOString() : null,
+        recurrenceRule: recurrenceRuleStr,
+        isRecurring: isRecurringBool,
+        recurringAppointmentId: rest.recurringAppointmentId ?? null,
         createdAt: now,
       })
       .returning()
@@ -191,12 +196,13 @@ export async function createAppointment(userId: string, data: any) {
 }
 
 export async function updateAppointment(userId: string, appointmentId: string, data: any) {
+  const cleanId = appointmentId.replace(/_occ_\d+$/, '');
   const [current] = await db
     .select()
     .from(appointments)
     .where(
       and(
-        eq(appointments.id, appointmentId),
+        eq(appointments.id, cleanId),
         eq(appointments.userId, userId),
       ),
     )
@@ -206,8 +212,19 @@ export async function updateAppointment(userId: string, appointmentId: string, d
     return null;
   }
 
+  const targetId = (data.scope === 'all' || !data.scope)
+    ? (current.recurringAppointmentId || current.id)
+    : cleanId;
+
   const { returnDate, ...rest } = data;
   const now = new Date().toISOString();
+
+  const recurrenceRuleVal = rest.recurrence !== undefined
+    ? (rest.recurrence ? JSON.stringify(rest.recurrence) : null)
+    : undefined;
+  const isRecurringVal = rest.recurrence !== undefined
+    ? Boolean(rest.recurrence)
+    : (rest.isRecurring !== undefined ? rest.isRecurring : undefined);
 
   const result = db.transaction((tx) => {
     const [updated] = tx
@@ -229,6 +246,8 @@ export async function updateAppointment(userId: string, appointmentId: string, d
         status: rest.status,
         preNotes: rest.preNotes,
         postNotes: rest.postNotes,
+        recurrenceRule: recurrenceRuleVal,
+        isRecurring: isRecurringVal,
         returnDate:
           returnDate !== undefined
             ? returnDate
@@ -238,7 +257,7 @@ export async function updateAppointment(userId: string, appointmentId: string, d
       })
       .where(
         and(
-          eq(appointments.id, appointmentId),
+          eq(appointments.id, targetId),
           eq(appointments.userId, userId),
         ),
       )
@@ -292,12 +311,13 @@ export async function updateAppointment(userId: string, appointmentId: string, d
 }
 
 export async function getAppointment(userId: string, appointmentId: string) {
+  const cleanId = appointmentId.replace(/_occ_\d+$/, '');
   const [appointment] = await db
     .select()
     .from(appointments)
     .where(
       and(
-        eq(appointments.id, appointmentId),
+        eq(appointments.id, cleanId),
         eq(appointments.userId, userId),
       ),
     )
@@ -377,33 +397,112 @@ export async function deleteAttachment(userId: string, appointmentId: string, at
   return true;
 }
 
-export async function deleteAppointment(userId: string, appointmentId: string) {
-  const existingAttachments = await db
-    .select()
-    .from(appointmentAttachments)
-    .where(
-      and(
-        eq(appointmentAttachments.appointmentId, appointmentId),
-        eq(appointmentAttachments.userId, userId),
-      ),
-    );
+export async function deleteAppointment(
+  userId: string,
+  appointmentId: string,
+  scope?: string,
+  from?: string,
+) {
+  const cleanId = appointmentId.replace(/_occ_\d+$/, '');
+  const existing = await db.query.appointments.findFirst({
+    where: and(eq(appointments.id, cleanId), eq(appointments.userId, userId)),
+  });
 
-  const [deleted] = await db
-    .delete(appointments)
-    .where(
-      and(
-        eq(appointments.id, appointmentId),
-        eq(appointments.userId, userId),
-      ),
-    )
-    .returning({ id: appointments.id });
-
-  if (!deleted) {
+  if (!existing) {
     return null;
   }
 
-  for (const attachment of existingAttachments) {
-    await deleteAttachmentDiskFile(attachment.filePath);
+  const masterId = existing.recurringAppointmentId || existing.id;
+
+  if (scope === 'all' || !scope) {
+    const existingAttachments = await db
+      .select()
+      .from(appointmentAttachments)
+      .where(
+        and(
+          or(
+            eq(appointmentAttachments.appointmentId, masterId),
+            eq(appointmentAttachments.appointmentId, cleanId),
+          ),
+          eq(appointmentAttachments.userId, userId),
+        ),
+      );
+
+    await db
+      .delete(appointments)
+      .where(
+        and(
+          eq(appointments.userId, userId),
+          or(
+            eq(appointments.id, masterId),
+            eq(appointments.recurringAppointmentId, masterId),
+          ),
+        ),
+      );
+
+    for (const attachment of existingAttachments) {
+      await deleteAttachmentDiskFile(attachment.filePath);
+    }
+
+    return true;
+  }
+
+  if (scope === 'future' && from) {
+    const fromDateStr = from.slice(0, 10);
+    const masterDateStr = existing.appointmentAt.slice(0, 10);
+
+    if (fromDateStr <= masterDateStr) {
+      return deleteAppointment(userId, masterId, 'all');
+    }
+
+    if (existing.recurrenceRule) {
+      try {
+        const rule = JSON.parse(existing.recurrenceRule);
+        const [y, m, d] = fromDateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        dt.setUTCDate(dt.getUTCDate() - 1);
+        const untilStr = dt.toISOString().slice(0, 10);
+
+        rule.endType = 'until';
+        rule.until = untilStr;
+
+        await db
+          .update(appointments)
+          .set({
+            recurrenceRule: JSON.stringify(rule),
+          })
+          .where(and(eq(appointments.id, masterId), eq(appointments.userId, userId)));
+
+        return true;
+      } catch (err) {
+        console.error('Falha ao processar recurrenceRule ao excluir consulta scope future:', err);
+      }
+    }
+  }
+
+  if (scope === 'this' && from) {
+    const fromDateStr = from.slice(0, 10);
+    if (existing.recurrenceRule) {
+      try {
+        const rule = JSON.parse(existing.recurrenceRule);
+        const exceptions = Array.isArray(rule.exceptions) ? rule.exceptions : [];
+        if (!exceptions.includes(fromDateStr)) {
+          exceptions.push(fromDateStr);
+        }
+        rule.exceptions = exceptions;
+
+        await db
+          .update(appointments)
+          .set({
+            recurrenceRule: JSON.stringify(rule),
+          })
+          .where(and(eq(appointments.id, masterId), eq(appointments.userId, userId)));
+
+        return true;
+      } catch (err) {
+        console.error('Falha ao processar recurrenceRule ao excluir consulta scope this:', err);
+      }
+    }
   }
 
   return true;
