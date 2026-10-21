@@ -82,6 +82,22 @@ export const events = sqliteTable(
   }),
 );
 
+export const eventReactions = sqliteTable(
+  'event_reactions',
+  {
+    id: text('id').primaryKey(),
+    eventId: text('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    emoji: text('emoji').notNull(),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    eventIdIdx: index('event_reactions_event_id_idx').on(table.eventId),
+    userIdIdx: index('event_reactions_user_id_idx').on(table.userId),
+    uniqueReaction: index('event_reactions_unique_idx').on(table.eventId, table.userId, table.emoji),
+  }),
+);
+
 export const medications = sqliteTable(
   'medications',
   {
@@ -488,7 +504,13 @@ export const eventsRelations = relations(events, ({ one, many }) => ({
   family: one(families, { fields: [events.familyId], references: [families.id] }),
   createdBy: one(users, { fields: [events.createdByUserId], references: [users.id] }),
   tag: one(tags, { fields: [events.tagId], references: [tags.id] }),
+  reactions: many(eventReactions),
   lists: many(lists),
+}));
+
+export const eventReactionsRelations = relations(eventReactions, ({ one }) => ({
+  event: one(events, { fields: [eventReactions.eventId], references: [events.id] }),
+  user: one(users, { fields: [eventReactions.userId], references: [users.id] }),
 }));
 
 export const medicationsRelations = relations(medications, ({ one, many }) => ({

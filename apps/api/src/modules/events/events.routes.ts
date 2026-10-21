@@ -188,4 +188,112 @@ export const eventRoutes: FastifyPluginAsync = async (app) => {
       return reply.code(204).send();
     },
   );
+
+  // ---------------------------------------------------------------------------
+  // Endpoints do Mural de Atividades Físicas & Reações (Issue #161)
+  // ---------------------------------------------------------------------------
+
+  app.get(
+    '/api/events/physical-activities/feed',
+    {
+      schema: {
+        tags: ['events'],
+        summary: 'Obter feed do mural polaroid de atividades físicas da família',
+      },
+    },
+    async (request, reply) => {
+      const query = request.query as { subjectId?: string };
+      const feed = await eventsService.getPhysicalActivitiesFeed(request.userId, query.subjectId);
+      return reply.send(feed);
+    },
+  );
+
+  app.get(
+    '/api/events/physical-activities/weekly-frequency',
+    {
+      schema: {
+        tags: ['events'],
+        summary: 'Obter frequência semanal de atividades físicas',
+      },
+    },
+    async (request, reply) => {
+      const query = request.query as { date?: string; subjectId?: string };
+      const freq = await eventsService.getWeeklyPhysicalActivityFrequency(
+        request.userId,
+        query.date,
+        query.subjectId,
+      );
+      return reply.send(freq);
+    },
+  );
+
+  app.post<{ Params: { id: string }; Body: { emoji: string } }>(
+    '/api/events/:id/reactions',
+    {
+      schema: {
+        tags: ['events'],
+        summary: 'Adicionar reação com emoji ao evento de atividade física',
+        params: toJsonSchema(idParamsSchema),
+        body: toJsonSchema(z.object({ emoji: z.string().min(1).max(8) })),
+      },
+    },
+    async (request, reply) => {
+      const paramsParsed = idParamsSchema.safeParse(request.params);
+      if (!paramsParsed.success) {
+        return reply.code(400).send({ error: 'Invalid event id' });
+      }
+
+      const bodyParsed = z.object({ emoji: z.string().min(1).max(8) }).safeParse(request.body);
+      if (!bodyParsed.success) {
+        return reply.code(400).send({ error: 'Emoji inválido' });
+      }
+
+      const reaction = await eventsService.addEventReaction(
+        request.userId,
+        paramsParsed.data.id,
+        bodyParsed.data.emoji,
+      );
+
+      if (!reaction) {
+        return reply.code(404).send({ error: 'Evento não encontrado' });
+      }
+
+      return reply.code(201).send(reaction);
+    },
+  );
+
+  app.delete<{ Params: { id: string }; Body: { emoji: string } }>(
+    '/api/events/:id/reactions',
+    {
+      schema: {
+        tags: ['events'],
+        summary: 'Remover reação de emoji do evento',
+        params: toJsonSchema(idParamsSchema),
+        body: toJsonSchema(z.object({ emoji: z.string().min(1).max(8) })),
+      },
+    },
+    async (request, reply) => {
+      const paramsParsed = idParamsSchema.safeParse(request.params);
+      if (!paramsParsed.success) {
+        return reply.code(400).send({ error: 'Invalid event id' });
+      }
+
+      const bodyParsed = z.object({ emoji: z.string().min(1).max(8) }).safeParse(request.body);
+      if (!bodyParsed.success) {
+        return reply.code(400).send({ error: 'Emoji inválido' });
+      }
+
+      const deleted = await eventsService.removeEventReaction(
+        request.userId,
+        paramsParsed.data.id,
+        bodyParsed.data.emoji,
+      );
+
+      if (!deleted) {
+        return reply.code(404).send({ error: 'Reação não encontrada' });
+      }
+
+      return reply.code(204).send();
+    },
+  );
 };

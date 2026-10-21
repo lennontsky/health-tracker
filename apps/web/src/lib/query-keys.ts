@@ -25,6 +25,11 @@
     ['calendar', filters ?? {}] as const,
   lists: (subjectId?: string) => ['lists', subjectId ?? 'all'] as const,
   listDetail: (id: string, subjectId?: string) => ['lists', id, subjectId ?? 'all'] as const,
+  physicalActivities: {
+    feed: (subjectId?: string) => ['physical-activities', 'feed', subjectId ?? 'all'] as const,
+    weeklyFrequency: (date?: string, subjectId?: string) =>
+      ['physical-activities', 'weekly-frequency', date ?? 'current', subjectId ?? 'all'] as const,
+  },
   recipes: () => ['recipes'] as const,
   recipeDetail: (id: string) => ['recipes', id] as const,
   routine: (subjectId?: string) => ['routine', subjectId ?? 'all'] as const,

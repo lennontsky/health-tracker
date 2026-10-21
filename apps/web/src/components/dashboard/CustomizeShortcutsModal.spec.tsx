@@ -32,7 +32,7 @@ describe('CustomizeShortcutsModal', () => {
     expect(screen.getByText(/6 de 6/i)).toBeTruthy();
   });
 
-  it('deve exibir o catálogo com os 9 atalhos suportados', () => {
+  it('deve exibir o catálogo com os 10 atalhos suportados', () => {
     render(<CustomizeShortcutsModal {...defaultProps} />);
 
     expect(screen.getAllByText('+ Humor').length).toBeGreaterThan(0);
@@ -44,6 +44,7 @@ describe('CustomizeShortcutsModal', () => {
     expect(screen.getAllByText('+ Medicamento').length).toBeGreaterThan(0);
     expect(screen.getAllByText('+ Consulta').length).toBeGreaterThan(0);
     expect(screen.getAllByText('+ Evento').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('+ Atividade Física').length).toBeGreaterThan(0);
   });
 
   it('deve reordenar os atalhos selecionados ao clicar nos botões de mover para cima/baixo', () => {

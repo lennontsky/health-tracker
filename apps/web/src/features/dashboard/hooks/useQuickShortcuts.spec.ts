@@ -86,8 +86,8 @@ describe('useQuickShortcuts', () => {
     expect(localStorage.getItem(QUICK_SHORTCUTS_STORAGE_KEY)).toBeNull();
   });
 
-  it('deve conter catálogo com 9 atalhos suportados', () => {
-    expect(ALL_SHORTCUTS).toHaveLength(9);
+  it('deve conter catálogo com 10 atalhos suportados', () => {
+    expect(ALL_SHORTCUTS).toHaveLength(10);
     const expectedIds: ShortcutId[] = [
       'mood',
       'symptom',
@@ -98,6 +98,7 @@ describe('useQuickShortcuts', () => {
       'medication',
       'appointment',
       'event',
+      'physicalActivity',
     ];
     expect(ALL_SHORTCUTS.map((s) => s.id)).toEqual(expectedIds);
   });
