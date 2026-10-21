@@ -267,7 +267,7 @@ export const appointmentRoutes: FastifyPluginAsync = async (app) => {
   );
 
   // Remover consulta médica e limpar todos os anexos em disco
-  app.delete<{ Params: { id: string } }>(
+  app.delete<{ Params: { id: string }; Querystring: { scope?: string; from?: string } }>(
     '/api/appointments/:id',
     {
       schema: {
@@ -285,9 +285,13 @@ export const appointmentRoutes: FastifyPluginAsync = async (app) => {
         });
       }
 
+      const { scope, from } = request.query as { scope?: string; from?: string };
+
       const success = await appointmentsService.deleteAppointment(
         request.userId,
         parsed.data.id,
+        scope,
+        from,
       );
 
       if (!success) {

@@ -218,6 +218,9 @@ export const appointments = sqliteTable(
     preNotes: text('pre_notes'),
     postNotes: text('post_notes'),
     returnDate: text('return_date'),
+    recurrenceRule: text('recurrence_rule'),
+    isRecurring: integer('is_recurring', { mode: 'boolean' }).notNull().default(false),
+    recurringAppointmentId: text('recurring_appointment_id'),
     createdAt: text('created_at').notNull(),
   },
   (table) => ({
@@ -225,6 +228,7 @@ export const appointments = sqliteTable(
     userAppointmentAtIdx: index('appointments_user_appointment_at_idx').on(table.userId, table.appointmentAt),
     subjectIdIdx: index('appointments_subject_id_idx').on(table.subjectId),
     tagIdIdx: index('appointments_tag_id_idx').on(table.tagId),
+    recurringAppointmentIdIdx: index('appointments_recurring_appointment_id_idx').on(table.recurringAppointmentId),
   }),
 );
 

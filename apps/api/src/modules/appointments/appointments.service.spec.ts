@@ -55,4 +55,40 @@ describe('Appointments Service', () => {
     expect(result.appointment.appointmentAt).toBe('2026-10-03T10:00:00.000Z');
     expect(result.appointment.endTime).toBe('2026-10-03T11:00:00.000Z');
   });
+  it('should save recurrenceRule and isRecurring when recurrence is passed to createAppointment', async () => {
+    let insertedVal: any = null;
+    const mockTx = {
+      insert: vi.fn().mockReturnThis(),
+      values: vi.fn().mockImplementation((val) => {
+        insertedVal = val;
+        return {
+          returning: () => ({
+            all: () => [val],
+          }),
+        };
+      }),
+    };
+
+    vi.mocked(db.transaction).mockImplementationOnce((cb: any) => cb(mockTx));
+
+    const recurrence = {
+      frequency: 'weekly' as const,
+      interval: 1,
+      daysOfWeek: [1],
+      endType: 'never' as const,
+    };
+
+    const input = {
+      specialty: 'Fisioterapia',
+      professionalName: 'Dr. Roberto',
+      appointmentAt: '2026-10-05T14:00:00.000Z',
+      endTime: '2026-10-05T15:00:00.000Z',
+      recurrence,
+    };
+
+    const result = await createAppointment('user-123', input);
+    expect(result.appointment.isRecurring).toBe(true);
+    expect(result.appointment.recurrenceRule).toBe(JSON.stringify(recurrence));
+    expect(insertedVal.isRecurring).toBe(true);
+  });
 });

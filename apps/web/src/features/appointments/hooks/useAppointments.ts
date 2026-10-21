@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AppointmentInput, AppointmentStatus } from '@health-tracker/shared';
+import type { AppointmentInput, AppointmentStatus, RecurrenceScope } from '@health-tracker/shared';
 import { appointmentsApi } from '../../../api';
 import { queryKeys } from '../../../lib/query-keys';
 import { useSubject } from '../../../contexts/SubjectContext';
@@ -45,17 +45,37 @@ export function useUpdateAppointment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: Partial<AppointmentInput> }) =>
-      appointmentsApi.update(id, input),
+    mutationFn: ({
+      id,
+      input,
+      scope,
+    }: {
+      id: string;
+      input: Partial<AppointmentInput>;
+      scope?: RecurrenceScope;
+    }) => appointmentsApi.update(id, input, scope),
     onSuccess: () => invalidateAppointments(queryClient),
   });
 }
+
+export type DeleteAppointmentPayload =
+  | string
+  | {
+      id: string;
+      scope?: RecurrenceScope;
+      from?: string;
+    };
 
 export function useDeleteAppointment() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => appointmentsApi.remove(id),
+    mutationFn: (payload: DeleteAppointmentPayload) => {
+      if (typeof payload === 'string') {
+        return appointmentsApi.remove(payload);
+      }
+      return appointmentsApi.remove(payload.id, payload.scope, payload.from);
+    },
     onSuccess: () => invalidateAppointments(queryClient),
   });
 }

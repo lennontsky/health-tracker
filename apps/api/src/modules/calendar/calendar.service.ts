@@ -260,6 +260,265 @@ function expandRecurringEvent(
   return occurrences;
 }
 
+
+function expandRecurringAppointment(
+  apt: any,
+  queryStart: Date,
+  queryEnd: Date
+): CalendarFeedItem[] {
+  if (!apt.recurrenceRule) return [];
+  let rule: any;
+  try {
+    rule = JSON.parse(apt.recurrenceRule);
+  } catch {
+    return [];
+  }
+
+  const occurrences: CalendarFeedItem[] = [];
+  const baseStart = new Date(apt.appointmentAt);
+  const baseEnd = apt.endTime
+    ? new Date(apt.endTime)
+    : new Date(baseStart.getTime() + 60 * 60 * 1000);
+  const durationMs = Math.max(0, baseEnd.getTime() - baseStart.getTime());
+
+  const freq = rule.frequency || 'weekly';
+  const interval = Math.max(1, rule.interval || 1);
+  const endType = rule.endType || 'never';
+  const maxCount = endType === 'after' ? Math.max(1, rule.count || 10) : 500;
+  const untilDate = endType === 'until' && rule.until ? new Date(`${rule.until}T23:59:59.999Z`) : null;
+
+  let count = 0;
+
+  const tagObj = apt.tag
+    ? {
+        id: apt.tag.id,
+        userId: apt.tag.userId,
+        name: apt.tag.name,
+        color: apt.tag.color,
+        isSystem: Boolean(apt.tag.isSystem),
+        createdAt: apt.tag.createdAt,
+      }
+    : {
+        id: 't-health-fallback',
+        userId: apt.userId,
+        name: 'Saúde',
+        color: '#10b981',
+        isSystem: true,
+        createdAt: apt.createdAt,
+      };
+
+  if (freq === 'weekly') {
+    const daysOfWeek: number[] = (rule.daysOfWeek && rule.daysOfWeek.length > 0)
+      ? rule.daysOfWeek
+      : [baseStart.getUTCDay()];
+
+    let currentWeekStart = new Date(baseStart);
+    currentWeekStart.setUTCDate(currentWeekStart.getUTCDate() - currentWeekStart.getUTCDay());
+
+    let maxWeeks = 260; // 5 years cap
+    let weekIndex = 0;
+
+    while (weekIndex < maxWeeks && count < maxCount) {
+      for (const d of daysOfWeek) {
+        const occStart = new Date(currentWeekStart);
+        occStart.setUTCDate(occStart.getUTCDate() + d);
+        occStart.setUTCHours(baseStart.getUTCHours(), baseStart.getUTCMinutes(), baseStart.getUTCSeconds(), baseStart.getUTCMilliseconds());
+
+        if (occStart < baseStart) continue;
+
+        if (untilDate && occStart > untilDate) {
+          weekIndex = maxWeeks;
+          break;
+        }
+
+        const dateStr = occStart.toISOString().slice(0, 10);
+        if (rule.exceptions && Array.isArray(rule.exceptions) && rule.exceptions.includes(dateStr)) {
+          count++;
+          if (count >= maxCount) break;
+          continue;
+        }
+
+        count++;
+        const occEnd = new Date(occStart.getTime() + durationMs);
+
+        if (occEnd >= queryStart && occStart <= queryEnd) {
+          const occId = `${apt.id}_occ_${occStart.getTime()}`;
+          occurrences.push({
+            id: occId,
+            type: 'appointment',
+            title: `${apt.specialty} - ${apt.professionalName}`,
+            description: apt.preNotes || apt.postNotes,
+            location: 'Consultório / Clínica',
+            startTime: occStart.toISOString(),
+            endTime: occEnd.toISOString(),
+            isAllDay: false,
+            tagId: apt.tagId,
+            tag: tagObj,
+            subjectId: apt.subjectId,
+            status: apt.status as any,
+            isRecurring: true,
+            recurringEventId: apt.id,
+            recurrence: rule,
+            originalItem: {
+              ...apt,
+              id: occId,
+              appointmentAt: occStart.toISOString(),
+              endTime: occEnd.toISOString(),
+              isRecurring: true,
+              recurringAppointmentId: apt.id,
+              recurrence: rule,
+            },
+          });
+        }
+
+        if (count >= maxCount) break;
+      }
+      currentWeekStart.setUTCDate(currentWeekStart.getUTCDate() + 7 * interval);
+      weekIndex++;
+    }
+  } else if (freq === 'daily') {
+    let curr = new Date(baseStart);
+    while (count < maxCount) {
+      if (untilDate && curr > untilDate) break;
+
+      const dateStr = curr.toISOString().slice(0, 10);
+      if (rule.exceptions && Array.isArray(rule.exceptions) && rule.exceptions.includes(dateStr)) {
+        count++;
+        curr.setUTCDate(curr.getUTCDate() + interval);
+        continue;
+      }
+
+      count++;
+      const occEnd = new Date(curr.getTime() + durationMs);
+      if (occEnd >= queryStart && curr <= queryEnd) {
+        const occId = `${apt.id}_occ_${curr.getTime()}`;
+        occurrences.push({
+          id: occId,
+          type: 'appointment',
+          title: `${apt.specialty} - ${apt.professionalName}`,
+          description: apt.preNotes || apt.postNotes,
+          location: 'Consultório / Clínica',
+          startTime: curr.toISOString(),
+          endTime: occEnd.toISOString(),
+          isAllDay: false,
+          tagId: apt.tagId,
+          tag: tagObj,
+          subjectId: apt.subjectId,
+          status: apt.status as any,
+          isRecurring: true,
+          recurringEventId: apt.id,
+          recurrence: rule,
+          originalItem: {
+            ...apt,
+            id: occId,
+            appointmentAt: curr.toISOString(),
+            endTime: occEnd.toISOString(),
+            isRecurring: true,
+            recurringAppointmentId: apt.id,
+            recurrence: rule,
+          },
+        });
+      }
+
+      curr.setUTCDate(curr.getUTCDate() + interval);
+    }
+  } else if (freq === 'monthly') {
+    let curr = new Date(baseStart);
+    while (count < maxCount) {
+      if (untilDate && curr > untilDate) break;
+
+      const dateStr = curr.toISOString().slice(0, 10);
+      if (rule.exceptions && Array.isArray(rule.exceptions) && rule.exceptions.includes(dateStr)) {
+        count++;
+        curr.setUTCMonth(curr.getUTCMonth() + interval);
+        continue;
+      }
+
+      count++;
+      const occEnd = new Date(curr.getTime() + durationMs);
+      if (occEnd >= queryStart && curr <= queryEnd) {
+        const occId = `${apt.id}_occ_${curr.getTime()}`;
+        occurrences.push({
+          id: occId,
+          type: 'appointment',
+          title: `${apt.specialty} - ${apt.professionalName}`,
+          description: apt.preNotes || apt.postNotes,
+          location: 'Consultório / Clínica',
+          startTime: curr.toISOString(),
+          endTime: occEnd.toISOString(),
+          isAllDay: false,
+          tagId: apt.tagId,
+          tag: tagObj,
+          subjectId: apt.subjectId,
+          status: apt.status as any,
+          isRecurring: true,
+          recurringEventId: apt.id,
+          recurrence: rule,
+          originalItem: {
+            ...apt,
+            id: occId,
+            appointmentAt: curr.toISOString(),
+            endTime: occEnd.toISOString(),
+            isRecurring: true,
+            recurringAppointmentId: apt.id,
+            recurrence: rule,
+          },
+        });
+      }
+
+      curr.setUTCMonth(curr.getUTCMonth() + interval);
+    }
+  } else if (freq === 'yearly') {
+    let curr = new Date(baseStart);
+    while (count < maxCount) {
+      if (untilDate && curr > untilDate) break;
+
+      const dateStr = curr.toISOString().slice(0, 10);
+      if (rule.exceptions && Array.isArray(rule.exceptions) && rule.exceptions.includes(dateStr)) {
+        count++;
+        curr.setUTCFullYear(curr.getUTCFullYear() + interval);
+        continue;
+      }
+
+      count++;
+      const occEnd = new Date(curr.getTime() + durationMs);
+      if (occEnd >= queryStart && curr <= queryEnd) {
+        const occId = `${apt.id}_occ_${curr.getTime()}`;
+        occurrences.push({
+          id: occId,
+          type: 'appointment',
+          title: `${apt.specialty} - ${apt.professionalName}`,
+          description: apt.preNotes || apt.postNotes,
+          location: 'Consultório / Clínica',
+          startTime: curr.toISOString(),
+          endTime: occEnd.toISOString(),
+          isAllDay: false,
+          tagId: apt.tagId,
+          tag: tagObj,
+          subjectId: apt.subjectId,
+          status: apt.status as any,
+          isRecurring: true,
+          recurringEventId: apt.id,
+          recurrence: rule,
+          originalItem: {
+            ...apt,
+            id: occId,
+            appointmentAt: curr.toISOString(),
+            endTime: occEnd.toISOString(),
+            isRecurring: true,
+            recurringAppointmentId: apt.id,
+            recurrence: rule,
+          },
+        });
+      }
+
+      curr.setUTCFullYear(curr.getUTCFullYear() + interval);
+    }
+  }
+
+  return occurrences;
+}
+
 export async function getCalendarFeed(
   userId: string,
   filters: { startDate?: string; endDate?: string; subjectId?: string }
@@ -294,16 +553,35 @@ export async function getCalendarFeed(
     and(...recurringConditions)
   );
 
-  const appointmentConditions = [eq(appointments.userId, userId)];
+  const nonRecurringApptConditions = [
+    eq(appointments.userId, userId),
+    eq(appointments.isRecurring, false),
+  ];
   if (filters.startDate) {
-    appointmentConditions.push(gte(appointments.appointmentAt, filters.startDate));
+    nonRecurringApptConditions.push(gte(appointments.appointmentAt, filters.startDate));
   }
   if (filters.endDate) {
-    appointmentConditions.push(lte(appointments.appointmentAt, filters.endDate));
+    nonRecurringApptConditions.push(lte(appointments.appointmentAt, filters.endDate));
   }
   if (filters.subjectId) {
-    appointmentConditions.push(eq(appointments.subjectId, filters.subjectId));
+    nonRecurringApptConditions.push(eq(appointments.subjectId, filters.subjectId));
   }
+
+  const recurringApptConditions = [
+    eq(appointments.userId, userId),
+    eq(appointments.isRecurring, true),
+  ];
+  if (filters.endDate) {
+    recurringApptConditions.push(lte(appointments.appointmentAt, filters.endDate));
+  }
+  if (filters.subjectId) {
+    recurringApptConditions.push(eq(appointments.subjectId, filters.subjectId));
+  }
+
+  const whereApptCondition = or(
+    and(...nonRecurringApptConditions),
+    and(...recurringApptConditions)
+  );
 
   const [eventsList, appointmentsList, recurringBillsList, paidTxs] = await Promise.all([
     db.query.events.findMany({
@@ -314,7 +592,7 @@ export async function getCalendarFeed(
       orderBy: [asc(events.startTime)],
     }),
     db.query.appointments.findMany({
-      where: and(...appointmentConditions),
+      where: whereApptCondition,
       with: {
         tag: true,
         attachments: true,
@@ -417,54 +695,65 @@ export async function getCalendarFeed(
   }
 
   for (const apt of appointmentsList) {
-    const startTime = apt.appointmentAt;
-    const endTime =
-      apt.endTime ||
-      new Date(new Date(startTime).getTime() + 60 * 60 * 1000).toISOString();
+    if (apt.isRecurring && apt.recurrenceRule) {
+      const expanded = expandRecurringAppointment(apt, qStart, qEnd);
+      feed.push(...expanded);
+    } else {
+      const startTime = apt.appointmentAt;
+      const endTime =
+        apt.endTime ||
+        new Date(new Date(startTime).getTime() + 60 * 60 * 1000).toISOString();
 
-    feed.push({
-      id: apt.id,
-      type: 'appointment',
-      title: `${apt.specialty} - ${apt.professionalName}`,
-      description: apt.preNotes || apt.postNotes,
-      location: 'Consultório / Clínica',
-      startTime,
-      endTime,
-      isAllDay: false,
-      tagId: apt.tagId,
-      tag: apt.tag ? {
-        id: apt.tag.id,
-        userId: apt.tag.userId,
-        name: apt.tag.name,
-        color: apt.tag.color,
-        isSystem: Boolean(apt.tag.isSystem),
-        createdAt: apt.tag.createdAt,
-      } : {
-        id: 't-health-fallback',
-        userId: apt.userId,
-        name: 'Saúde',
-        color: '#10b981',
-        isSystem: true,
-        createdAt: apt.createdAt,
-      },
-      subjectId: apt.subjectId,
-      status: apt.status as any,
-      originalItem: {
+      feed.push({
         id: apt.id,
-        userId: apt.userId,
-        subjectId: apt.subjectId || undefined,
-        tagId: apt.tagId || undefined,
-        specialty: apt.specialty,
-        professionalName: apt.professionalName,
-        appointmentAt: apt.appointmentAt,
+        type: 'appointment',
+        title: `${apt.specialty} - ${apt.professionalName}`,
+        description: apt.preNotes || apt.postNotes,
+        location: 'Consultório / Clínica',
+        startTime,
+        endTime,
+        isAllDay: false,
+        tagId: apt.tagId,
+        tag: apt.tag ? {
+          id: apt.tag.id,
+          userId: apt.tag.userId,
+          name: apt.tag.name,
+          color: apt.tag.color,
+          isSystem: Boolean(apt.tag.isSystem),
+          createdAt: apt.tag.createdAt,
+        } : {
+          id: 't-health-fallback',
+          userId: apt.userId,
+          name: 'Saúde',
+          color: '#10b981',
+          isSystem: true,
+          createdAt: apt.createdAt,
+        },
+        subjectId: apt.subjectId,
         status: apt.status as any,
-        preNotes: apt.preNotes,
-        postNotes: apt.postNotes,
-        returnDate: apt.returnDate,
-        attachments: apt.attachments as any,
-        createdAt: apt.createdAt,
-      },
-    });
+        isRecurring: Boolean(apt.isRecurring),
+        recurringEventId: apt.recurringAppointmentId,
+        recurrence: apt.recurrenceRule ? JSON.parse(apt.recurrenceRule) : null,
+        originalItem: {
+          id: apt.id,
+          userId: apt.userId,
+          subjectId: apt.subjectId || undefined,
+          tagId: apt.tagId || undefined,
+          specialty: apt.specialty,
+          professionalName: apt.professionalName,
+          appointmentAt: apt.appointmentAt,
+          status: apt.status as any,
+          preNotes: apt.preNotes,
+          postNotes: apt.postNotes,
+          returnDate: apt.returnDate,
+          attachments: apt.attachments as any,
+          isRecurring: Boolean(apt.isRecurring),
+          recurringAppointmentId: apt.recurringAppointmentId,
+          recurrence: apt.recurrenceRule ? JSON.parse(apt.recurrenceRule) : null,
+          createdAt: apt.createdAt,
+        },
+      });
+    }
   }
 
   if (recurringBillsList && recurringBillsList.length > 0) {

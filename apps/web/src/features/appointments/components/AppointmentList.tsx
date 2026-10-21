@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Appointment, AppointmentAttachment } from '@health-tracker/shared';
+import type { Appointment, AppointmentAttachment, RecurrenceScope } from '@health-tracker/shared';
 import { ATTACHMENT_CATEGORY_LABELS } from '@health-tracker/shared';
 import {
   Download,
@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  Repeat,
 } from 'lucide-react';
 import {
   useAppointments,
@@ -21,6 +22,7 @@ import { formatAppointmentInterval } from '../utils/duration';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { AppointmentFormModal } from './AppointmentFormModal';
+import { RecurrenceActionDialog } from '../../../components/calendar/RecurrenceActionDialog';
 
 type Tab = 'scheduled' | 'completed';
 
@@ -138,6 +140,8 @@ export function AppointmentList() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Appointment | null>(null);
+  const [deletingAppointment, setDeletingAppointment] = useState<Appointment | null>(null);
+  const [isDeleteScopeOpen, setIsDeleteScopeOpen] = useState(false);
 
   function openCreate() {
     setEditing(null);
@@ -152,6 +156,36 @@ export function AppointmentList() {
   function closeForm() {
     setFormOpen(false);
     setEditing(null);
+  }
+
+  function handleDeleteClick(appointment: Appointment) {
+    const isRecurring = Boolean(
+      appointment.isRecurring ||
+      appointment.recurringAppointmentId ||
+      appointment.recurrenceRule ||
+      appointment.recurrence
+    );
+    if (isRecurring) {
+      setDeletingAppointment(appointment);
+      setIsDeleteScopeOpen(true);
+    } else {
+      deleteAppointment.mutate(appointment.id);
+    }
+  }
+
+  async function handleConfirmDeleteScope(scope: RecurrenceScope) {
+    if (!deletingAppointment) return;
+    try {
+      await deleteAppointment.mutateAsync({
+        id: deletingAppointment.id,
+        scope,
+        from: deletingAppointment.appointmentAt,
+      });
+      setIsDeleteScopeOpen(false);
+      setDeletingAppointment(null);
+    } catch {
+      // tratado pelo react-query
+    }
   }
 
   return (
@@ -207,6 +241,12 @@ export function AppointmentList() {
                         Rascunho
                       </span>
                     )}
+                    {Boolean(appointment.isRecurring || appointment.recurringAppointmentId || appointment.recurrenceRule || appointment.recurrence) && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <Repeat className="h-3 w-3" />
+                        Recorrente
+                      </span>
+                    )}
                     <span className="text-sm font-medium text-slate-800 dark:text-slate-100">
                       {appointment.professionalName}
                     </span>
@@ -231,7 +271,7 @@ export function AppointmentList() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteAppointment.mutate(appointment.id)}
+                    onClick={() => handleDeleteClick(appointment)}
                     className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                     aria-label="Remover consulta"
                   >
@@ -282,6 +322,19 @@ export function AppointmentList() {
       </ul>
 
       <AppointmentFormModal open={formOpen} onClose={closeForm} appointment={editing} />
+
+      {isDeleteScopeOpen && (
+        <RecurrenceActionDialog
+          open={isDeleteScopeOpen}
+          action="delete"
+          isLoading={deleteAppointment.isPending}
+          onClose={() => {
+            setIsDeleteScopeOpen(false);
+            setDeletingAppointment(null);
+          }}
+          onConfirm={handleConfirmDeleteScope}
+        />
+      )}
     </div>
   );
 }

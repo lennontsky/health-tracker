@@ -255,4 +255,24 @@ describe('Zod Schemas Validation', () => {
       expect(result.success).toBe(false);
     });
   });
+
+  describe('appointmentSchema & recurrence', () => {
+    it('should validate appointment with recurrence rule', () => {
+      const validWithRecurrence = {
+        specialty: 'Psicoterapia',
+        professionalName: 'Dra. Ana',
+        appointmentAt: '2026-11-01T10:00:00Z',
+        endTime: '2026-11-01T11:00:00Z',
+        isRecurring: true,
+        recurrence: {
+          frequency: 'weekly',
+          interval: 1,
+          daysOfWeek: [1],
+          endType: 'never',
+        },
+      };
+      const parsed = appointmentSchema.safeParse(validWithRecurrence);
+      expect(parsed.success).toBe(true);
+    });
+  });
 });
