@@ -1,0 +1,62 @@
+name: Deploy Local Prod
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Executar em modo simulação (--dry-run)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to Local Production
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: [self-hosted, health-tracker-prod]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Execute Production Deploy
+        id: deploy
+        shell: bash
+        env:
+          HT_PROD_DIR: ${{ vars.HT_PROD_DIR }}
+        run: |
+          echo "🚀 Disparando rotina de deploy em produção local..."
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            node scripts/deploy-prod.mjs --dry-run
+          else
+            node scripts/deploy-prod.mjs
+          fi
+
+      - name: Add Job Summary
+        if: always()
+        shell: bash
+        run: |
+          echo "### 🚀 Health Tracker — Deploy de Produção Local" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ job.status }}" = "success" ]; then
+            echo "✅ **Status:** Deploy concluído com sucesso!" >> $GITHUB_STEP_SUMMARY
+            echo "- **Modo Simulação:** \`${{ github.event.inputs.dry_run || 'false' }}\`" >> $GITHUB_STEP_SUMMARY
+            echo "- **Gatilho:** \`${{ github.event_name }}\`" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ **Status:** Falha durante o deploy (verifique os logs para detalhes do rollback)." >> $GITHUB_STEP_SUMMARY
+          fi
