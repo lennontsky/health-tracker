@@ -806,3 +806,30 @@ export const habitLogsRelations = relations(habitLogs, ({ one }) => ({
   user: one(users, { fields: [habitLogs.userId], references: [users.id] }),
 }));
 
+
+export const cycleLogs = sqliteTable(
+  'cycle_logs',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    subjectId: text('subject_id'),
+    date: text('date').notNull(),
+    flow: text('flow', { enum: ['none', 'spotting', 'light', 'medium', 'heavy'] }).notNull(),
+    cramps: text('cramps', { enum: ['none', 'mild', 'moderate', 'severe'] }).default('none'),
+    mood: text('mood'),
+    symptoms: text('symptoms'),
+    notes: text('notes'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => ({
+    userIdIdx: index('cycle_logs_user_id_idx').on(table.userId),
+    subjectIdIdx: index('cycle_logs_subject_id_idx').on(table.subjectId),
+    userDateIdx: index('cycle_logs_user_date_idx').on(table.userId, table.date),
+    userSubjectDateIdx: index('cycle_logs_user_subject_date_idx').on(table.userId, table.subjectId, table.date),
+  }),
+);
+
+export const cycleLogsRelations = relations(cycleLogs, ({ one }) => ({
+  user: one(users, { fields: [cycleLogs.userId], references: [users.id] }),
+}));

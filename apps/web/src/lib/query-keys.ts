@@ -1,4 +1,4 @@
-﻿export const queryKeys = {
+export const queryKeys = {
   mood: (subjectId?: string) => ['mood', subjectId ?? 'all'] as const,
   medications: (subjectId?: string) => ['medications', subjectId ?? 'all'] as const,
   medicationLogs: (subjectId?: string) => ['medications', 'log', subjectId ?? 'all'] as const,
@@ -37,6 +37,12 @@
   habits: (subjectId?: string) => ['habits', subjectId ?? 'all'] as const,
   habitsTodaySummary: (subjectId?: string, date?: string) => ['habits', 'summary', subjectId ?? 'all', date ?? 'today'] as const,
   habitDetail: (id: string, subjectId?: string) => ['habits', id, subjectId ?? 'all'] as const,
+  cycle: {
+    logs: (subjectId?: string, range?: { startDate?: string; endDate?: string }) =>
+      ['cycle', 'logs', subjectId ?? 'all', range ?? {}] as const,
+    predictions: (subjectId?: string) =>
+      ['cycle', 'predictions', subjectId ?? 'all'] as const,
+  },
   system: {
     health: ['system', 'health'] as const,
   },
@@ -49,4 +55,3 @@
     summary: (monthYear: string) => ['finance', 'summary', monthYear] as const,
   },
 };
-
