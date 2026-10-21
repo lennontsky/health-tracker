@@ -37,26 +37,29 @@ jobs:
 
       - name: Execute Production Deploy
         id: deploy
-        shell: bash
+        shell: powershell
         env:
           HT_PROD_DIR: ${{ vars.HT_PROD_DIR }}
+          IS_DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
-          echo "🚀 Disparando rotina de deploy em produção local..."
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+          Write-Host "🚀 Disparando rotina de deploy em produção local..."
+          if ($env:IS_DRY_RUN -eq "true") {
             node scripts/deploy-prod.mjs --dry-run
-          else
+          } else {
             node scripts/deploy-prod.mjs
-          fi
+          }
 
       - name: Add Job Summary
         if: always()
-        shell: bash
+        shell: powershell
         run: |
-          echo "### 🚀 Health Tracker — Deploy de Produção Local" >> $GITHUB_STEP_SUMMARY
-          if [ "${{ job.status }}" = "success" ]; then
-            echo "✅ **Status:** Deploy concluído com sucesso!" >> $GITHUB_STEP_SUMMARY
-            echo "- **Modo Simulação:** \`${{ github.event.inputs.dry_run || 'false' }}\`" >> $GITHUB_STEP_SUMMARY
-            echo "- **Gatilho:** \`${{ github.event_name }}\`" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "❌ **Status:** Falha durante o deploy (verifique os logs para detalhes do rollback)." >> $GITHUB_STEP_SUMMARY
-          fi
+          $summary = @()
+          $summary += "### 🚀 Health Tracker — Deploy de Produção Local"
+          if ("${{ job.status }}" -eq "success") {
+            $summary += "✅ **Status:** Deploy concluído com sucesso!"
+            $summary += "- **Modo Simulação:** `${{ github.event.inputs.dry_run || 'false' }}`"
+            $summary += "- **Gatilho:** `${{ github.event_name }}`"
+          } else {
+            $summary += "❌ **Status:** Falha durante o deploy (verifique os logs para detalhes do rollback)."
+          }
+          $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
