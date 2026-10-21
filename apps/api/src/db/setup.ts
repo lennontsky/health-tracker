@@ -144,6 +144,24 @@ export function ensureDatabaseSetup(): void {
       console.warn('Could not ensure lists columns in setup:', e);
     }
 
+    // Ensure appointments table has required recurrence columns if missed in legacy migrations
+    try {
+      const apptCols = sqlite.pragma('table_info(appointments)') as Array<{ name: string }>;
+      const apptColNames = apptCols.map((c) => c.name);
+      if (!apptColNames.includes('recurrence_rule')) {
+        sqlite.prepare('ALTER TABLE appointments ADD COLUMN recurrence_rule TEXT').run();
+      }
+      if (!apptColNames.includes('is_recurring')) {
+        sqlite.prepare('ALTER TABLE appointments ADD COLUMN is_recurring INTEGER NOT NULL DEFAULT 0').run();
+      }
+      if (!apptColNames.includes('recurring_appointment_id')) {
+        sqlite.prepare('ALTER TABLE appointments ADD COLUMN recurring_appointment_id TEXT').run();
+        sqlite.prepare('CREATE INDEX IF NOT EXISTS appointments_recurring_appointment_id_idx ON appointments (recurring_appointment_id)').run();
+      }
+    } catch (e) {
+      console.warn('Could not ensure appointments recurrence columns in setup:', e);
+    }
+
     sqlite.pragma('foreign_keys = ON');
   } catch (err) {
     console.warn('Could not auto-migrate legacy seed IDs:', err);

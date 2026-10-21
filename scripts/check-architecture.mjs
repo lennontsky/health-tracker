@@ -265,6 +265,9 @@ function checkDescriptiveMigrations() {
   const journalTags = new Set();
   const journalLines = journalRaw.split('\n');
 
+  let previousWhen = -1;
+  let previousTag = '';
+
   // Validar entradas do _journal.json
   (journal.entries || []).forEach((entry) => {
     const tag = entry.tag;
@@ -272,6 +275,19 @@ function checkDescriptiveMigrations() {
 
     const tagLineIdx = journalLines.findIndex((l) => l.includes(`"tag": "${tag}"`));
     const line = tagLineIdx >= 0 ? tagLineIdx + 1 : 1;
+
+    if (entry.when !== undefined) {
+      if (typeof entry.when !== 'number' || entry.when <= previousWhen) {
+        addViolation(
+          journalFile,
+          line,
+          'Ordem Cronológica de Migrações',
+          `A migração '${tag}' possui timestamp 'when' (${entry.when}) menor ou igual ao da migração anterior '${previousTag}' (${previousWhen}). O migrador do Drizzle ORM para SQLite ignora migrações com timestamp menor que a última aplicada. Certifique-se de que os timestamps em _journal.json sejam estritamente crescentes.`,
+        );
+      }
+      previousWhen = entry.when;
+      previousTag = tag;
+    }
 
     if (!HISTORICAL_LEGACY_EXCEPTIONS.has(tag) && !descriptivePattern.test(tag)) {
       addViolation(
