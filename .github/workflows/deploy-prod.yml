@@ -44,7 +44,7 @@ jobs:
           HT_PROD_DIR: ${{ vars.HT_PROD_DIR }}
           IS_DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
-          Write-Host "🚀 Disparando rotina de deploy em produção local..."
+          Write-Host "Disparando rotina de deploy em producao local..."
           if ($env:IS_DRY_RUN -eq "true") {
             node scripts/deploy-prod.mjs --dry-run
           } else {
@@ -53,14 +53,9 @@ jobs:
 
       - name: Add Job Summary
         if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          IS_DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          $summary = @()
-          $summary += "### 🚀 Health Tracker — Deploy de Produção Local"
-          if ("${{ job.status }}" -eq "success") {
-            $summary += "✅ **Status:** Deploy concluído com sucesso!"
-            $summary += "- **Modo Simulação:** `${{ github.event.inputs.dry_run || 'false' }}`"
-            $summary += "- **Gatilho:** `${{ github.event_name }}`"
-          } else {
-            $summary += "❌ **Status:** Falha durante o deploy (verifique os logs para detalhes do rollback)."
-          }
-          $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          node scripts/write-deploy-summary.mjs
