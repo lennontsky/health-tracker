@@ -34,33 +34,48 @@ flowchart LR
 1. No repositório GitHub (`lennontsky/health-tracker`), acesse:
    **Settings** > **Actions** > **Runners** > **New self-hosted runner**.
 2. Selecione o sistema operacional **Windows** e a arquitetura **x64**.
-3. Copie o comando de download e o comando de configuração gerados pelo GitHub.
+3. Copie o token de registro gerado pelo GitHub na linha do `./config.cmd`. *(Atenção: o token gerado expira em 1 hora; gere um novo na página se demorar para rodar).*
 
 ### Passo 2: Instalar o Runner
-Abra um terminal PowerShell (ou CMD) fora do repositório (ex: em `C:\actions-runner`):
+Abra um terminal PowerShell fora do repositório (ex: em `C:\actions-runner`):
 
 ```powershell
-# Crie a pasta do runner
+# 1. Crie a pasta do runner
 mkdir C:\actions-runner
 cd C:\actions-runner
 
-# Baixe o pacote do runner (utilize a versão informada na tela do GitHub)
-Invoke-WebRequest -Uri <URL_DO_DOWNLOAD> -OutFile actions-runner.zip
-Expand-Archive -Path actions-runner.zip -DestinationPath .
+# 2. Baixe o pacote do runner
+Invoke-WebRequest -Uri https://github.com/actions/runner/releases/download/v2.337.0/actions-runner-win-x64-2.337.0.zip -OutFile actions-runner-win-x64-2.337.0.zip
+
+# 3. Desbloqueie o arquivo contra restrições do Windows Defender / SmartScreen
+Unblock-File actions-runner-win-x64-2.337.0.zip
+
+# 4. Extraia o conteúdo
+Expand-Archive -Path actions-runner-win-x64-2.337.0.zip -DestinationPath .
 ```
 
 ### Passo 3: Registrar com a Label `health-tracker-prod`
 Execute o script de configuração adicionando a tag personalizada:
 
 ```powershell
-.\config.cmd --url https://github.com/lennontsky/health-tracker --token <SEU_TOKEN_DO_GITHUB> --labels self-hosted,health-tracker-prod --name "ht-local-windows"
+.\config.cmd --url https://github.com/lennontsky/health-tracker --token <SEU_TOKEN_DO_GITHUB> --labels self-hosted,health-tracker-prod --name "ht-local-windows" --replace
 ```
 *(Pressione ENTER para aceitar o grupo de runners padrão e o work folder `_work`).*
 
-### Passo 4: Instalar e Iniciar como Serviço do Windows
-Para que o runner execute em background mesmo após reiniciar o computador:
+### Passo 4: Testar e Iniciar
+
+#### Opção A (Teste Interativo no Terminal):
+Para validar de imediato se o runner conecta ao GitHub:
+```powershell
+.\run.cmd
+```
+*(Você verá `Listening for Jobs`. O runner estará pronto e ouvindo o GitHub).*
+
+#### Opção B (Iniciar como Serviço em Background no Windows):
+Para que o runner continue rodando em segundo plano mesmo se você fechar o terminal ou reiniciar o computador, abra o PowerShell **como Administrador** e execute:
 
 ```powershell
+cd C:\actions-runner
 .\svc.cmd install
 .\svc.cmd start
 ```
@@ -68,7 +83,33 @@ Para que o runner execute em background mesmo após reiniciar o computador:
 
 ---
 
-## 🐧 2. Migrando para um Novo Servidor Local (Linux / Mini PC / Homelab)
+## 🔧 2. Resolução de Problemas Comuns (Troubleshooting)
+
+### Erro: `Http response code: 404 (Not Found)` ou token inválido
+- **Causa:** O token temporário do GitHub Actions expira em 60 minutos.
+- **Solução:** Acesse novamente **Settings > Actions > Runners > New self-hosted runner** e copie o token gerado no comando `config.cmd`.
+
+### Erro: `A runner with the name 'ht-local-windows' already exists`
+- **Causa:** Você já iniciou uma configuração com esse nome antes.
+- **Solução:** Adicione a flag `--replace` ao rodar o comando:
+  ```powershell
+  .\config.cmd --url https://github.com/lennontsky/health-tracker --token <NOVO_TOKEN> --labels self-hosted,health-tracker-prod --name "ht-local-windows" --replace
+  ```
+
+### Erro de permissão em `.\svc.cmd install` (`Access is denied` ou `System.Security.SecurityException`)
+- **Causa:** Criar serviços no Windows exige privilégios de Administrador.
+- **Solução:** Clique com o botão direito no ícone do PowerShell e selecione **"Executar como Administrador"**, depois navegue até `C:\actions-runner` e rode `.\svc.cmd install` e `.\svc.cmd start`.
+
+### Erro: `pnpm.ps1 não pode ser carregado` ou script desabilitado no Windows
+- **Causa:** Política de execução do PowerShell restritiva (`Restricted`).
+- **Solução:** No PowerShell como Administrador, execute:
+  ```powershell
+  Set-ExecutionPolicy -Scope LocalMachine RemoteSigned -Force
+  ```
+
+---
+
+## 🐧 3. Migrando para um Novo Servidor Local (Linux / Mini PC / Homelab)
 
 Quando você for subir a produção em outra máquina dedicada (ex: Raspberry Pi, Mini PC Debian/Ubuntu ou NAS):
 
@@ -123,7 +164,7 @@ Você não precisará mexer em nenhum arquivo do repositório para trocar de ser
 
 ---
 
-## 🛡️ 3. Mecanismo de Rollback e Segurança
+## 🛡️ 4. Mecanismo de Rollback e Segurança
 
 O script `scripts/deploy-prod.mjs` executa uma rotina preventiva e segura:
 1. **Gravação do Commit Anterior**: Antes de rodar `git pull`, o SHA do commit em execução é salvo.
@@ -140,7 +181,7 @@ O script `scripts/deploy-prod.mjs` executa uma rotina preventiva e segura:
 
 ---
 
-## 🧪 4. Disparo Manual / Simulação
+## 🧪 5. Disparo Manual / Simulação
 
 Você pode disparar o deploy a qualquer momento pela interface web do GitHub:
 1. Acesse a aba **Actions** no repositório.
