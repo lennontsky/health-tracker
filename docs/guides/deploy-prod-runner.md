@@ -37,7 +37,7 @@ flowchart LR
 3. Copie o token de registro gerado pelo GitHub na linha do `./config.cmd`. *(Atenção: o token gerado expira em 1 hora; gere um novo na página se demorar para rodar).*
 
 ### Passo 2: Instalar o Runner
-Abra um terminal PowerShell fora do repositório (ex: em `C:\actions-runner`):
+Abra um terminal PowerShell fora do repositório (ex: em `C:\actions-runner` ou `C:\Users\clara\actions-runner`):
 
 ```powershell
 # 1. Crie a pasta do runner
@@ -62,49 +62,46 @@ Execute o script de configuração adicionando a tag personalizada:
 ```
 *(Pressione ENTER para aceitar o grupo de runners padrão e o work folder `_work`).*
 
-### Passo 4: Testar e Iniciar
+### Passo 4: Executar o Runner
 
-#### Opção A (Teste Interativo no Terminal):
-Para validar de imediato se o runner conecta ao GitHub:
+#### Opção A (Recomendada no Windows Desktop): Executar via terminal
+No Windows Desktop, o Docker Desktop roda dentro da sessão do usuário logado. A forma mais estável e recomendada para garantir que o runner tenha acesso total ao daemon do Docker Desktop é rodar:
+
 ```powershell
 .\run.cmd
 ```
-*(Você verá `Listening for Jobs`. O runner estará pronto e ouvindo o GitHub).*
+*(Você verá `Connected to GitHub` e `Listening for Jobs`. O runner estará pronto e ouvindo o GitHub).*
 
-#### Opção B (Iniciar como Serviço em Background no Windows):
-Para que o runner continue rodando em segundo plano mesmo se você fechar o terminal ou reiniciar o computador, abra o PowerShell **como Administrador** e execute:
+> **💡 Dica de Automação:** Se quiser que o `run.cmd` abra automaticamente ao iniciar o Windows:
+> 1. Pressione `Win + R`, digite `shell:startup` e dê Enter.
+> 2. Crie um atalho apontando para `C:\Users\clara\actions-runner\run.cmd`.
 
+#### Opção B: Instalar como Serviço do Windows (`--runasservice`)
+Se preferir que o runner execute como serviço do sistema operacional:
 ```powershell
-cd C:\actions-runner
-.\svc.cmd install
-.\svc.cmd start
+.\config.cmd --url https://github.com/lennontsky/health-tracker --token <TOKEN> --labels self-hosted,health-tracker-prod --name "ht-local-windows" --replace --runasservice
 ```
-*(Para verificar o status a qualquer momento: `.\svc.cmd status`).*
 
 ---
 
 ## 🔧 2. Resolução de Problemas Comuns (Troubleshooting)
 
+### Erro: `.\svc.cmd : O termo não é reconhecido`
+- **Causa:** O script `svc.cmd` não existe no Windows (o script `svc.sh` é exclusivo do Linux/macOS). No Windows, o serviço é configurado passando o parâmetro `--runasservice` no próprio `.\config.cmd`, ou executando `.\run.cmd` diretamente.
+
+### Erro: `Invoke-WebRequest não é reconhecido`
+- **Causa:** Você executou o comando no **CMD** em vez do **PowerShell**.
+- **Solução:** Digite `powershell` no terminal antes de colar o comando, ou use `curl -L -o actions-runner.zip <URL>` e `tar -xf actions-runner.zip`.
+
 ### Erro: `Http response code: 404 (Not Found)` ou token inválido
 - **Causa:** O token temporário do GitHub Actions expira em 60 minutos.
-- **Solução:** Acesse novamente **Settings > Actions > Runners > New self-hosted runner** e copie o token gerado no comando `config.cmd`.
+- **Solução:** Acesse novamente **Settings > Actions > Runners > New self-hosted runner** e copie o token fresco gerado no comando `config.cmd`.
 
-### Erro: `A runner with the name 'ht-local-windows' already exists`
-- **Causa:** Você já iniciou uma configuração com esse nome antes.
+### Erro: `A runner with the name ... already exists`
+- **Causa:** O runner já foi configurado antes com esse nome.
 - **Solução:** Adicione a flag `--replace` ao rodar o comando:
   ```powershell
   .\config.cmd --url https://github.com/lennontsky/health-tracker --token <NOVO_TOKEN> --labels self-hosted,health-tracker-prod --name "ht-local-windows" --replace
-  ```
-
-### Erro de permissão em `.\svc.cmd install` (`Access is denied` ou `System.Security.SecurityException`)
-- **Causa:** Criar serviços no Windows exige privilégios de Administrador.
-- **Solução:** Clique com o botão direito no ícone do PowerShell e selecione **"Executar como Administrador"**, depois navegue até `C:\actions-runner` e rode `.\svc.cmd install` e `.\svc.cmd start`.
-
-### Erro: `pnpm.ps1 não pode ser carregado` ou script desabilitado no Windows
-- **Causa:** Política de execução do PowerShell restritiva (`Restricted`).
-- **Solução:** No PowerShell como Administrador, execute:
-  ```powershell
-  Set-ExecutionPolicy -Scope LocalMachine RemoteSigned -Force
   ```
 
 ---
@@ -144,7 +141,7 @@ Você não precisará mexer em nenhum arquivo do repositório para trocar de ser
      ```
    - Se o caminho da produção no novo servidor for diferente do padrão Windows, defina a variável de ambiente `HT_PROD_DIR`:
      - Adicione `HT_PROD_DIR="/home/usuario/prod/health-tracker"` no arquivo `.env` do runner ou nas variáveis de ambiente do repositório no GitHub (**Settings > Secrets and variables > Actions > Variables > HT_PROD_DIR**).
-   - Instale e inicie o serviço do runner no Linux:
+   - No Linux, o serviço nativo usa o script `svc.sh`:
      ```bash
      sudo ./svc.sh install
      sudo ./svc.sh start
@@ -153,8 +150,6 @@ Você não precisará mexer em nenhum arquivo do repositório para trocar de ser
 3. **Desativar o Runner Antigo**:
    - Na máquina antiga (Windows):
      ```powershell
-     .\svc.cmd stop
-     .\svc.cmd uninstall
      .\config.cmd remove --token <TOKEN_DE_REMOCAO>
      ```
    - No GitHub (**Settings > Actions > Runners**), confirme que o runner antigo aparece como `Offline` ou remova-o.
