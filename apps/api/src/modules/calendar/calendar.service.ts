@@ -14,7 +14,7 @@ const COLOR_NAME_TO_HEX: Record<string, string> = {
   orange: '#f97316',
 };
 
-function expandRecurringEvent(
+export function expandRecurringEvent(
   ev: any,
   queryStart: Date,
   queryEnd: Date

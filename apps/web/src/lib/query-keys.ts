@@ -1,4 +1,4 @@
-﻿export const queryKeys = {
+export const queryKeys = {
   mood: (subjectId?: string) => ['mood', subjectId ?? 'all'] as const,
   medications: (subjectId?: string) => ['medications', subjectId ?? 'all'] as const,
   medicationLogs: (subjectId?: string) => ['medications', 'log', subjectId ?? 'all'] as const,
@@ -23,15 +23,28 @@
     ['events', filters ?? {}] as const,
   calendar: (filters?: { startDate?: string; endDate?: string; subjectId?: string }) =>
     ['calendar', filters ?? {}] as const,
-  lists: (subjectId?: string) => ['lists', subjectId ?? 'all'] as const,
+  lists: (subjectId?: string, archived: boolean = false) => ['lists', subjectId ?? 'all', { archived }] as const,
   listDetail: (id: string, subjectId?: string) => ['lists', id, subjectId ?? 'all'] as const,
+  physicalActivities: {
+    feed: (subjectId?: string) => ['physical-activities', 'feed', subjectId ?? 'all'] as const,
+    weeklyFrequency: (date?: string, subjectId?: string) =>
+      ['physical-activities', 'weekly-frequency', date ?? 'current', subjectId ?? 'all'] as const,
+  },
   recipes: () => ['recipes'] as const,
+  mealPlans: (startDate?: string, endDate?: string) =>
+    ['meal-plans', startDate ?? 'all', endDate ?? 'all'] as const,
   recipeDetail: (id: string) => ['recipes', id] as const,
   routine: (subjectId?: string) => ['routine', subjectId ?? 'all'] as const,
   routineSummary: (subjectId?: string) => ['routine', 'summary', subjectId ?? 'all'] as const,
   habits: (subjectId?: string) => ['habits', subjectId ?? 'all'] as const,
   habitsTodaySummary: (subjectId?: string, date?: string) => ['habits', 'summary', subjectId ?? 'all', date ?? 'today'] as const,
   habitDetail: (id: string, subjectId?: string) => ['habits', id, subjectId ?? 'all'] as const,
+  cycle: {
+    logs: (subjectId?: string, range?: { startDate?: string; endDate?: string }) =>
+      ['cycle', 'logs', subjectId ?? 'all', range ?? {}] as const,
+    predictions: (subjectId?: string) =>
+      ['cycle', 'predictions', subjectId ?? 'all'] as const,
+  },
   system: {
     health: ['system', 'health'] as const,
   },
@@ -44,4 +57,3 @@
     summary: (monthYear: string) => ['finance', 'summary', monthYear] as const,
   },
 };
-

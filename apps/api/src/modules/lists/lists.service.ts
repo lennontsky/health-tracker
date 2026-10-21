@@ -28,9 +28,10 @@ function formatListItem(item: typeof listItems.$inferSelect): ListItemResponse {
 export async function listLists(
   userId: string,
   subjectId?: string,
-  options?: { eventId?: string },
+  options?: { eventId?: string; archived?: boolean },
 ): Promise<ListResponse[]> {
   const activeSubject = subjectId || userId;
+  const isArchived = options?.archived ?? false;
 
   const visibilityCondition = or(
     eq(lists.visibility, 'public'),
@@ -43,7 +44,7 @@ export async function listLists(
     ),
   );
 
-  const conditions = [eq(lists.userId, userId), visibilityCondition];
+  const conditions = [eq(lists.userId, userId), eq(lists.isArchived, isArchived), visibilityCondition];
   if (options?.eventId) {
     conditions.push(eq(lists.eventId, options.eventId));
   }
@@ -111,6 +112,7 @@ export async function listLists(
     visibility: l.visibility as any,
     notes: l.notes,
     isFeatured: Boolean(l.isFeatured),
+    isArchived: Boolean(l.isArchived),
     createdAt: l.createdAt,
     updatedAt: l.updatedAt,
     items: itemsByListId.get(l.id) ?? [],
@@ -180,6 +182,7 @@ export async function getListById(
     visibility: foundList.visibility as any,
     notes: foundList.notes,
     isFeatured: Boolean(foundList.isFeatured),
+    isArchived: Boolean(foundList.isArchived),
     createdAt: foundList.createdAt,
     updatedAt: foundList.updatedAt,
     items: items.map(formatListItem),
@@ -192,7 +195,10 @@ export async function createList(userId: string, input: CreateListInput): Promis
   const subjectId = input.subjectId || userId;
   const eventId = input.eventId || null;
 
-  if (input.isFeatured) {
+  const isArchived = Boolean(input.isArchived);
+  const isFeatured = isArchived ? false : Boolean(input.isFeatured);
+
+  if (isFeatured) {
     await db.update(lists).set({ isFeatured: false }).where(eq(lists.userId, userId));
   }
 
@@ -204,7 +210,8 @@ export async function createList(userId: string, input: CreateListInput): Promis
     title: input.title,
     visibility: input.visibility ?? 'personal',
     notes: input.notes ?? '',
-    isFeatured: Boolean(input.isFeatured),
+    isFeatured,
+    isArchived,
     createdAt: now,
     updatedAt: now,
   });
@@ -242,7 +249,8 @@ export async function createList(userId: string, input: CreateListInput): Promis
     title: input.title,
     visibility: input.visibility ?? 'personal',
     notes: input.notes ?? '',
-    isFeatured: Boolean(input.isFeatured),
+    isFeatured,
+    isArchived,
     createdAt: now,
     updatedAt: now,
     items: [],
@@ -260,7 +268,9 @@ export async function updateList(
 
   const now = new Date().toISOString();
 
-  if (input.isFeatured === true) {
+  const willBeArchived = input.isArchived !== undefined ? input.isArchived : existing.isArchived;
+
+  if (input.isFeatured === true && !willBeArchived) {
     await db.update(lists).set({ isFeatured: false }).where(eq(lists.userId, userId));
   }
 
@@ -271,7 +281,15 @@ export async function updateList(
   if (input.title !== undefined) updateData.title = input.title;
   if (input.visibility !== undefined) updateData.visibility = input.visibility;
   if (input.notes !== undefined) updateData.notes = input.notes;
-  if (input.isFeatured !== undefined) updateData.isFeatured = input.isFeatured;
+  if (input.isArchived !== undefined) {
+    updateData.isArchived = input.isArchived;
+    if (input.isArchived) {
+      updateData.isFeatured = false;
+    }
+  }
+  if (input.isFeatured !== undefined) {
+    updateData.isFeatured = willBeArchived ? false : input.isFeatured;
+  }
   if (input.subjectId !== undefined) updateData.subjectId = input.subjectId;
   if (input.eventId !== undefined) updateData.eventId = input.eventId;
 

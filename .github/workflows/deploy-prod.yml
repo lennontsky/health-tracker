@@ -1,0 +1,61 @@
+name: Deploy Local Prod
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Executar em modo simulação (--dry-run)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to Local Production
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: [self-hosted, health-tracker-prod]
+    defaults:
+      run:
+        shell: powershell -ExecutionPolicy Bypass -Command ". '{0}'"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Execute Production Deploy
+        id: deploy
+        env:
+          HT_PROD_DIR: ${{ vars.HT_PROD_DIR }}
+          IS_DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: |
+          Write-Host "Disparando rotina de deploy em producao local..."
+          if ($env:IS_DRY_RUN -eq "true") {
+            node scripts/deploy-prod.mjs --dry-run
+          } else {
+            node scripts/deploy-prod.mjs
+          }
+
+      - name: Add Job Summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+          IS_DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          node scripts/write-deploy-summary.mjs

@@ -21,6 +21,10 @@ vi.mock('../features/lists/components/HomeListsWidget', () => ({
   HomeListsWidget: () => <div data-testid="mock-home-lists">Listas</div>,
 }));
 
+vi.mock('../components/home/PhysicalActivityWidget', () => ({
+  PhysicalActivityWidget: () => <div data-testid="mock-physical-activity-widget">Mural</div>,
+}));
+
 vi.mock('../features/mood/components/MoodForm', () => ({
   MoodForm: () => <div data-testid="mock-mood-form">Form Humor</div>,
 }));
@@ -55,6 +59,10 @@ vi.mock('../features/medications/components/MedicationFormModal', () => ({
 vi.mock('../features/appointments/components/AppointmentFormModal', () => ({
   AppointmentFormModal: ({ open }: { open: boolean }) =>
     open ? <div data-testid="mock-appointment-modal">Modal Consulta</div> : null,
+}));
+
+vi.mock('../features/meals/components/TodayMealPlanCard', () => ({
+  TodayMealPlanCard: () => <div data-testid="mock-today-meal-plan-card">Cardápio de Hoje</div>,
 }));
 
 vi.mock('../components/calendar/EventFormModal', () => ({
@@ -148,6 +156,18 @@ describe('HomePage - Atalhos Rápidos Personalizáveis', () => {
     expect(screen.getByTestId('mock-medication-modal')).toBeTruthy();
   });
 
+  it('deve abrir modal de evento ao clicar no atalho + Atividade Física', () => {
+    localStorage.setItem(
+      'health-tracker:quick-shortcuts',
+      JSON.stringify(['physicalActivity']),
+    );
+
+    renderComponent();
+
+    expect(screen.getByText('+ Atividade Física')).toBeTruthy();
+    fireEvent.click(screen.getByText('+ Atividade Física'));
+    expect(screen.getByTestId('mock-event-modal')).toBeTruthy();
+  });
   describe('Linha do Tempo de Hoje - Eventos Planejados / Futuros', () => {
     it('deve renderizar evento passado sem badge de Planejado e sem estilo atenuado', () => {
       const pastTime = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();

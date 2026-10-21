@@ -38,14 +38,16 @@ O **Health Tracker** foi desenhado para manter os dados de saúde da sua famíli
 
 ## 🔄 2. Atualização Automatizada de Produção (`prod:deploy`) e Backup do SQLite
 
+O Health Tracker conta com deploy contínuo pós-merge através de GitHub Actions (`.github/workflows/deploy-prod.yml`) rodando via **Self-Hosted Runner** local. Para configurar o runner ou migrar para uma nova máquina, consulte o [Guia de Configuração do Runner](guides/deploy-prod-runner.md).
+
 O Health Tracker utiliza o **SQLite** através do Drizzle ORM. Todos os dados de registros, perfis, medicamentos, finanças e histórico ficam salvos no arquivo local:
 
 ```
 ./data/sqlite/health-tracker.db
 ```
 
-### ⚡ Deploy e Backup Automatizado em 1 Comando (`pnpm prod:deploy`)
-Sempre que novos PRs forem mergeados na `main`, você pode atualizar o ambiente de produção local (`C:\Users\clara\dev\pessoal\prod\health-tracker` / `/c/Users/clara/dev/pessoal/prod/health-tracker`) rodando de dentro de qualquer pasta do projeto (inclusive da pasta de `dev`):
+### ⚡ Deploy e Backup em 1 Comando (`pnpm prod:deploy`)
+Caso deseje atualizar o ambiente manualmente sem aguardar o workflow ou rodar um teste local de deploy na pasta de produção (`C:\Users\clara\dev\pessoal\prod\health-tracker` / `/c/Users/clara/dev/pessoal/prod/health-tracker`):
 
 ```bash
 pnpm prod:deploy
@@ -53,10 +55,11 @@ pnpm prod:deploy
 *(ou `bash scripts/deploy-prod.sh` no Git Bash, ou pedindo `/deploy-prod` no chat do agente)*
 
 O comando executa automaticamente:
-1. **Auto-Start do Docker Desktop**: Se o Docker Desktop estiver fechado no Windows, inicia o executável automaticamente e aguarda até 90 segundos o motor ficar pronto.
-2. **Sincronização Git (`main`)**: Entra na pasta de produção, valida se não há arquivos sujos e roda `git fetch origin main && git checkout main && git pull --ff-only origin main`.
+1. **Auto-Start do Docker Desktop (Windows) / Checagem de Daemon (Linux)**: Garante que o motor do Docker esteja ativo.
+2. **Sincronização Git (`main`)**: Grava o commit anterior para rollback, valida que não há alterações pendentes e roda `git fetch origin main && git checkout main && git pull --ff-only origin main`.
 3. **Backup Preventivo com Rotação**: Copia `data/sqlite/health-tracker.db` para `data/backups/health-tracker-YYYYMMDD-HHMMSS.db` e mantém os 5 backups mais recentes.
-4. **Rebuild dos Containers**: Roda `docker compose down` seguido de `docker compose up -d --build` e exibe o banner com os IPs locais.
+4. **Rebuild dos Containers**: Roda `docker compose down` seguido de `docker compose up -d --build`.
+5. **Health Check & Rollback Automático**: Aguarda confirmação no endpoint `/api/health`. Se houver falha, reverte imediatamente para a versão anterior estável e restaura o SQLite do backup preventivo.
 
 > **Dica:** Use `pnpm prod:deploy --dry-run` para simular os passos sem reiniciar os containers.
 

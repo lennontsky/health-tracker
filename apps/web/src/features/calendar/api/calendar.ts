@@ -59,3 +59,36 @@ export const calendarApi = {
     return api.get<CalendarFeedItem[]>(qs ? `/api/calendar?${qs}` : '/api/calendar');
   },
 };
+
+export const physicalActivitiesApi = {
+  getFeed: (subjectId?: string) => {
+    const params = new URLSearchParams();
+    if (subjectId) params.set('subjectId', subjectId);
+    const qs = params.toString();
+    return api.get<import('@health-tracker/shared').PolaroidActivityPost[]>(
+      qs ? `/api/events/physical-activities/feed?${qs}` : '/api/events/physical-activities/feed',
+    );
+  },
+  getWeeklyFrequency: (date?: string, subjectId?: string) => {
+    const params = new URLSearchParams();
+    if (date) params.set('date', date);
+    if (subjectId) params.set('subjectId', subjectId);
+    const qs = params.toString();
+    return api.get<import('@health-tracker/shared').ActivityWeeklyFrequency>(
+      qs
+        ? `/api/events/physical-activities/weekly-frequency?${qs}`
+        : '/api/events/physical-activities/weekly-frequency',
+    );
+  },
+  addReaction: (eventId: string, emoji: string) => {
+    return api.post<import('@health-tracker/shared').ActivityReactionItem>(
+      `/api/events/${eventId}/reactions`,
+      { emoji },
+    );
+  },
+  removeReaction: (eventId: string, emoji: string) => {
+    return api.delete<void>(`/api/events/${eventId}/reactions`, {
+      data: { emoji },
+    });
+  },
+};

@@ -16,6 +16,7 @@ import {
   Wallet,
   Settings,
   Target,
+  Droplet,
 } from 'lucide-react';
 
 export type NavItem = {
@@ -33,6 +34,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/listas', label: 'Listas', icon: ListCheck },
   { to: '/analytics', label: 'Análises', icon: LineChart },
 
+  { to: '/ciclo', label: 'Ciclo Menstrual', icon: Droplet },
   { to: '/humor', label: 'Humor', icon: Smile },
   { to: '/medicamentos', label: 'Remédios', icon: Pill },
   { to: '/sintomas', label: 'Sintomas', icon: Activity },

@@ -5,7 +5,7 @@ import type {
   TagInput,
   UpdateEventInput,
 } from '@health-tracker/shared';
-import { calendarApi, eventsApi, tagsApi } from '../api';
+import { calendarApi, eventsApi, physicalActivitiesApi, tagsApi } from '../api';
 import { queryKeys } from '../lib/query-keys';
 import { useSubject } from '../contexts/SubjectContext';
 
@@ -68,6 +68,7 @@ export function useCreateEvent() {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['physical-activities'] });
     },
   });
 }
@@ -91,6 +92,7 @@ export function useUpdateEvent() {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['physical-activities'] });
     },
   });
 }
@@ -111,6 +113,7 @@ export function useDeleteEvent() {
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['physical-activities'] });
     },
   });
 }
@@ -120,3 +123,42 @@ export function useUploadEventPhoto() {
     mutationFn: (file: File) => eventsApi.uploadPhoto(file),
   });
 }
+
+export function usePhysicalActivitiesFeed() {
+  const { activeSubjectId } = useSubject();
+  return useQuery({
+    queryKey: queryKeys.physicalActivities.feed(activeSubjectId),
+    queryFn: () => physicalActivitiesApi.getFeed(activeSubjectId),
+  });
+}
+
+export function useWeeklyPhysicalActivityFrequency(date?: string) {
+  const { activeSubjectId } = useSubject();
+  return useQuery({
+    queryKey: queryKeys.physicalActivities.weeklyFrequency(date, activeSubjectId),
+    queryFn: () => physicalActivitiesApi.getWeeklyFrequency(date, activeSubjectId),
+  });
+}
+
+export function useAddActivityReaction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ eventId, emoji }: { eventId: string; emoji: string }) =>
+      physicalActivitiesApi.addReaction(eventId, emoji),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['physical-activities'] });
+    },
+  });
+}
+
+export function useRemoveActivityReaction() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ eventId, emoji }: { eventId: string; emoji: string }) =>
+      physicalActivitiesApi.removeReaction(eventId, emoji),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['physical-activities'] });
+    },
+  });
+}
+

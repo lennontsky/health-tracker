@@ -1,11 +1,21 @@
-import { and, asc, eq, gte, lte, or } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lte, or } from 'drizzle-orm';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { extname, join } from 'node:path';
 import { db } from '../../db/client.js';
-import { appointments, events, tags, users } from '../../db/schema.js';
-import type { EventInput, UpdateEventInput } from '@health-tracker/shared';
+import { appointments, eventReactions, events, lists, tags, users } from '../../db/schema.js';
+import {
+  EXERCISE_CATEGORIES,
+  type ActivityReactionItem,
+  type ActivityWeeklyFrequency,
+  type EventInput,
+  type PolaroidActivityPost,
+  type UpdateEventInput,
+  type WeeklyDayStatus,
+} from '@health-tracker/shared';
 import * as tagsService from '../tags/tags.service.js';
+import { getFamilyDirectory } from '../family/family.service.js';
+import { expandRecurringEvent } from '../calendar/calendar.service.js';
 import { getUploadsDir, ensureUploadsDir } from '../../lib/uploads.js';
 
 const ALLOWED_IMAGE_TYPES = new Set([
@@ -70,8 +80,11 @@ export async function listEvents(userId: string, filters?: { startDate?: string;
 }
 
 export async function getEventById(userId: string, id: string) {
+  const { familyUsers } = await getFamilyDirectory(userId);
+  const allowedUserIds = familyUsers.length > 0 ? familyUsers.map((u) => u.id) : [userId];
+
   const event = await db.query.events.findFirst({
-    where: and(eq(events.id, id), eq(events.userId, userId)),
+    where: and(eq(events.id, id), inArray(events.userId, allowedUserIds)),
     with: {
       tag: true,
     },
@@ -228,7 +241,7 @@ export async function updateEvent(userId: string, id: string, data: UpdateEventI
   const [updated] = await db
     .update(events)
     .set(updateValues)
-    .where(and(eq(events.id, targetId), eq(events.userId, userId)))
+    .where(eq(events.id, targetId))
     .returning();
 
   if (!updated) return null;
@@ -237,9 +250,12 @@ export async function updateEvent(userId: string, id: string, data: UpdateEventI
 }
 
 export async function deleteEvent(userId: string, id: string, scope?: string, from?: string) {
+  const { familyUsers } = await getFamilyDirectory(userId);
+  const allowedUserIds = familyUsers.length > 0 ? familyUsers.map((u) => u.id) : [userId];
+
   const cleanId = id.replace(/_occ_\d+$/, '');
   const existing = await db.query.events.findFirst({
-    where: and(eq(events.id, cleanId), eq(events.userId, userId)),
+    where: and(eq(events.id, cleanId), inArray(events.userId, allowedUserIds)),
   });
   if (!existing) return null;
 
@@ -247,8 +263,12 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
 
   if (scope === 'all' || !scope) {
     await db
+      .update(lists)
+      .set({ isArchived: true, isFeatured: false })
+      .where(or(eq(lists.eventId, masterId), eq(lists.eventId, cleanId)));
+    await db
       .delete(events)
-      .where(and(eq(events.userId, userId), or(eq(events.id, masterId), eq(events.recurringEventId, masterId))));
+      .where(or(eq(events.id, masterId), eq(events.recurringEventId, masterId)));
     return { id: cleanId };
   }
 
@@ -259,8 +279,12 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
     // Se excluindo da data inicial do master ou antes, exclui toda a série
     if (fromDateStr <= masterDateStr) {
       await db
+        .update(lists)
+        .set({ isArchived: true, isFeatured: false })
+        .where(or(eq(lists.eventId, masterId), eq(lists.eventId, cleanId)));
+      await db
         .delete(events)
-        .where(and(eq(events.userId, userId), or(eq(events.id, masterId), eq(events.recurringEventId, masterId))));
+        .where(or(eq(events.id, masterId), eq(events.recurringEventId, masterId)));
       return { id: cleanId };
     }
 
@@ -281,7 +305,7 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
           .set({
             recurrenceRule: JSON.stringify(rule),
           })
-          .where(and(eq(events.id, masterId), eq(events.userId, userId)));
+          .where(eq(events.id, masterId));
 
         return { id: cleanId };
       } catch (err) {
@@ -306,7 +330,7 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
           .set({
             recurrenceRule: JSON.stringify(rule),
           })
-          .where(and(eq(events.id, masterId), eq(events.userId, userId)));
+          .where(eq(events.id, masterId));
 
         return { id: cleanId };
       } catch (err) {
@@ -322,3 +346,273 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
 
   return deleted || null;
 }
+
+// ---------------------------------------------------------------------------
+// Reações a Eventos e Atividades Físicas (Issue #161)
+// ---------------------------------------------------------------------------
+
+export async function addEventReaction(
+  userId: string,
+  eventId: string,
+  emoji: string,
+) {
+  // Verifica se o evento existe
+  const event = await db.query.events.findFirst({
+    where: eq(events.id, eventId),
+  });
+  if (!event) return null;
+
+  // Verifica se o usuário já reagiu com este emoji para este evento
+  const existing = await db.query.eventReactions.findFirst({
+    where: and(
+      eq(eventReactions.eventId, eventId),
+      eq(eventReactions.userId, userId),
+      eq(eventReactions.emoji, emoji),
+    ),
+  });
+
+  if (existing) {
+    return existing;
+  }
+
+  const newId = crypto.randomUUID();
+  const now = new Date().toISOString();
+
+  const [inserted] = await db
+    .insert(eventReactions)
+    .values({
+      id: newId,
+      eventId,
+      userId,
+      emoji,
+      createdAt: now,
+    })
+    .returning();
+
+  return inserted;
+}
+
+export async function removeEventReaction(
+  userId: string,
+  eventId: string,
+  emoji: string,
+) {
+  const [deleted] = await db
+    .delete(eventReactions)
+    .where(
+      and(
+        eq(eventReactions.eventId, eventId),
+        eq(eventReactions.userId, userId),
+        eq(eventReactions.emoji, emoji),
+      ),
+    )
+    .returning();
+
+  return deleted || null;
+}
+
+export async function getPhysicalActivitiesFeed(
+  userId: string,
+  subjectId?: string,
+): Promise<PolaroidActivityPost[]> {
+  const { familyUsers, familyDeps } = await getFamilyDirectory(userId);
+  const familyUserIds = familyUsers.map((u) => u.id);
+  const userMap = new Map(familyUsers.map((u) => [u.id, u]));
+  const depMap = new Map(familyDeps.map((d) => [d.id, d]));
+
+  // Busca todos os eventos onde a tag é "Exercício" (ou activityCategoryId não nulo)
+  const allEvents = await db.query.events.findMany({
+    with: {
+      tag: true,
+      reactions: {
+        with: {
+          user: true,
+        },
+      },
+    },
+    orderBy: [asc(events.startTime)],
+  });
+
+  // Filtra eventos que pertencem ao usuário/família e são de exercício
+  const filteredEvents = allEvents.filter((ev) => {
+    const isFromFamily =
+      familyUserIds.length > 0 ? familyUserIds.includes(ev.userId) : ev.userId === userId;
+    if (!isFromFamily) return false;
+
+    if (subjectId && ev.subjectId !== subjectId) {
+      return false;
+    }
+
+    const tagName = ev.tag?.name
+      ?.trim()
+      ?.toLowerCase()
+      ?.normalize('NFD')
+      ?.replace(/[\u0300-\u036f]/g, '');
+    const isExercise = tagName === 'exercicio' || Boolean(ev.activityCategoryId);
+    return isExercise;
+  });
+
+  // Mapeia para PolaroidActivityPost
+  const posts: PolaroidActivityPost[] = filteredEvents.map((ev) => {
+    const user = userMap.get(ev.userId);
+    const subject = ev.subjectId ? (depMap.get(ev.subjectId) || userMap.get(ev.subjectId)) : null;
+
+    const catObj = ev.activityCategoryId
+      ? EXERCISE_CATEGORIES.find((c) => c.id === ev.activityCategoryId)
+      : null;
+
+    const formattedReactions: ActivityReactionItem[] = (ev.reactions || []).map((r: any) => ({
+      id: r.id,
+      eventId: r.eventId,
+      userId: r.userId,
+      userName: r.user?.name || 'Membro',
+      userAvatarUrl: r.user?.avatarUrl || null,
+      emoji: r.emoji,
+      createdAt: r.createdAt,
+    }));
+
+    return {
+      id: ev.id,
+      eventId: ev.id,
+      userId: ev.userId,
+      userName: user?.name || 'Membro',
+      userAvatarUrl: user?.avatarUrl || null,
+      subjectId: ev.subjectId || null,
+      subjectName: subject?.name || null,
+      subjectAvatarUrl: (subject as any)?.avatarUrl || null,
+      title: ev.title,
+      description: ev.description || null,
+      activityCategoryId: ev.activityCategoryId || null,
+      activityCategoryLabel: catObj?.label || ev.activityCategoryId || null,
+      durationMinutes: ev.durationMinutes || null,
+      photoUrl: ev.photoUrl || null,
+      startTime: ev.startTime,
+      endTime: ev.endTime,
+      isAllDay: Boolean(ev.isAllDay),
+      isRecurring: Boolean(ev.isRecurring),
+      createdAt: ev.createdAt,
+      reactions: formattedReactions,
+    };
+  });
+
+  // Ordena por startTime decrescente (mais recentes primeiro)
+  posts.sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
+  return posts;
+}
+
+export async function getWeeklyPhysicalActivityFrequency(
+  userId: string,
+  referenceDateStr?: string,
+  subjectId?: string,
+): Promise<ActivityWeeklyFrequency> {
+  const refDate = referenceDateStr ? new Date(referenceDateStr) : new Date();
+
+  // Encontra o domingo anterior (início da semana)
+  const startOfWeek = new Date(refDate);
+  const currentDayOfWeek = startOfWeek.getDay(); // 0 = Domingo
+  startOfWeek.setDate(startOfWeek.getDate() - currentDayOfWeek);
+  startOfWeek.setHours(0, 0, 0, 0);
+
+  const endOfWeek = new Date(startOfWeek);
+  endOfWeek.setDate(endOfWeek.getDate() + 6);
+  endOfWeek.setHours(23, 59, 59, 999);
+
+  // Calcula o número da semana no ano
+  const tempDate = new Date(refDate.getTime());
+  tempDate.setHours(0, 0, 0, 0);
+  tempDate.setDate(tempDate.getDate() + 3 - ((tempDate.getDay() + 6) % 7));
+  const week1 = new Date(tempDate.getFullYear(), 0, 4);
+  const weekNumber = 1 + Math.round(((tempDate.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
+
+  const posts = await getPhysicalActivitiesFeed(userId, subjectId);
+
+  // Mapeia os 7 dias da semana
+  const dayLabels = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  // Busca todos os eventos recorrentes de exercício da família para expandir ocorrências na semana
+  const { familyUsers } = await getFamilyDirectory(userId);
+  const familyUserIds = familyUsers.map((u) => u.id);
+
+  const recurringExerciseEvents = await db.query.events.findMany({
+    where: and(
+      inArray(events.userId, familyUserIds.length > 0 ? familyUserIds : [userId]),
+      eq(events.isRecurring, true),
+    ),
+    with: {
+      tag: true,
+    },
+  });
+
+  // Filtra apenas os que são tag 'Exercício' ou possuem categoria de exercício
+  const recurringExercises = recurringExerciseEvents.filter((ev) => {
+    if (subjectId && ev.subjectId && ev.subjectId !== subjectId) return false;
+    const tagName = ev.tag?.name?.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return tagName === 'exercicio' || Boolean(ev.activityCategoryId);
+  });
+
+  // Expande as ocorrências da semana de todos os treinos recorrentes
+  const expandedScheduledOccurrences = recurringExercises.flatMap((ev) =>
+    expandRecurringEvent(ev, startOfWeek, endOfWeek)
+  );
+
+  const days: WeeklyDayStatus[] = [];
+
+  for (let i = 0; i < 7; i++) {
+    const dayDate = new Date(startOfWeek);
+    dayDate.setDate(dayDate.getDate() + i);
+    const dayDateStr = dayDate.toISOString().slice(0, 10);
+
+    // 1. Verifica se houve treino concluído/registrado nesta data
+    const completedPost = posts.find((p) => p.startTime.slice(0, 10) === dayDateStr);
+
+    // 2. Verifica se havia treino agendado/recorrente previsto para este dia
+    const scheduledOcc = expandedScheduledOccurrences.find((occ) => occ.startTime.slice(0, 10) === dayDateStr);
+    const scheduledPost = posts.find((p) => p.startTime.slice(0, 10) === dayDateStr && p.isRecurring);
+
+    let status: WeeklyDayStatus['status'] = 'none';
+    let eventId: string | null = null;
+    let eventTitle: string | null = null;
+
+    if (completedPost) {
+      status = 'completed';
+      eventId = completedPost.id;
+      eventTitle = completedPost.title;
+    } else {
+      const isExpected = Boolean(scheduledOcc || scheduledPost);
+      const isPast = dayDateStr < todayStr;
+
+      if (isExpected) {
+        if (isPast) {
+          status = 'missed';
+          eventId = scheduledOcc?.id || null;
+          eventTitle = scheduledOcc?.title || 'Treino previsto';
+        } else {
+          status = 'scheduled';
+          eventId = scheduledOcc?.id || null;
+          eventTitle = scheduledOcc?.title || 'Treino previsto';
+        }
+      } else {
+        status = 'none';
+      }
+    }
+
+    days.push({
+      date: dayDateStr,
+      dayOfWeek: i,
+      dayLabel: dayLabels[i],
+      status,
+      eventId,
+      eventTitle,
+    });
+  }
+
+  return {
+    weekNumber,
+    weekLabel: `Semana ${weekNumber}`,
+    startDate: startOfWeek.toISOString().slice(0, 10),
+    endDate: endOfWeek.toISOString().slice(0, 10),
+    days,
+  };
+}
+

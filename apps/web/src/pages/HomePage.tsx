@@ -12,7 +12,7 @@ import {
   UtensilsCrossed,
   Cigarette,
 } from 'lucide-react';
-import type { DailyTimelineItem } from '@health-tracker/shared';
+import type { DailyTimelineItem, CalendarFeedItem, PolaroidActivityPost } from '@health-tracker/shared';
 import { useDailySummary } from '../features/daily-summary/hooks/useDailySummary';
 import { HomeMedicationsCard } from '../features/daily-summary/components/HomeMedicationsCard';
 import { formatDateFull, formatRelative, formatTime, isPlannedTime } from '../lib/date';
@@ -31,7 +31,10 @@ import { EventFormModal } from '../components/calendar/EventFormModal';
 import { CustomizeShortcutsModal } from '../components/dashboard/CustomizeShortcutsModal';
 import { useQuickShortcuts } from '../features/dashboard/hooks/useQuickShortcuts';
 import { HomeListsWidget } from '../features/lists/components/HomeListsWidget';
+import { PhysicalActivityWidget } from '../components/home/PhysicalActivityWidget';
+import { useTags, useDeleteEvent } from '../hooks/use-calendar';
 import { DailyHabitsWidget } from '../features/habits/components/DailyHabitsWidget';
+import { TodayMealPlanCard } from '../features/meals/components/TodayMealPlanCard';
 
 
 type QuickModalType =
@@ -39,6 +42,7 @@ type QuickModalType =
   | 'symptom'
   | 'meal'
   | 'activity'
+  | 'physicalActivity'
   | 'sleep'
   | 'substance'
   | 'medication'
@@ -48,10 +52,23 @@ type QuickModalType =
 
 export function HomePage() {
   const [activeModal, setActiveModal] = useState<QuickModalType>(null);
+  const [retroactiveDate, setRetroactiveDate] = useState<Date | undefined>(undefined);
+  const [editingActivity, setEditingActivity] = useState<CalendarFeedItem | null>(null);
   const [isCustomizeShortcutsOpen, setIsCustomizeShortcutsOpen] = useState(false);
   const [medicationScope, setMedicationScope] = useState<'mine' | 'family'>('mine');
 
   const { activeShortcutIds, activeShortcuts, saveShortcuts } = useQuickShortcuts();
+  const { data: tags = [] } = useTags();
+  const deleteEventMutation = useDeleteEvent();
+
+  const exerciseTag = tags.find(
+    (t) =>
+      t.name
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '') === 'exercicio',
+  );
 
   const { data, isLoading, isError } = useDailySummary(undefined, medicationScope);
 
@@ -112,6 +129,9 @@ export function HomePage() {
 
             {/* 3. Hábitos e Rituais de Hoje */}
             <DailyHabitsWidget />
+
+            {/* 4. Cardápio de Hoje (Meal Planner) */}
+            <TodayMealPlanCard />
 
             {/* 4. Feed do Dia (Timeline Cronológica) */}
             <Card>
@@ -223,6 +243,63 @@ export function HomePage() {
                 </div>
               )}
             </Card>
+
+            {/* 4. Mural de Atividades da Família (Estilo Polaroid com Reações e Frequência Semanal) */}
+            <PhysicalActivityWidget
+              onOpenRetroactiveRegister={(dateStr) => {
+                setEditingActivity(null);
+                setRetroactiveDate(new Date(`${dateStr}T12:00:00`));
+                setActiveModal('physicalActivity');
+              }}
+              onOpenNewActivity={() => {
+                setEditingActivity(null);
+                setRetroactiveDate(undefined);
+                setActiveModal('physicalActivity');
+              }}
+              onEditActivity={(post: PolaroidActivityPost) => {
+                setRetroactiveDate(undefined);
+                setEditingActivity({
+                  id: post.eventId,
+                  type: 'event',
+                  title: post.title,
+                  description: post.description || null,
+                  startTime: post.startTime,
+                  endTime: post.endTime,
+                  isAllDay: post.isAllDay,
+                  tagId: exerciseTag?.id || null,
+                  tag: exerciseTag || null,
+                  activityCategoryId: post.activityCategoryId || null,
+                  durationMinutes: post.durationMinutes || null,
+                  photoUrl: post.photoUrl || null,
+                  isRecurring: post.isRecurring,
+                  originalItem: {
+                    id: post.eventId,
+                    userId: post.userId,
+                    title: post.title,
+                    description: post.description || null,
+                    location: null,
+                    startTime: post.startTime,
+                    endTime: post.endTime,
+                    isAllDay: post.isAllDay,
+                    tagId: exerciseTag?.id || null,
+                    activityCategoryId: post.activityCategoryId || null,
+                    durationMinutes: post.durationMinutes || null,
+                    photoUrl: post.photoUrl || null,
+                    createdAt: post.createdAt,
+                  },
+                });
+                setActiveModal('physicalActivity');
+              }}
+              onDeleteActivity={async (post: PolaroidActivityPost) => {
+                if (confirm(`Deseja realmente excluir o treino "${post.title}"?`)) {
+                  try {
+                    await deleteEventMutation.mutateAsync(post.eventId);
+                  } catch (err) {
+                    console.error('Falha ao excluir treino:', err);
+                  }
+                }
+              }}
+            />
           </div>
 
           {/* Coluna Lateral: Atalhos Rápidos & Destaque Próxima Consulta */}
@@ -395,6 +472,18 @@ export function HomePage() {
       <EventFormModal
         open={activeModal === 'event'}
         onClose={() => setActiveModal(null)}
+      />
+
+      <EventFormModal
+        open={activeModal === 'physicalActivity'}
+        onClose={() => {
+          setActiveModal(null);
+          setRetroactiveDate(undefined);
+          setEditingActivity(null);
+        }}
+        initialDate={retroactiveDate}
+        initialTagId={exerciseTag?.id}
+        itemToEdit={editingActivity}
       />
 
       <CustomizeShortcutsModal

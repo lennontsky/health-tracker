@@ -6,6 +6,7 @@ import type { CalendarFeedItem } from '@health-tracker/shared';
 
 const mockCreateEvent = vi.fn().mockResolvedValue({ id: 'new-id' });
 const mockUpdateEvent = vi.fn().mockResolvedValue({ id: 'updated-id' });
+const mockDeleteEvent = vi.fn().mockResolvedValue({ id: 'deleted-id' });
 const mockUploadEventPhoto = vi.fn().mockResolvedValue({ photoUrl: '/uploads/events/mock.jpg' });
 
 const mockTags = [
@@ -23,6 +24,7 @@ vi.mock('../../features/lists/hooks/useLists', () => ({
 vi.mock('../../hooks/use-calendar', () => ({
   useCreateEvent: () => ({ mutateAsync: mockCreateEvent, isPending: false }),
   useUpdateEvent: () => ({ mutateAsync: mockUpdateEvent, isPending: false }),
+  useDeleteEvent: () => ({ mutateAsync: mockDeleteEvent, isPending: false }),
   useTags: () => ({ data: mockTags, isLoading: false }),
   useCreateTag: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUploadEventPhoto: () => ({ mutateAsync: mockUploadEventPhoto, isPending: false }),
@@ -158,7 +160,6 @@ describe('EventFormModal', () => {
     const categorySelect = screen.getByTestId('exercise-category-select') as HTMLSelectElement;
     expect(categorySelect.value).toBe('pilates');
 
-    expect(screen.getByTestId('exercise-duration-input')).toBeTruthy();
     expect(screen.getByRole('button', { name: /carregar foto/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /tirar foto/i })).toBeTruthy();
   });
@@ -189,24 +190,19 @@ describe('EventFormModal', () => {
     expect(screen.queryByTestId('exercise-fields-container')).toBeNull();
   });
 
-  it('deve enviar activityCategoryId, durationMinutes e photoUrl ao salvar evento com tag "Exercício"', async () => {
+  it('deve enviar activityCategoryId, duração calculada e photoUrl ao salvar evento com tag "Exercício"', async () => {
     render(
       <EventFormModal
         open={true}
         onClose={vi.fn()}
+        initialStartTime="2026-10-15T08:00:00.000Z"
+        initialEndTime="2026-10-15T09:00:00.000Z"
       />
     );
-
-    const titleInput = screen.getByPlaceholderText(/treino, reunião/i);
-    fireEvent.change(titleInput, { target: { value: 'Treino de Pilates' } });
 
     // Seleciona a tag Exercício
     const exerciseTagBtn = screen.getByRole('button', { name: /exercício/i });
     fireEvent.click(exerciseTagBtn);
-
-    // Preenche duração
-    const durationInput = screen.getByTestId('exercise-duration-input');
-    fireEvent.change(durationInput, { target: { value: '55' } });
 
     // Simula upload de foto
     const fileInput = screen.getByTestId('exercise-photo-input');
@@ -226,10 +222,10 @@ describe('EventFormModal', () => {
     });
 
     const payload = mockCreateEvent.mock.calls[0][0];
-    expect(payload.title).toBe('Treino de Pilates');
+    expect(payload.title).toBe('Pilates');
     expect(payload.tagId).toBe('tag-ex');
     expect(payload.activityCategoryId).toBe('pilates');
-    expect(payload.durationMinutes).toBe(55);
+    expect(payload.durationMinutes).toBe(60);
     expect(payload.photoUrl).toBe('/uploads/events/mock.jpg');
   });
 
@@ -263,7 +259,7 @@ describe('EventFormModal', () => {
     const mockEventToEdit: CalendarFeedItem = {
       id: 'evt-pilates-1',
       type: 'event',
-      title: 'Aula de Pilates Solo',
+      title: 'Pilates',
       startTime: '2026-10-18T08:00:00.000Z',
       endTime: '2026-10-18T09:00:00.000Z',
       isAllDay: false,
@@ -275,7 +271,7 @@ describe('EventFormModal', () => {
       originalItem: {
         id: 'evt-pilates-1',
         userId: 'user-1',
-        title: 'Aula de Pilates Solo',
+        title: 'Pilates',
         description: null,
         location: null,
         startTime: '2026-10-18T08:00:00.000Z',
@@ -301,9 +297,6 @@ describe('EventFormModal', () => {
 
     const categorySelect = screen.getByTestId('exercise-category-select') as HTMLSelectElement;
     expect(categorySelect.value).toBe('pilates');
-
-    const durationInput = screen.getByTestId('exercise-duration-input') as HTMLInputElement;
-    expect(durationInput.value).toBe('60');
 
     expect(screen.getByTestId('exercise-photo-preview')).toBeTruthy();
   });

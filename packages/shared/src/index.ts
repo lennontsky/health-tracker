@@ -10,6 +10,8 @@ export * from './schemas/recipe.schema.js';
 export * from './schemas/health.schema.js';
 export * from './schemas/routine.schema.js';
 export * from './schemas/habit.schema.js';
+export * from './schemas/cycle.schema.js';
+export * from './schemas/meal-plan.schema.js';
 export * from './utils/cooking-conversions.js';
 
 export const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000001';
@@ -694,6 +696,7 @@ export const createListSchema = z.object({
   visibility: listVisibilitySchema.default('personal'),
   notes: z.string().optional().default(''),
   isFeatured: z.boolean().optional().default(false),
+  isArchived: z.boolean().optional().default(false),
 });
 
 export const updateListSchema = createListSchema.partial();
@@ -746,10 +749,82 @@ export interface ListResponse {
   visibility: ListVisibility;
   notes: string;
   isFeatured: boolean;
+  isArchived: boolean;
   createdAt: string;
   updatedAt: string;
   items?: ListItemResponse[];
 }
+
+// ---------------------------------------------------------------------------
+// Schemas de Reações e Frequência Semanal de Atividades Físicas (Issue #161)
+// ---------------------------------------------------------------------------
+
+export const activityReactionEmojiSchema = z.string().min(1).max(8);
+
+export const addActivityReactionSchema = z.object({
+  eventId: z.string().uuid(),
+  emoji: activityReactionEmojiSchema,
+});
+export type AddActivityReactionInput = z.infer<typeof addActivityReactionSchema>;
+
+export const removeActivityReactionSchema = z.object({
+  eventId: z.string().uuid(),
+  emoji: activityReactionEmojiSchema,
+});
+export type RemoveActivityReactionInput = z.infer<typeof removeActivityReactionSchema>;
+
+export interface ActivityReactionItem {
+  id: string;
+  eventId: string;
+  userId: string;
+  userName: string;
+  userAvatarUrl?: string | null;
+  emoji: string;
+  createdAt: string;
+}
+
+export type WeeklyDayStatusType = 'completed' | 'scheduled' | 'missed' | 'none';
+
+export interface WeeklyDayStatus {
+  date: string; // YYYY-MM-DD
+  dayOfWeek: number; // 0=Domingo, 1=Segunda, etc.
+  dayLabel: string; // 'D', 'S', 'T', 'Q', 'Q', 'S', 'S'
+  status: WeeklyDayStatusType;
+  eventId?: string | null;
+  eventTitle?: string | null;
+}
+
+export interface ActivityWeeklyFrequency {
+  weekNumber: number;
+  weekLabel: string; // Ex: 'Semana 41'
+  startDate: string;
+  endDate: string;
+  days: WeeklyDayStatus[];
+}
+
+export interface PolaroidActivityPost {
+  id: string;
+  eventId: string;
+  userId: string;
+  userName: string;
+  userAvatarUrl?: string | null;
+  subjectId?: string | null;
+  subjectName?: string | null;
+  subjectAvatarUrl?: string | null;
+  title: string;
+  description?: string | null;
+  activityCategoryId?: string | null;
+  activityCategoryLabel?: string | null;
+  durationMinutes?: number | null;
+  photoUrl?: string | null;
+  startTime: string;
+  endTime: string;
+  isAllDay: boolean;
+  isRecurring: boolean;
+  createdAt: string;
+  reactions: ActivityReactionItem[];
+}
+
 
 
 

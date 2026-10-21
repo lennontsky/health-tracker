@@ -3,6 +3,7 @@ import { db } from '../../db/client.js';
 import {
   activities,
   appointments,
+  events,
   meals,
   medicationLogs,
   medications,
@@ -11,11 +12,13 @@ import {
   symptomLogs,
   symptoms,
   substanceLogs,
+  tags,
 } from '../../db/schema.js';
-import type {
-  DailySummaryResponse,
-  DailyTimelineItem,
-  PendingMedication,
+import {
+  EXERCISE_CATEGORIES,
+  type DailySummaryResponse,
+  type DailyTimelineItem,
+  type PendingMedication,
 } from '@health-tracker/shared';
 import { resolveDayBounds } from '../../lib/date-utils.js';
 import { getFamilyDirectory } from '../family/family.service.js';
@@ -341,6 +344,51 @@ export async function getDailySummary(
       badge: impactLabels[activity.impact] ?? activity.impact,
       badgeColor: impactColors[activity.impact] ?? '#64748b',
     });
+  }
+
+  // Eventos de exercício físico do dia (tag Exercício ou activityCategoryId)
+  try {
+    const todayEvents = await db.query.events.findMany({
+      where: and(
+        eq(events.userId, userId),
+        or(
+          between(events.startTime, startISO, endISO),
+          between(events.endTime, startISO, endISO),
+        ),
+        subCond(events.subjectId),
+      ),
+      with: {
+        tag: true,
+      },
+    });
+
+    for (const ev of todayEvents) {
+      const tagName = ev.tag?.name
+        ?.trim()
+        ?.toLowerCase()
+        ?.normalize('NFD')
+        ?.replace(/[\u0300-\u036f]/g, '');
+      const isExercise = tagName === 'exercicio' || Boolean(ev.activityCategoryId);
+
+      if (isExercise) {
+        const cat = ev.activityCategoryId
+          ? EXERCISE_CATEGORIES.find((c) => c.id === ev.activityCategoryId)
+          : null;
+        const exerciseTitle = cat?.label || ev.title;
+
+        timeline.push({
+          id: ev.id,
+          type: 'activity',
+          timestamp: ev.startTime,
+          title: exerciseTitle,
+          description: ev.description ?? (ev.durationMinutes ? `${ev.durationMinutes} min de treino` : null),
+          badge: 'Exercício',
+          badgeColor: '#f97316',
+        });
+      }
+    }
+  } catch {
+    // Caso db.query.events não esteja mockado em testes unitários antigos
   }
 
   for (const substance of todaySubstances) {

@@ -10,6 +10,7 @@ import {
   Pill,
   Stethoscope,
   CalendarPlus,
+  Dumbbell,
 } from 'lucide-react';
 
 export type ShortcutId =
@@ -17,6 +18,7 @@ export type ShortcutId =
   | 'symptom'
   | 'meal'
   | 'activity'
+  | 'physicalActivity'
   | 'sleep'
   | 'substance'
   | 'medication'
@@ -149,6 +151,18 @@ export const ALL_SHORTCUTS: ShortcutConfig[] = [
       iconBg: 'bg-teal-600 text-white dark:bg-teal-600',
       textLabel: 'text-teal-950 dark:text-teal-200',
       textDesc: 'text-teal-600 dark:text-teal-400',
+    },
+  },
+  {
+    id: 'physicalActivity',
+    label: '+ Atividade Física',
+    description: 'Treino e fotos',
+    icon: Dumbbell,
+    theme: {
+      card: 'border-orange-100 bg-orange-50/50 hover:border-orange-300 hover:bg-orange-50 dark:border-orange-900/40 dark:bg-orange-950/20 dark:hover:border-orange-800 dark:hover:bg-orange-950/40',
+      iconBg: 'bg-orange-500 text-white dark:bg-orange-500',
+      textLabel: 'text-orange-950 dark:text-orange-200',
+      textDesc: 'text-orange-600 dark:text-orange-400',
     },
   },
 ];
