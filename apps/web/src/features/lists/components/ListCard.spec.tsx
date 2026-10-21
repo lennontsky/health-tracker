@@ -7,11 +7,13 @@ import type { ListResponse } from '@health-tracker/shared';
 const mockCreateItem = vi.fn();
 const mockUpdateItem = vi.fn();
 const mockDeleteItem = vi.fn();
+const mockUpdateList = vi.fn();
 
 vi.mock('../hooks/useLists', () => ({
   useCreateListItem: () => ({ mutate: mockCreateItem, isPending: false }),
   useUpdateListItem: () => ({ mutate: mockUpdateItem, isPending: false }),
   useDeleteListItem: () => ({ mutate: mockDeleteItem, isPending: false }),
+  useUpdateList: () => ({ mutate: mockUpdateList, isPending: false }),
 }));
 
 describe('ListCard', () => {
@@ -27,6 +29,7 @@ describe('ListCard', () => {
     visibility: 'personal',
     notes: 'Anotações gerais',
     isFeatured: false,
+    isArchived: false,
     createdAt: '2026-10-01T00:00:00.000Z',
     updatedAt: '2026-10-01T00:00:00.000Z',
     items: [
@@ -100,6 +103,41 @@ describe('ListCard', () => {
       listId: 'list-1',
       itemId: 'item-1',
       input: { checked: true },
+    });
+  });
+
+  it('deve renderizar botão de arquivar lista ativa e disparar updateList ao clicar', () => {
+    render(<ListCard list={baseList} onEdit={vi.fn()} onDelete={vi.fn()} />);
+
+    const archiveBtn = screen.getByRole('button', { name: /arquivar lista/i });
+    expect(archiveBtn).toBeTruthy();
+    expect(screen.queryByTestId('archived-badge')).toBeNull();
+
+    fireEvent.click(archiveBtn);
+    expect(mockUpdateList).toHaveBeenCalledWith({
+      id: 'list-1',
+      input: { isArchived: true },
+    });
+  });
+
+  it('deve renderizar badge de arquivada e botão de desarquivar quando a lista estiver arquivada', () => {
+    const archivedList: ListResponse = {
+      ...baseList,
+      id: 'list-archived',
+      title: 'Lista Concluída',
+      isArchived: true,
+    };
+
+    render(<ListCard list={archivedList} onEdit={vi.fn()} onDelete={vi.fn()} />);
+
+    expect(screen.getByTestId('archived-badge')).toBeTruthy();
+    const unarchiveBtn = screen.getByRole('button', { name: /desarquivar lista/i });
+    expect(unarchiveBtn).toBeTruthy();
+
+    fireEvent.click(unarchiveBtn);
+    expect(mockUpdateList).toHaveBeenCalledWith({
+      id: 'list-archived',
+      input: { isArchived: false },
     });
   });
 });

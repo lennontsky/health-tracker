@@ -687,6 +687,7 @@ export const createListSchema = z.object({
   visibility: listVisibilitySchema.default('personal'),
   notes: z.string().optional().default(''),
   isFeatured: z.boolean().optional().default(false),
+  isArchived: z.boolean().optional().default(false),
 });
 
 export const updateListSchema = createListSchema.partial();
@@ -739,6 +740,7 @@ export interface ListResponse {
   visibility: ListVisibility;
   notes: string;
   isFeatured: boolean;
+  isArchived: boolean;
   createdAt: string;
   updatedAt: string;
   items?: ListItemResponse[];

@@ -213,4 +213,56 @@ describe('Lists Service', () => {
     expect(result).toBe(true);
     expect(db.delete).toHaveBeenCalled();
   });
+  it('should list archived lists when archived option is true', async () => {
+    const mockArchivedLists = [
+      {
+        id: 'list-archived-1',
+        userId: mockUserId,
+        title: 'Mala Antiga',
+        visibility: 'personal',
+        notes: '',
+        isFeatured: false,
+        isArchived: true,
+        createdAt: '2026-10-03T00:00:00.000Z',
+        updatedAt: '2026-10-03T00:00:00.000Z',
+      },
+    ];
+
+    vi.mocked(db.orderBy)
+      .mockResolvedValueOnce(mockArchivedLists as any)
+      .mockResolvedValueOnce([] as any);
+
+    const result = await listLists(mockUserId, undefined, { archived: true });
+    expect(result).toHaveLength(1);
+    expect(result[0].title).toBe('Mala Antiga');
+    expect(result[0].isArchived).toBe(true);
+  });
+
+  it('should reset isFeatured to false when updating list to isArchived: true', async () => {
+    const mockList = {
+      id: 'list-featured',
+      userId: mockUserId,
+      subjectId: mockUserId,
+      title: 'Lista Destaque',
+      visibility: 'personal',
+      notes: '',
+      isFeatured: true,
+      isArchived: false,
+      createdAt: '2026-10-03T00:00:00.000Z',
+      updatedAt: '2026-10-03T00:00:00.000Z',
+    };
+
+    (db as any).__setResolvedData([mockList]);
+    vi.mocked(db.orderBy).mockResolvedValue([] as any);
+
+    await updateList(mockUserId, 'list-featured', { isArchived: true });
+
+    expect(db.update).toHaveBeenCalled();
+    expect(db.set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isArchived: true,
+        isFeatured: false,
+      })
+    );
+  });
 });
