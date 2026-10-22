@@ -22,8 +22,8 @@ vi.mock('../../db/client.js', () => {
           findMany: vi.fn().mockResolvedValue([]),
         },
         events: {
-          findMany: vi.fn().mockResolvedValue([{ id: 'ev-1', title: 'Reunião' }]),
-          findFirst: vi.fn().mockResolvedValue({ id: 'ev-1', title: 'Reunião' }),
+          findMany: vi.fn().mockResolvedValue([{ id: 'ev-1', title: 'ReuniÃ£o' }]),
+          findFirst: vi.fn().mockResolvedValue({ id: 'ev-1', title: 'ReuniÃ£o' }),
         },
         eventReactions: {
           findFirst: vi.fn().mockResolvedValue(null),
@@ -49,13 +49,13 @@ describe('Events Service', () => {
     vi.clearAllMocks();
   });
 
-  it('deve listar eventos do usuário', async () => {
+  it('deve listar eventos do usuÃ¡rio', async () => {
     const result = await listEvents('user-1');
-    expect(result).toEqual([{ id: 'ev-1', title: 'Reunião' }]);
+    expect(result).toEqual([{ id: 'ev-1', title: 'ReuniÃ£o' }]);
     expect(db.query.events.findMany).toHaveBeenCalled();
   });
 
-  it('deve criar um evento comum quando a tag não for Saúde', async () => {
+  it('deve criar um evento comum quando a tag nÃ£o for SaÃºde', async () => {
     vi.mocked(tagsService.getTagById).mockResolvedValueOnce({
       id: 'tag-work',
       userId: 'user-1',
@@ -65,13 +65,11 @@ describe('Events Service', () => {
       createdAt: '2026-10-01T00:00:00Z',
     });
 
-    vi.mocked(db.returning).mockReturnValueOnce({
-      all: vi.fn().mockReturnValueOnce([{
-        id: 'ev-work',
-        userId: 'user-1',
-        title: 'Daily Meeting',
-      }]),
-    } as any);
+    vi.mocked(db.returning).mockReturnValueOnce([{
+      id: 'ev-work',
+      userId: 'user-1',
+      title: 'Daily Meeting',
+    }] as any);
 
     const result = await createEvent('user-1', {
       title: 'Daily Meeting',
@@ -84,7 +82,7 @@ describe('Events Service', () => {
     expect(db.insert).toHaveBeenCalled();
   });
 
-  it('deve criar diretamente uma Consulta Médica agendada quando a tag for Saúde', async () => {
+  it('deve criar diretamente uma Consulta MÃ©dica agendada quando a tag for SaÃºde', async () => {
     vi.mocked(tagsService.getTagById).mockResolvedValueOnce({
       id: 'tag-health',
       userId: 'user-1',
@@ -94,17 +92,15 @@ describe('Events Service', () => {
       createdAt: '2026-10-01T00:00:00Z',
     });
 
-    vi.mocked(db.returning).mockReturnValueOnce({
-      all: vi.fn().mockReturnValueOnce([{
-        id: 'apt-health',
-        userId: 'user-1',
-        specialty: 'Cardiologia',
-        professionalName: 'Dra Ana',
-        appointmentAt: '2026-10-04T14:00:00.000Z',
-        status: 'scheduled',
-        createdAt: '2026-10-03T10:00:00.000Z',
-      }]),
-    } as any);
+    vi.mocked(db.returning).mockReturnValueOnce([{
+      id: 'apt-health',
+      userId: 'user-1',
+      specialty: 'Cardiologia',
+      professionalName: 'Dra Ana',
+      appointmentAt: '2026-10-04T14:00:00.000Z',
+      status: 'scheduled',
+      createdAt: '2026-10-03T10:00:00.000Z',
+    }] as any);
 
     const result = await createEvent('user-1', {
       title: 'Cardiologia',
@@ -120,26 +116,24 @@ describe('Events Service', () => {
     expect(db.insert).toHaveBeenCalled();
   });
 
-  it('deve criar um evento com campos de exercício (categoria, duração e foto)', async () => {
+  it('deve criar um evento com campos de exercÃ­cio (categoria, duraÃ§Ã£o e foto)', async () => {
     vi.mocked(tagsService.getTagById).mockResolvedValueOnce({
       id: 'tag-ex',
       userId: 'user-1',
-      name: 'Exercício',
+      name: 'ExercÃ­cio',
       color: '#f97316',
       isSystem: true,
       createdAt: '2026-10-01T00:00:00Z',
     });
 
-    vi.mocked(db.returning).mockReturnValueOnce({
-      all: vi.fn().mockReturnValueOnce([{
-        id: 'ev-exercise-1',
-        userId: 'user-1',
-        title: 'Treino de Pilates',
-        activityCategoryId: 'pilates',
-        durationMinutes: 50,
-        photoUrl: '/uploads/events/pilates.jpg',
-      }]),
-    } as any);
+    vi.mocked(db.returning).mockReturnValueOnce([{
+      id: 'ev-exercise-1',
+      userId: 'user-1',
+      title: 'Treino de Pilates',
+      activityCategoryId: 'pilates',
+      durationMinutes: 50,
+      photoUrl: '/uploads/events/pilates.jpg',
+    }] as any);
 
     const result = await createEvent('user-1', {
       title: 'Treino de Pilates',
@@ -158,35 +152,35 @@ describe('Events Service', () => {
     expect(db.insert).toHaveBeenCalled();
   });
 
-  it('deve adicionar reação com emoji a um evento existente', async () => {
+  it('deve adicionar reaÃ§Ã£o com emoji a um evento existente', async () => {
     vi.mocked(db.returning).mockReturnValueOnce([{
       id: 'react-1',
       eventId: 'ev-1',
       userId: 'user-1',
-      emoji: '🔥',
+      emoji: 'ðŸ”¥',
       createdAt: '2026-10-10T12:00:00Z',
     }] as any);
 
-    const result = await addEventReaction('user-1', 'ev-1', '🔥');
+    const result = await addEventReaction('user-1', 'ev-1', 'ðŸ”¥');
     expect(result).toBeDefined();
-    expect(result?.emoji).toBe('🔥');
+    expect(result?.emoji).toBe('ðŸ”¥');
     expect(db.insert).toHaveBeenCalled();
   });
 
-  it('deve remover reação com emoji de um evento', async () => {
+  it('deve remover reaÃ§Ã£o com emoji de um evento', async () => {
     vi.mocked(db.returning).mockReturnValueOnce([{
       id: 'react-1',
       eventId: 'ev-1',
       userId: 'user-1',
-      emoji: '🔥',
+      emoji: 'ðŸ”¥',
     }] as any);
 
-    const result = await removeEventReaction('user-1', 'ev-1', '🔥');
+    const result = await removeEventReaction('user-1', 'ev-1', 'ðŸ”¥');
     expect(result).toBeDefined();
     expect(db.delete).toHaveBeenCalled();
   });
 
-  it('deve retornar feed de atividades físicas formatado como polaroid', async () => {
+  it('deve retornar feed de atividades fÃ­sicas formatado como polaroid', async () => {
     vi.mocked(db.query.events.findMany).mockResolvedValueOnce([
       {
         id: 'ev-ex-1',
@@ -201,13 +195,13 @@ describe('Events Service', () => {
         isAllDay: false,
         isRecurring: true,
         createdAt: '2026-10-10T07:00:00Z',
-        tag: { id: 'tag-ex', name: 'Exercício' },
+        tag: { id: 'tag-ex', name: 'ExercÃ­cio' },
         reactions: [
           {
             id: 'r-1',
             eventId: 'ev-ex-1',
             userId: 'user-1',
-            emoji: '💪',
+            emoji: 'ðŸ’ª',
             createdAt: '2026-10-10T08:30:00Z',
             user: { name: 'Stella' },
           },
@@ -220,7 +214,7 @@ describe('Events Service', () => {
     expect(feed[0].title).toBe('Pilates Matutino');
     expect(feed[0].activityCategoryLabel).toBe('Pilates');
     expect(feed[0].reactions).toHaveLength(1);
-    expect(feed[0].reactions[0].emoji).toBe('💪');
+    expect(feed[0].reactions[0].emoji).toBe('ðŸ’ª');
   });
   it('deve criar um evento com emoji associado', async () => {
     vi.mocked(tagsService.getTagById).mockResolvedValueOnce({
@@ -232,14 +226,12 @@ describe('Events Service', () => {
       createdAt: '2026-10-01T00:00:00Z',
     });
 
-    vi.mocked(db.returning).mockReturnValueOnce({
-      all: vi.fn().mockReturnValueOnce([{
-        id: 'ev-emoji-1',
-        userId: 'user-1',
-        title: 'Tomar antibiótico',
-        emoji: '💊',
-      }]),
-    } as any);
+    vi.mocked(db.returning).mockReturnValueOnce([{
+      id: 'ev-emoji-1',
+      userId: 'user-1',
+      title: 'Tomar antibiótico',
+      emoji: '💊',
+    }] as any);
 
     const result = await createEvent('user-1', {
       title: 'Tomar antibiótico',

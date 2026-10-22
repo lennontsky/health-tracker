@@ -1,4 +1,4 @@
-import type { BackupData, BackupTablesData, RestoreBackupInput } from '@health-tracker/shared';
+﻿import type { BackupData, BackupTablesData, RestoreBackupInput } from '@health-tracker/shared';
 import { db } from '../../db/client.js';
 import {
   activities,
@@ -202,10 +202,10 @@ export async function exportBackup(): Promise<BackupData> {
 }
 
 export async function restoreBackup(input: RestoreBackupInput) {
-  return db.transaction((tx) => {
+  return await db.transaction(async (tx) => {
     if (input.mode === 'replace') {
       for (const table of tablesInDeleteOrder) {
-        tx.delete(table).run();
+        await tx.delete(table);
       }
     }
 
@@ -219,9 +219,9 @@ export async function restoreBackup(input: RestoreBackupInput) {
         const chunks = chunk(records, 50);
         for (const batch of chunks) {
           if (input.mode === 'merge') {
-            tx.insert(table).values(batch).onConflictDoNothing().run();
+            await tx.insert(table).values(batch).onConflictDoNothing();
           } else {
-            tx.insert(table).values(batch).run();
+            await tx.insert(table).values(batch);
           }
           restoredCounts[name] += batch.length;
         }

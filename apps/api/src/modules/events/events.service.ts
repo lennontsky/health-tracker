@@ -103,7 +103,7 @@ export async function createEvent(userId: string, data: EventInput) {
   const now = new Date().toISOString();
   const familyId = await getUserFamilyId(userId);
 
-  // Verifica se a tag associada é a tag do sistema "Saúde"
+  // Verifica se a tag associada Ã© a tag do sistema "SaÃºde"
   let isHealthTag = false;
   let selectedTag = null;
   if (data.tagId) {
@@ -113,10 +113,10 @@ export async function createEvent(userId: string, data: EventInput) {
     }
   }
 
-  // Regra de integração: Se a tag for "Saúde", cria diretamente uma Consulta Médica (appointment) agendada
-  // sem duplicar em events, para que exista unicamente na aba Consultas e no Calendário!
+  // Regra de integraÃ§Ã£o: Se a tag for "SaÃºde", cria diretamente uma Consulta MÃ©dica (appointment) agendada
+  // sem duplicar em events, para que exista unicamente na aba Consultas e no CalendÃ¡rio!
   if (isHealthTag) {
-    const [apt] = db
+    const [apt] = await db
       .insert(appointments)
       .values({
         id: crypto.randomUUID(),
@@ -135,8 +135,7 @@ export async function createEvent(userId: string, data: EventInput) {
         returnDate: null,
         createdAt: now,
       })
-      .returning()
-      .all();
+      .returning();
 
     return {
       event: {
@@ -163,7 +162,7 @@ export async function createEvent(userId: string, data: EventInput) {
   const recurrenceRule = data.recurrence ? JSON.stringify(data.recurrence) : null;
 
   // Para eventos comuns (outras tags ou sem tag): cria normalmente na tabela events
-  const [event] = db
+  const [event] = await db
     .insert(events)
     .values({
       id: crypto.randomUUID(),
@@ -187,8 +186,7 @@ export async function createEvent(userId: string, data: EventInput) {
       emoji: data.emoji ?? null,
       createdAt: now,
     })
-    .returning()
-    .all();
+    .returning();
 
   return {
     event: {
@@ -276,7 +274,7 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
     const fromDateStr = from.slice(0, 10);
     const masterDateStr = existing.startTime.slice(0, 10);
 
-    // Se excluindo da data inicial do master ou antes, exclui toda a série
+    // Se excluindo da data inicial do master ou antes, exclui toda a sÃ©rie
     if (fromDateStr <= masterDateStr) {
       await db
         .update(lists)
@@ -288,7 +286,7 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
       return { id: cleanId };
     }
 
-    // Caso contrário, trunca o evento recorrente até o dia anterior à ocorrência excluída
+    // Caso contrÃ¡rio, trunca o evento recorrente atÃ© o dia anterior Ã  ocorrÃªncia excluÃ­da
     if (existing.recurrenceRule) {
       try {
         const rule = JSON.parse(existing.recurrenceRule);
@@ -334,7 +332,7 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
 
         return { id: cleanId };
       } catch (err) {
-        console.error('Falha ao registrar exceção de recorrência ao excluir escopo this:', err);
+        console.error('Falha ao registrar exceÃ§Ã£o de recorrÃªncia ao excluir escopo this:', err);
       }
     }
   }
@@ -348,7 +346,7 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
 }
 
 // ---------------------------------------------------------------------------
-// Reações a Eventos e Atividades Físicas (Issue #161)
+// ReaÃ§Ãµes a Eventos e Atividades FÃ­sicas (Issue #161)
 // ---------------------------------------------------------------------------
 
 export async function addEventReaction(
@@ -362,7 +360,7 @@ export async function addEventReaction(
   });
   if (!event) return null;
 
-  // Verifica se o usuário já reagiu com este emoji para este evento
+  // Verifica se o usuÃ¡rio jÃ¡ reagiu com este emoji para este evento
   const existing = await db.query.eventReactions.findFirst({
     where: and(
       eq(eventReactions.eventId, eventId),
@@ -420,7 +418,7 @@ export async function getPhysicalActivitiesFeed(
   const userMap = new Map(familyUsers.map((u) => [u.id, u]));
   const depMap = new Map(familyDeps.map((d) => [d.id, d]));
 
-  // Busca todos os eventos onde a tag é "Exercício" (ou activityCategoryId não nulo)
+  // Busca todos os eventos onde a tag Ã© "ExercÃ­cio" (ou activityCategoryId nÃ£o nulo)
   const allEvents = await db.query.events.findMany({
     with: {
       tag: true,
@@ -433,7 +431,7 @@ export async function getPhysicalActivitiesFeed(
     orderBy: [asc(events.startTime)],
   });
 
-  // Filtra eventos que pertencem ao usuário/família e são de exercício
+  // Filtra eventos que pertencem ao usuÃ¡rio/famÃ­lia e sÃ£o de exercÃ­cio
   const filteredEvents = allEvents.filter((ev) => {
     const isFromFamily =
       familyUserIds.length > 0 ? familyUserIds.includes(ev.userId) : ev.userId === userId;
@@ -507,7 +505,7 @@ export async function getWeeklyPhysicalActivityFrequency(
 ): Promise<ActivityWeeklyFrequency> {
   const refDate = referenceDateStr ? new Date(referenceDateStr) : new Date();
 
-  // Encontra o domingo anterior (início da semana)
+  // Encontra o domingo anterior (inÃ­cio da semana)
   const startOfWeek = new Date(refDate);
   const currentDayOfWeek = startOfWeek.getDay(); // 0 = Domingo
   startOfWeek.setDate(startOfWeek.getDate() - currentDayOfWeek);
@@ -517,7 +515,7 @@ export async function getWeeklyPhysicalActivityFrequency(
   endOfWeek.setDate(endOfWeek.getDate() + 6);
   endOfWeek.setHours(23, 59, 59, 999);
 
-  // Calcula o número da semana no ano
+  // Calcula o nÃºmero da semana no ano
   const tempDate = new Date(refDate.getTime());
   tempDate.setHours(0, 0, 0, 0);
   tempDate.setDate(tempDate.getDate() + 3 - ((tempDate.getDay() + 6) % 7));
@@ -530,7 +528,7 @@ export async function getWeeklyPhysicalActivityFrequency(
   const dayLabels = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
   const todayStr = new Date().toISOString().slice(0, 10);
 
-  // Busca todos os eventos recorrentes de exercício da família para expandir ocorrências na semana
+  // Busca todos os eventos recorrentes de exercÃ­cio da famÃ­lia para expandir ocorrÃªncias na semana
   const { familyUsers } = await getFamilyDirectory(userId);
   const familyUserIds = familyUsers.map((u) => u.id);
 
@@ -544,14 +542,14 @@ export async function getWeeklyPhysicalActivityFrequency(
     },
   });
 
-  // Filtra apenas os que são tag 'Exercício' ou possuem categoria de exercício
+  // Filtra apenas os que sÃ£o tag 'ExercÃ­cio' ou possuem categoria de exercÃ­cio
   const recurringExercises = recurringExerciseEvents.filter((ev) => {
     if (subjectId && ev.subjectId && ev.subjectId !== subjectId) return false;
     const tagName = ev.tag?.name?.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return tagName === 'exercicio' || Boolean(ev.activityCategoryId);
   });
 
-  // Expande as ocorrências da semana de todos os treinos recorrentes
+  // Expande as ocorrÃªncias da semana de todos os treinos recorrentes
   const expandedScheduledOccurrences = recurringExercises.flatMap((ev) =>
     expandRecurringEvent(ev, startOfWeek, endOfWeek)
   );
@@ -563,7 +561,7 @@ export async function getWeeklyPhysicalActivityFrequency(
     dayDate.setDate(dayDate.getDate() + i);
     const dayDateStr = dayDate.toISOString().slice(0, 10);
 
-    // 1. Verifica se houve treino concluído/registrado nesta data
+    // 1. Verifica se houve treino concluÃ­do/registrado nesta data
     const completedPost = posts.find((p) => p.startTime.slice(0, 10) === dayDateStr);
 
     // 2. Verifica se havia treino agendado/recorrente previsto para este dia
