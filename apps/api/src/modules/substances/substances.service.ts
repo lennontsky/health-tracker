@@ -51,27 +51,20 @@ export async function updateSubstanceLog(userId: string, id: string, data: any) 
   if (data.loggedAt !== undefined) updates.loggedAt = data.loggedAt;
   if (data.notes !== undefined) updates.notes = data.notes;
 
-  const result = await db
+  const [updatedLog] = await db
     .update(substanceLogs)
     .set(updates)
-    .where(and(eq(substanceLogs.id, id), eq(substanceLogs.userId, userId)));
+    .where(and(eq(substanceLogs.id, id), eq(substanceLogs.userId, userId)))
+    .returning();
 
-  if (result.changes === 0) {
-    return null;
-  }
-
-  const [updatedLog] = await db
-    .select()
-    .from(substanceLogs)
-    .where(eq(substanceLogs.id, id));
-
-  return updatedLog;
+  return updatedLog || null;
 }
 
 export async function deleteSubstanceLog(userId: string, id: string) {
-  const result = await db
+  const deleted = await db
     .delete(substanceLogs)
-    .where(and(eq(substanceLogs.id, id), eq(substanceLogs.userId, userId)));
+    .where(and(eq(substanceLogs.id, id), eq(substanceLogs.userId, userId)))
+    .returning({ id: substanceLogs.id });
 
-  return result.changes > 0;
+  return deleted.length > 0;
 }
