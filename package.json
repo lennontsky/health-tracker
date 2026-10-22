@@ -21,7 +21,8 @@
     "start": "pnpm build && pnpm preview",
     "prod:up": "docker compose up -d --build && node scripts/prod-banner.mjs",
     "prod:down": "docker compose down",
-    "prod:deploy": "node scripts/deploy-prod.mjs"
+    "prod:deploy": "node scripts/deploy-prod.mjs",
+    "db:etl": "pnpm --filter @health-tracker/api exec tsx src/db/etl/sqlite-to-postgres.ts"
   },
   "devDependencies": {
     "@testing-library/dom": "^10.4.2",
