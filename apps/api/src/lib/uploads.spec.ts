@@ -27,6 +27,13 @@ describe('uploads helper', () => {
     expect(root).toMatch(/[\\/]app[\\/]apps[\\/]api[\\/]data[\\/]uploads$/);
   });
 
+  it('deve utilizar fallback para pasta local uploads quando UPLOADS_PATH e DATABASE_PATH estiverem ausentes', () => {
+    delete process.env.UPLOADS_PATH;
+    delete process.env.DATABASE_PATH;
+    const root = resolveUploadsRoot();
+    expect(root).toMatch(/[\\/]data[\\/]uploads$/);
+  });
+
   it('deve retornar subdiretório de categoria correto', () => {
     process.env.UPLOADS_PATH = '/base/uploads';
     expect(getUploadsDir('avatars')).toMatch(/[\\/]base[\\/]uploads[\\/]avatars$/);
