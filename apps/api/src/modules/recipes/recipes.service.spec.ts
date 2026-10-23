@@ -80,12 +80,10 @@ describe('Recipes Service', () => {
       const mockTx = {
         insert: vi.fn().mockReturnValue({
           values: vi.fn().mockReturnValue({
-            returning: vi.fn().mockReturnValue({
-              all: vi
-                .fn()
-                .mockReturnValueOnce([createdRecipe])
-                .mockReturnValueOnce(createdIngredients),
-            }),
+            returning: vi
+              .fn()
+              .mockReturnValueOnce([createdRecipe])
+              .mockReturnValueOnce(createdIngredients),
           }),
         }),
       };
@@ -125,22 +123,16 @@ describe('Recipes Service', () => {
         update: vi.fn().mockReturnValue({
           set: vi.fn().mockReturnValue({
             where: vi.fn().mockReturnValue({
-              returning: vi.fn().mockReturnValue({
-                all: vi.fn().mockReturnValueOnce([updatedRecipe]),
-              }),
+              returning: vi.fn().mockReturnValueOnce([updatedRecipe]),
             }),
           }),
         }),
         delete: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({
-            run: vi.fn(),
-          }),
+          where: vi.fn().mockResolvedValue(undefined),
         }),
         insert: vi.fn().mockReturnValue({
           values: vi.fn().mockReturnValue({
-            returning: vi.fn().mockReturnValue({
-              all: vi.fn().mockReturnValueOnce(updatedIngredients),
-            }),
+            returning: vi.fn().mockReturnValueOnce(updatedIngredients),
           }),
         }),
       };

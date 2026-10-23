@@ -103,7 +103,6 @@ export function backupSqlite(prodDir) {
   const backupDir = path.join(prodDir, 'data', 'backups');
 
   if (!fs.existsSync(dbFile)) {
-    console.log(`ℹ️  Banco SQLite ainda não encontrado em '${dbFile}' (será criado na inicialização).`);
     return null;
   }
 
@@ -133,6 +132,131 @@ export function backupSqlite(prodDir) {
   }
 
   return backupFile;
+}
+
+export function backupPostgres(prodDir) {
+  const backupDir = path.join(prodDir, 'data', 'backups');
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const timestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const backupFile = path.join(backupDir, `health-tracker-${timestamp}.dump`);
+
+  console.log(`💾 Criando backup preventivo do PostgreSQL em ${backupFile}...`);
+  if (isDryRun) return backupFile;
+
+  fs.mkdirSync(backupDir, { recursive: true });
+
+  try {
+    const user = process.env.POSTGRES_USER || 'health';
+    const dbName = process.env.POSTGRES_DB || 'health_tracker';
+    const dumpBuffer = execSync(
+      `docker compose exec -T postgres pg_dump -U ${user} -Fc ${dbName}`,
+      { cwd: prodDir, maxBuffer: 100 * 1024 * 1024 }
+    );
+    fs.writeFileSync(backupFile, dumpBuffer);
+    console.log(`✅ Backup PostgreSQL salvo com sucesso (${(dumpBuffer.length / 1024).toFixed(1)} KB).`);
+
+    const backups = fs
+      .readdirSync(backupDir)
+      .filter((f) => f.startsWith('health-tracker-') && f.endsWith('.dump'))
+      .map((f) => ({
+        name: f,
+        fullPath: path.join(backupDir, f),
+        mtimeMs: fs.statSync(path.join(backupDir, f)).mtimeMs,
+      }))
+      .sort((a, b) => b.mtimeMs - a.mtimeMs);
+
+    for (const old of backups.slice(10)) {
+      fs.rmSync(old.fullPath, { force: true });
+    }
+
+    return backupFile;
+  } catch (err) {
+    console.warn('⚠️ Não foi possível criar backup do PostgreSQL via pg_dump:', err?.message || err);
+    return null;
+  }
+}
+
+export async function performCutoverIfNeeded(prodDir) {
+  const sqliteDbFile = path.join(prodDir, 'data', 'sqlite', 'health-tracker.db');
+  const markerFile = path.join(prodDir, 'data', 'sqlite', '.migrated-to-postgres');
+
+  if (!fs.existsSync(sqliteDbFile)) {
+    return { needed: false, performed: false, markerCreated: false };
+  }
+
+  if (fs.existsSync(markerFile)) {
+    return { needed: false, performed: false, markerCreated: false };
+  }
+
+  console.log('\n─────────────────────────────────────────────────────────────');
+  console.log('🔄 CUTOVER DETECTADO: Banco SQLite encontrado sem migração prévia.');
+  console.log('🚀 Iniciando processo de migração segura para PostgreSQL 17...');
+  console.log('─────────────────────────────────────────────────────────────');
+
+  if (isDryRun) {
+    console.log('   [dry-run] Subiria postgres, aguardaria healthcheck, executaria ETL e criaria .migrated-to-postgres.');
+    return { needed: true, performed: true, markerCreated: false };
+  }
+
+  // 1. Garante que o PostgreSQL esteja em execução
+  console.log('   1. Inicializando container PostgreSQL...');
+  runCommand('docker compose up -d postgres', prodDir);
+
+  // 2. Aguarda o PostgreSQL ficar pronto
+  console.log('   2. Aguardando PostgreSQL ficar pronto para conexões...');
+  const user = process.env.POSTGRES_USER || 'health';
+  const dbName = process.env.POSTGRES_DB || 'health_tracker';
+  let isReady = false;
+  for (let i = 0; i < 30; i++) {
+    try {
+      execSync(`docker compose exec -T postgres pg_isready -U ${user} -d ${dbName}`, {
+        cwd: prodDir,
+        stdio: 'ignore',
+      });
+      isReady = true;
+      break;
+    } catch {
+      await sleep(1000);
+    }
+  }
+
+  if (!isReady) {
+    throw new Error('PostgreSQL não ficou pronto a tempo para o cutover.');
+  }
+  console.log('   ✅ PostgreSQL pronto!');
+
+  // 3. Constrói a imagem da aplicação
+  console.log('   3. Construindo imagem atualizada para executar o ETL...');
+  runCommand('docker compose build health-tracker', prodDir);
+
+  // 4. Executa o script de ETL dentro do container da aplicação
+  console.log('   4. Executando motor de ETL SQLite ➜ PostgreSQL...');
+  runCommand(
+    'docker compose run --rm health-tracker node apps/api/dist/etl.js --source /app/apps/api/data/health-tracker.db',
+    prodDir
+  );
+
+  // 5. Grava o marcador de migração
+  fs.writeFileSync(
+    markerFile,
+    JSON.stringify(
+      {
+        migratedAt: new Date().toISOString(),
+        source: 'data/sqlite/health-tracker.db',
+      },
+      null,
+      2
+    ),
+    'utf8'
+  );
+
+  console.log('   ✅ Cutover concluído com 100% de sucesso!');
+  console.log(`   📝 Marcador criado em ${markerFile}`);
+  console.log('   📁 Banco SQLite original mantido intacto como arquivo histórico.');
+  console.log('─────────────────────────────────────────────────────────────\n');
+
+  return { needed: true, performed: true, markerCreated: true };
 }
 
 export async function waitForHealthCheck(maxSeconds = 45) {
@@ -178,14 +302,21 @@ export async function waitForHealthCheck(maxSeconds = 45) {
   return false;
 }
 
-export async function rollback({ prodDir, previousCommit, backupFile, failureReason }) {
+export async function rollback({
+  prodDir,
+  previousCommit,
+  backupSqliteFile,
+  backupPostgresFile,
+  cutoverMarkerCreated,
+  failureReason,
+}) {
   console.error('\n─────────────────────────────────────────────────────────────');
   console.error(`🚨 FALHA NO DEPLOY: ${failureReason}`);
   console.error('🔄 Iniciando procedimento de Rollback automático...');
   console.error('─────────────────────────────────────────────────────────────');
 
   if (isDryRun) {
-    console.log('   [dry-run] Executaria rollback completo (down, restauração do SQLite, checkout do commit anterior e up -d).');
+    console.log('   [dry-run] Executaria rollback completo (down, restauração do banco, checkout do commit anterior e up -d).');
     return;
   }
 
@@ -196,11 +327,40 @@ export async function rollback({ prodDir, previousCommit, backupFile, failureRea
     console.error('   ⚠️ Falha ao derrubar containers durante o rollback:', err?.message || err);
   }
 
-  if (backupFile && fs.existsSync(backupFile)) {
+  if (cutoverMarkerCreated) {
+    const markerFile = path.join(prodDir, 'data', 'sqlite', '.migrated-to-postgres');
+    if (fs.existsSync(markerFile)) {
+      console.log('   2. Removendo marcador de cutover incompleto para permitir nova tentativa...');
+      fs.rmSync(markerFile, { force: true });
+    }
+  }
+
+  if (backupPostgresFile && fs.existsSync(backupPostgresFile)) {
+    try {
+      console.log(`   3. Restaurando PostgreSQL a partir do backup: ${backupPostgresFile}...`);
+      execSync('docker compose up -d postgres', { cwd: prodDir, stdio: 'inherit' });
+      await sleep(3000);
+      const user = process.env.POSTGRES_USER || 'health';
+      const dbName = process.env.POSTGRES_DB || 'health_tracker';
+      execSync(
+        `docker compose exec -T postgres pg_restore -U ${user} -d ${dbName} --clean --if-exists`,
+        {
+          cwd: prodDir,
+          input: fs.readFileSync(backupPostgresFile),
+          stdio: ['pipe', 'inherit', 'inherit'],
+        }
+      );
+      console.log('   ✅ Banco PostgreSQL restaurado com sucesso.');
+    } catch (err) {
+      console.error('   ❌ Falha ao restaurar banco PostgreSQL durante o rollback:', err?.message || err);
+    }
+  }
+
+  if (backupSqliteFile && fs.existsSync(backupSqliteFile)) {
     try {
       const dbFile = path.join(prodDir, 'data', 'sqlite', 'health-tracker.db');
-      console.log(`   2. Restaurando banco SQLite a partir do backup: ${backupFile}...`);
-      fs.copyFileSync(backupFile, dbFile);
+      console.log(`   4. Restaurando banco SQLite a partir do backup: ${backupSqliteFile}...`);
+      fs.copyFileSync(backupSqliteFile, dbFile);
       console.log('   ✅ Banco SQLite restaurado com sucesso.');
     } catch (err) {
       console.error('   ❌ Falha ao restaurar banco SQLite durante o rollback:', err?.message || err);
@@ -209,7 +369,7 @@ export async function rollback({ prodDir, previousCommit, backupFile, failureRea
 
   if (previousCommit) {
     try {
-      console.log(`   3. Retornando repositório para o commit anterior: ${previousCommit}...`);
+      console.log(`   5. Retornando repositório para o commit anterior: ${previousCommit}...`);
       execSync(`git checkout ${previousCommit}`, { cwd: prodDir, stdio: 'inherit' });
       console.log('   ✅ Repositório revertido para o commit anterior com sucesso.');
     } catch (err) {
@@ -218,7 +378,7 @@ export async function rollback({ prodDir, previousCommit, backupFile, failureRea
   }
 
   try {
-    console.log('   4. Reiniciando containers da versão estável anterior (docker compose up -d)...');
+    console.log('   6. Reiniciando containers da versão estável anterior (docker compose up -d)...');
     execSync('docker compose up -d', { cwd: prodDir, stdio: 'inherit' });
     console.log('   ✅ Containers estáveis anteriores reativados.');
   } catch (err) {
@@ -256,7 +416,9 @@ async function main() {
   }
 
   const previousCommit = getPreviousCommit(prodDir);
-  let backupFile = null;
+  let backupSqliteFile = null;
+  let backupPostgresFile = null;
+  let cutoverMarkerCreated = false;
 
   try {
     console.log("🔄 Atualizando branch 'main' a partir de origin/main...");
@@ -264,7 +426,18 @@ async function main() {
     runCommand('git checkout main', prodDir);
     runCommand('git pull --ff-only origin main', prodDir);
 
-    backupFile = backupSqlite(prodDir);
+    // Se existir arquivo SQLite, preserva backup antes de qualquer operação
+    backupSqliteFile = backupSqlite(prodDir);
+
+    // Se já estiver usando PostgreSQL, faz backup pré-deploy
+    const markerFile = path.join(prodDir, 'data', 'sqlite', '.migrated-to-postgres');
+    if (fs.existsSync(markerFile)) {
+      backupPostgresFile = backupPostgres(prodDir);
+    }
+
+    // Executa cutover automático se for a primeira vez
+    const cutoverResult = await performCutoverIfNeeded(prodDir);
+    cutoverMarkerCreated = cutoverResult.markerCreated;
 
     console.log('🛑 Derrubando containers atuais (docker compose down)...');
     runCommand('docker compose down', prodDir);
@@ -287,7 +460,9 @@ async function main() {
     await rollback({
       prodDir,
       previousCommit,
-      backupFile,
+      backupSqliteFile,
+      backupPostgresFile,
+      cutoverMarkerCreated,
       failureReason: err?.message || err,
     });
     process.exit(1);

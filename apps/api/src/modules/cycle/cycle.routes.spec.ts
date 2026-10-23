@@ -1,12 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../../app.js';
+import { isDatabaseReachable } from '../../test/db-helper.js';
+
+const dbAvailable = await isDatabaseReachable();
 import { db } from '../../db/client.js';
 import { cycleLogs } from '../../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { DEFAULT_USER_ID } from '@health-tracker/shared';
 
-describe('Cycle Module Routes', () => {
+describe.runIf(dbAvailable)('Cycle Module Routes', () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
@@ -17,7 +20,7 @@ describe('Cycle Module Routes', () => {
 
   afterAll(async () => {
     await db.delete(cycleLogs).where(eq(cycleLogs.userId, DEFAULT_USER_ID));
-    await app.close();
+    if (app) await app.close();
   });
 
   it('GET /api/cycle returns empty list initially', async () => {

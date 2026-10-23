@@ -36,9 +36,7 @@ describe('Appointments Service', () => {
       insert: vi.fn().mockReturnThis(),
       values: vi.fn().mockImplementation((val) => {
         return {
-          returning: () => ({
-            all: () => [val],
-          }),
+          returning: () => [val],
         };
       }),
     };
@@ -62,9 +60,7 @@ describe('Appointments Service', () => {
       values: vi.fn().mockImplementation((val) => {
         insertedVal = val;
         return {
-          returning: () => ({
-            all: () => [val],
-          }),
+          returning: () => [val],
         };
       }),
     };

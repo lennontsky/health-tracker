@@ -199,17 +199,17 @@ export async function copyWeek(userId: string, input: CopyWeekMealPlanInput) {
     return [];
   }
 
-  return db.transaction((tx) => {
+  return await db.transaction(async (tx) => {
     if (input.overwrite) {
-      tx.delete(mealPlans)
+      await tx
+        .delete(mealPlans)
         .where(
           and(
             scopeCondition,
             gte(mealPlans.date, input.targetStartDate),
             lte(mealPlans.date, targetEndDate),
           ),
-        )
-        .run();
+        );
     }
 
     const now = new Date().toISOString();
@@ -221,7 +221,7 @@ export async function copyWeek(userId: string, input: CopyWeekMealPlanInput) {
 
       if (!input.overwrite) {
         // Se já existe e overwrite=false, preserva o existente
-        const targetExisting = tx
+        const [targetExisting] = await tx
           .select({ id: mealPlans.id })
           .from(mealPlans)
           .where(
@@ -230,14 +230,13 @@ export async function copyWeek(userId: string, input: CopyWeekMealPlanInput) {
               eq(mealPlans.date, targetDate),
               eq(mealPlans.slot, source.slot),
             ),
-          )
-          .get();
+          );
 
         if (targetExisting) continue;
       }
 
       const id = crypto.randomUUID();
-      const [inserted] = tx
+      const [inserted] = await tx
         .insert(mealPlans)
         .values({
           id,
@@ -251,8 +250,7 @@ export async function copyWeek(userId: string, input: CopyWeekMealPlanInput) {
           notes: source.notes,
           createdAt: now,
         })
-        .returning()
-        .all();
+        .returning();
 
       createdList.push(inserted);
     }
@@ -274,7 +272,7 @@ export async function consumeMealPlan(
 
   if (!plan) return null;
 
-  return db.transaction((tx) => {
+  return await db.transaction(async (tx) => {
     const mealId = crypto.randomUUID();
     const todayYmd = new Date().toISOString().slice(0, 10);
     const eatenAt =
@@ -283,7 +281,7 @@ export async function consumeMealPlan(
         ? new Date().toISOString()
         : `${plan.date}T12:00:00.000Z`);
 
-    const [createdMeal] = tx
+    const [createdMeal] = await tx
       .insert(meals)
       .values({
         id: mealId,
@@ -296,19 +294,17 @@ export async function consumeMealPlan(
         photoPath: null,
         eatenAt,
       })
-      .returning()
-      .all();
+      .returning();
 
     // Se possui receita vinculada, replica seus ingredientes como itens consumidos
     if (plan.recipeId) {
-      const ingredients = tx
+      const ingredients = await tx
         .select()
         .from(recipeIngredients)
-        .where(eq(recipeIngredients.recipeId, plan.recipeId))
-        .all();
+        .where(eq(recipeIngredients.recipeId, plan.recipeId));
 
       for (const ing of ingredients) {
-        tx.insert(mealItems)
+        await tx.insert(mealItems)
           .values({
             id: crypto.randomUUID(),
             mealId,
@@ -317,16 +313,14 @@ export async function consumeMealPlan(
             name: ing.name,
             amount: ing.amount,
             unit: ing.unit,
-          })
-          .run();
+          });
       }
     }
 
     // Vincula o mealId ao plano
-    tx.update(mealPlans)
+    await tx.update(mealPlans)
       .set({ mealId })
-      .where(eq(mealPlans.id, plan.id))
-      .run();
+      .where(eq(mealPlans.id, plan.id));
 
     return {
       meal: createdMeal,

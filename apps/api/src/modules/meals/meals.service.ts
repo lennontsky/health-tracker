@@ -39,7 +39,7 @@ export async function deletePhotoFile(photoPath: string | null) {
   try {
     await unlink(filePath);
   } catch {
-    // Arquivo já pode não existir; ignoramos silenciosamente.
+    // Arquivo jÃ¡ pode nÃ£o existir; ignoramos silenciosamente.
   }
 }
 
@@ -83,8 +83,8 @@ export async function createMeal(userId: string, data: any, photoPath: string | 
     ? new Date(data.eatenAt).toISOString()
     : new Date().toISOString();
 
-  return db.transaction((tx) => {
-    const [meal] = tx
+  return await db.transaction(async (tx) => {
+    const [meal] = await tx
       .insert(meals)
       .values({
         id: mealId,
@@ -96,8 +96,7 @@ export async function createMeal(userId: string, data: any, photoPath: string | 
         photoPath,
         eatenAt,
       })
-      .returning()
-      .all();
+      .returning();
 
     let insertedItems: any[] = [];
     if (Array.isArray(data.items) && data.items.length > 0) {
@@ -111,11 +110,10 @@ export async function createMeal(userId: string, data: any, photoPath: string | 
         unit: item.unit,
       }));
 
-      insertedItems = tx
+      insertedItems = await tx
         .insert(mealItems)
         .values(itemsToInsert)
-        .returning()
-        .all();
+        .returning();
     }
 
     return {
@@ -129,7 +127,7 @@ export async function updateMeal(id: string, userId: string, data: any, photoPat
   const existing = await getMeal(id, userId);
   if (!existing) return null;
 
-  return db.transaction((tx) => {
+  return await db.transaction(async (tx) => {
     const updateValues: Record<string, any> = {};
     if (data.category !== undefined) updateValues.category = data.category;
     if (data.description !== undefined) updateValues.description = data.description;
@@ -141,19 +139,18 @@ export async function updateMeal(id: string, userId: string, data: any, photoPat
 
     let updatedMeal = existing;
     if (Object.keys(updateValues).length > 0) {
-      const [m] = tx
+      const [m] = await tx
         .update(meals)
         .set(updateValues)
         .where(and(eq(meals.id, id), eq(meals.userId, userId)))
-        .returning()
-        .all();
+        .returning();
       updatedMeal = m as any;
     }
 
     let items = existing.items;
     if (data.items !== undefined && Array.isArray(data.items)) {
       // Remove itens anteriores e insere a nova lista atualizada
-      tx.delete(mealItems).where(and(eq(mealItems.mealId, id), eq(mealItems.userId, userId))).run();
+      await tx.delete(mealItems).where(and(eq(mealItems.mealId, id), eq(mealItems.userId, userId)));
 
       if (data.items.length > 0) {
         const itemsToInsert = data.items.map((item: any) => ({
@@ -166,7 +163,7 @@ export async function updateMeal(id: string, userId: string, data: any, photoPat
           unit: item.unit,
         }));
 
-        items = tx.insert(mealItems).values(itemsToInsert).returning().all();
+        items = await tx.insert(mealItems).values(itemsToInsert).returning();
       } else {
         items = [];
       }

@@ -49,8 +49,8 @@ describe('Meals Service with Items & Tags integration', () => {
         id: 'm1',
         userId: 'user-1',
         category: 'lunch',
-        description: 'Almoço saudável',
-        tags: ['Alta proteína'],
+        description: 'AlmoÃ§o saudÃ¡vel',
+        tags: ['Alta proteÃ­na'],
         eatenAt: new Date().toISOString(),
         items: [
           {
@@ -76,7 +76,7 @@ describe('Meals Service with Items & Tags integration', () => {
 
     vi.mocked(db.query.meals.findMany).mockResolvedValueOnce(mockMeals as any);
 
-    const result = await listMeals('user-1', undefined, 'alta proteína');
+    const result = await listMeals('user-1', undefined, 'alta proteÃ­na');
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe('m1');
     expect(db.query.meals.findMany).toHaveBeenCalled();
@@ -87,13 +87,13 @@ describe('Meals Service with Items & Tags integration', () => {
       id: 'm1',
       userId: 'user-1',
       category: 'lunch',
-      description: 'Almoço',
+      description: 'AlmoÃ§o',
       eatenAt: new Date().toISOString(),
       items: [
         {
           id: 'item-1',
           mealId: 'm1',
-          name: 'Maçã',
+          name: 'MaÃ§Ã£',
           amount: 1,
           unit: 'unit',
         },
@@ -112,8 +112,8 @@ describe('Meals Service with Items & Tags integration', () => {
       id: 'm1',
       userId: 'user-1',
       category: 'breakfast',
-      description: 'Café da manhã',
-      tags: ['Alta proteína'],
+      description: 'CafÃ© da manhÃ£',
+      tags: ['Alta proteÃ­na'],
       photoPath: null,
       eatenAt: new Date().toISOString(),
     };
@@ -133,12 +133,10 @@ describe('Meals Service with Items & Tags integration', () => {
       const mockTx = {
         insert: vi.fn().mockReturnValue({
           values: vi.fn().mockReturnValue({
-            returning: vi.fn().mockReturnValue({
-              all: vi
-                .fn()
-                .mockReturnValueOnce([createdMeal])
-                .mockReturnValueOnce(createdItems),
-            }),
+            returning: vi
+              .fn()
+              .mockReturnValueOnce([createdMeal])
+              .mockReturnValueOnce(createdItems),
           }),
         }),
       };
@@ -149,8 +147,8 @@ describe('Meals Service with Items & Tags integration', () => {
       'user-1',
       {
         category: 'breakfast',
-        description: 'Café da manhã',
-        tags: ['Alta proteína'],
+        description: 'CafÃ© da manhÃ£',
+        tags: ['Alta proteÃ­na'],
         items: [
           {
             recipeId: 'rec-1',
@@ -208,22 +206,16 @@ describe('Meals Service with Items & Tags integration', () => {
         update: vi.fn().mockReturnValue({
           set: vi.fn().mockReturnValue({
             where: vi.fn().mockReturnValue({
-              returning: vi.fn().mockReturnValue({
-                all: vi.fn().mockReturnValueOnce([updatedMeal]),
-              }),
+              returning: vi.fn().mockReturnValueOnce([updatedMeal]),
             }),
           }),
         }),
         delete: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({
-            run: vi.fn(),
-          }),
+          where: vi.fn().mockResolvedValue(undefined),
         }),
         insert: vi.fn().mockReturnValue({
           values: vi.fn().mockReturnValue({
-            returning: vi.fn().mockReturnValue({
-              all: vi.fn().mockReturnValueOnce(updatedItems),
-            }),
+            returning: vi.fn().mockReturnValueOnce(updatedItems),
           }),
         }),
       };

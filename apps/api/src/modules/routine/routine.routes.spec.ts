@@ -1,12 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../../app.js';
+import { isDatabaseReachable } from '../../test/db-helper.js';
+
+const dbAvailable = await isDatabaseReachable();
 import { db } from '../../db/client.js';
 import { routineBlocks } from '../../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { DEFAULT_USER_ID } from '@health-tracker/shared';
 
-describe('Routine Module Routes', () => {
+describe.runIf(dbAvailable)('Routine Module Routes', () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
@@ -18,7 +21,7 @@ describe('Routine Module Routes', () => {
 
   afterAll(async () => {
     await db.delete(routineBlocks).where(eq(routineBlocks.userId, DEFAULT_USER_ID));
-    await app.close();
+    if (app) await app.close();
   });
 
   it('GET /api/routine returns an empty list initially', async () => {

@@ -1,12 +1,13 @@
 import { defineConfig } from 'drizzle-kit';
-import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
-  dialect: 'sqlite',
+  dialect: 'postgresql',
   schema: './src/db/schema.ts',
   out: './drizzle',
   dbCredentials: {
-    url: fileURLToPath(new URL('./data/health-tracker.db', import.meta.url)),
+    url:
+      process.env.DATABASE_URL ||
+      'postgresql://health:health123@127.0.0.1:5432/health_tracker',
   },
   strict: true,
   verbose: true,

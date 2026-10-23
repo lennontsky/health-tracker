@@ -1,8 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from './app.js';
+import { isDatabaseReachable } from './test/db-helper.js';
 
-describe('API Integration & Foreign Key Error Handling', () => {
+const dbAvailable = await isDatabaseReachable();
+
+describe.runIf(dbAvailable)('API Integration & Foreign Key Error Handling', () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
@@ -11,7 +14,7 @@ describe('API Integration & Foreign Key Error Handling', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    if (app) await app.close();
   });
 
   it('should successfully create a substance log with default provisioned user', async () => {

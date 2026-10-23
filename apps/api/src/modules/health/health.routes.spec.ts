@@ -1,8 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../../app.js';
+import { isDatabaseReachable } from '../../test/db-helper.js';
 
-describe('Health Routes', () => {
+const dbAvailable = await isDatabaseReachable();
+
+describe.runIf(dbAvailable)('Health Routes', () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
@@ -11,7 +14,7 @@ describe('Health Routes', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    if (app) await app.close();
   });
 
   it('GET /api/health should return 200 with status ok and metadata', async () => {

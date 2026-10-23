@@ -1,4 +1,4 @@
-import cors from '@fastify/cors';
+﻿import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import swagger from '@fastify/swagger';
@@ -34,6 +34,7 @@ import { mealPlansRoutes } from './modules/meal-plans/meal-plans.routes.js';
 
 import { getUploadsDir, ensureUploadsDir } from './lib/uploads.js';
 import { ensureDatabaseSetup } from './db/setup.js';
+import { closeDatabase } from './db/client.js';
 
 export async function buildServer() {
   await Promise.all([
@@ -43,31 +44,50 @@ export async function buildServer() {
     ensureUploadsDir('events'),
   ]);
 
-  ensureDatabaseSetup();
+  await ensureDatabaseSetup();
 
   const app = Fastify({ logger: true });
 
   registerTenantMiddleware(app);
 
+  app.addHook('onClose', async () => {
+    await closeDatabase();
+  });
+
   app.setErrorHandler((error, _request, reply) => {
     const errObj = error as any;
+
+    if (errObj.code === '22P02') {
+      return reply.code(404).send({
+        error: 'Not Found',
+        message: 'Registro nÃ£o encontrado ou identificador invÃ¡lido.',
+      });
+    }
+
+    if (errObj.code === '23505') {
+      return reply.code(409).send({
+        error: 'Conflict',
+        message: 'Registro jÃ¡ existente ou conflito de dados.',
+      });
+    }
     const isFkError =
       errObj.code === 'SQLITE_CONSTRAINT_FOREIGNKEY' ||
       errObj.code === 'SQLITE_CONSTRAINT' ||
+      errObj.code === '23503' ||
       (typeof errObj.message === 'string' && errObj.message.includes('FOREIGN KEY constraint failed')) ||
       (errObj.cause && typeof errObj.cause.message === 'string' && errObj.cause.message.includes('FOREIGN KEY constraint failed'));
 
     if (isFkError) {
       return reply.code(400).send({
         error: 'Foreign key constraint failed',
-        message: 'A entidade referenciada ou o usuário não existe no banco de dados.',
+        message: 'A entidade referenciada ou o usuÃ¡rio nÃ£o existe no banco de dados.',
       });
     }
 
     reply.send(error);
   });
 
-  // Tolera requisições com Content-Type: application/json e corpo vazio (ex: DELETE)
+  // Tolera requisiÃ§Ãµes com Content-Type: application/json e corpo vazio (ex: DELETE)
   app.addContentTypeParser(
     'application/json',
     { parseAs: 'string' },
@@ -92,27 +112,27 @@ export async function buildServer() {
       info: {
         title: 'Health Tracker API',
         description:
-          'API local para acompanhamento de humor, medicamentos, sintomas, sono e refeições.',
+          'API local para acompanhamento de humor, medicamentos, sintomas, sono e refeiÃ§Ãµes.',
         version: '1.0.0',
       },
       tags: [
         { name: 'mood', description: 'Registros de humor' },
         { name: 'medications', description: 'Medicamentos e tomadas' },
-        { name: 'symptoms', description: 'Catálogo e ocorrências de sintomas' },
-        { name: 'sleep', description: 'Episódios de sono' },
-        { name: 'meals', description: 'Refeições e fotos' },
+        { name: 'symptoms', description: 'CatÃ¡logo e ocorrÃªncias de sintomas' },
+        { name: 'sleep', description: 'EpisÃ³dios de sono' },
+        { name: 'meals', description: 'RefeiÃ§Ãµes e fotos' },
         { name: 'activities', description: 'Atividades e eventos do dia' },
-        { name: 'appointments', description: 'Consultas médicas' },
-        { name: 'biometrics', description: 'Registros biométricos (peso e altura)' },
-        { name: 'dashboard', description: 'Dados agregados para o gráfico e visão diária' },
+        { name: 'appointments', description: 'Consultas mÃ©dicas' },
+        { name: 'biometrics', description: 'Registros biomÃ©tricos (peso e altura)' },
+        { name: 'dashboard', description: 'Dados agregados para o grÃ¡fico e visÃ£o diÃ¡ria' },
         { name: 'family', description: 'Gerenciamento de membros e dependentes' },
-        { name: 'tags', description: 'Catálogo e categorização de tags' },
-        { name: 'events', description: 'Eventos de calendário' },
-        { name: 'calendar', description: 'Feed unificado do calendário' },
+        { name: 'tags', description: 'CatÃ¡logo e categorizaÃ§Ã£o de tags' },
+        { name: 'events', description: 'Eventos de calendÃ¡rio' },
+        { name: 'calendar', description: 'Feed unificado do calendÃ¡rio' },
         { name: 'lists', description: 'Listas personalizadas e checklists' },
-        { name: 'finance', description: 'Módulo financeiro: receitas, despesas, contas fixas e orçamento' },
-        { name: 'backup', description: 'Backup e restauração de dados em formato JSON' },
-        { name: 'recipes', description: 'Catálogo de receitas culinárias e ingredientes' },
+        { name: 'finance', description: 'MÃ³dulo financeiro: receitas, despesas, contas fixas e orÃ§amento' },
+        { name: 'backup', description: 'Backup e restauraÃ§Ã£o de dados em formato JSON' },
+        { name: 'recipes', description: 'CatÃ¡logo de receitas culinÃ¡rias e ingredientes' },
         { name: 'health', description: 'Monitoramento de integridade e conectividade local' },
         { name: 'cycle', description: 'Rastreamento de ciclo menstrual, fluxo e sintomas' },
       ],

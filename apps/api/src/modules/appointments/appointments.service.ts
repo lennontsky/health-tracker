@@ -134,10 +134,10 @@ export async function createAppointment(userId: string, data: any) {
     ? new Date(rest.endTime).toISOString()
     : calculateAppointmentEndTime(appointmentAtIso, DEFAULT_APPOINTMENT_DURATION_MINUTES);
 
-  return db.transaction((tx) => {
+  return await db.transaction(async (tx) => {
     const recurrenceRuleStr = rest.recurrence ? JSON.stringify(rest.recurrence) : null;
     const isRecurringBool = Boolean(rest.recurrence || rest.isRecurring);
-    const [appointment] = tx
+    const [appointment] = await tx
       .insert(appointments)
       .values({
         id: crypto.randomUUID(),
@@ -157,8 +157,7 @@ export async function createAppointment(userId: string, data: any) {
         recurringAppointmentId: rest.recurringAppointmentId ?? null,
         createdAt: now,
       })
-      .returning()
-      .all();
+      .returning();
 
     let returnAppointment = null;
     if (returnDate) {
@@ -168,7 +167,7 @@ export async function createAppointment(userId: string, data: any) {
         DEFAULT_APPOINTMENT_DURATION_MINUTES,
       );
 
-      const [created] = tx
+      const [created] = await tx
         .insert(appointments)
         .values({
           id: crypto.randomUUID(),
@@ -185,8 +184,7 @@ export async function createAppointment(userId: string, data: any) {
           returnDate: null,
           createdAt: now,
         })
-        .returning()
-        .all();
+        .returning();
       returnAppointment = created;
     }
 
@@ -226,8 +224,8 @@ export async function updateAppointment(userId: string, appointmentId: string, d
     ? Boolean(rest.recurrence)
     : (rest.isRecurring !== undefined ? rest.isRecurring : undefined);
 
-  const result = db.transaction((tx) => {
-    const [updated] = tx
+  const result = await db.transaction(async (tx) => {
+    const [updated] = await tx
       .update(appointments)
       .set({
         specialty: rest.specialty,
@@ -261,12 +259,11 @@ export async function updateAppointment(userId: string, appointmentId: string, d
           eq(appointments.userId, userId),
         ),
       )
-      .returning()
-      .all();
+      .returning();
 
     let returnAppointment = null;
     if (returnDate) {
-      const [created] = tx
+      const [created] = await tx
         .insert(appointments)
         .values({
           id: crypto.randomUUID(),
@@ -282,8 +279,7 @@ export async function updateAppointment(userId: string, appointmentId: string, d
           returnDate: null,
           createdAt: now,
         })
-        .returning()
-        .all();
+        .returning();
       returnAppointment = created;
     }
 
