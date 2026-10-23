@@ -1,13 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../../app.js';
+import { isDatabaseReachable } from '../../test/db-helper.js';
+
+const dbAvailable = await isDatabaseReachable();
 import { db } from '../../db/client.js';
 import { habitLogs, habits } from '../../db/schema.js';
 import { eq } from 'drizzle-orm';
 import { DEFAULT_USER_ID } from '@health-tracker/shared';
 import { getTodayDateString } from './habits.service.js';
 
-describe('Habits Module Routes', () => {
+describe.runIf(dbAvailable)('Habits Module Routes', () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
@@ -20,7 +23,7 @@ describe('Habits Module Routes', () => {
   afterAll(async () => {
     await db.delete(habitLogs).where(eq(habitLogs.userId, DEFAULT_USER_ID));
     await db.delete(habits).where(eq(habits.userId, DEFAULT_USER_ID));
-    await app.close();
+    if (app) await app.close();
   });
 
   it('GET /api/habits returns empty list initially', async () => {

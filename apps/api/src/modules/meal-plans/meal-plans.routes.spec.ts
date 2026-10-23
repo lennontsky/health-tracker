@@ -3,10 +3,13 @@ import type { FastifyInstance } from 'fastify';
 import { eq } from 'drizzle-orm';
 import { DEFAULT_USER_ID } from '@health-tracker/shared';
 import { buildServer } from '../../app.js';
+import { isDatabaseReachable } from '../../test/db-helper.js';
+
+const dbAvailable = await isDatabaseReachable();
 import { db } from '../../db/client.js';
 import { mealPlans, meals } from '../../db/schema.js';
 
-describe('Meal Plans Module Routes', () => {
+describe.runIf(dbAvailable)('Meal Plans Module Routes', () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
@@ -19,7 +22,7 @@ describe('Meal Plans Module Routes', () => {
   afterAll(async () => {
     await db.delete(mealPlans).where(eq(mealPlans.userId, DEFAULT_USER_ID));
     await db.delete(meals).where(eq(meals.userId, DEFAULT_USER_ID));
-    await app.close();
+    if (app) await app.close();
   });
 
   it('GET /api/meal-plans returns empty list initially', async () => {
