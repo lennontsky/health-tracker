@@ -25,7 +25,7 @@ export function resolveProdDir(customArg = customDirArg, envDir = process.env.HT
 
 export function isDockerRunning() {
   try {
-    execSync('docker info', { stdio: 'ignore' });
+    execSync('docker info', { stdio: 'ignore', timeout: 6000 });
     return true;
   } catch {
     return false;
@@ -425,6 +425,13 @@ async function main() {
     runCommand('git fetch origin main', prodDir);
     runCommand('git checkout main', prodDir);
     runCommand('git pull --ff-only origin main', prodDir);
+
+    const envFile = path.join(prodDir, '.env');
+    const envExample = path.join(prodDir, '.env.example');
+    if (!fs.existsSync(envFile) && fs.existsSync(envExample)) {
+      console.log('📄 Arquivo .env não encontrado em produção. Criando a partir de .env.example...');
+      fs.copyFileSync(envExample, envFile);
+    }
 
     // Se existir arquivo SQLite, preserva backup antes de qualquer operação
     backupSqliteFile = backupSqlite(prodDir);
