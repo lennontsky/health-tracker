@@ -703,7 +703,7 @@ async function main() {
   }
 }
 
-const isDirectRun = process.argv[1]?.includes('sqlite-to-postgres');
+const isDirectRun = Boolean(process.argv[1]) && (process.argv[1].includes('sqlite-to-postgres') || process.argv[1].includes('etl'));
 if (isDirectRun) {
   main();
 }
