@@ -1,6 +1,6 @@
 ---
 name: develop-issue
-description: Use esta skill para pegar uma issue da coluna Ready no GitHub Projects, implementar o código estritamente de acordo com o plano aprovado, realizar testes locais e criar um Pull Request, movendo a issue para Waiting for Review.
+description: Use esta skill para pegar uma issue da coluna Ready no GitHub Projects, implementar o código estritamente de acordo com o plano aprovado, realizar testes locais, sincronizar com a main via rebase assistido e criar um Pull Request, movendo a issue para Waiting for Review.
 ---
 # Develop Issue Workflow
 
@@ -28,7 +28,50 @@ Siga este passo a passo para implementar uma solução já refinada:
 - Execute a skill `validate-architecture` para auditar o diff contra as regras e ADRs do projeto.
 - Respeite a regra `.agents/rules/manual-validation-before-commit.md`: apresente as instruções de teste e aguarde a validação explícita do usuário antes de commitar ou fazer push.
 
-## 4. Criar Pull Request e Atualizar Status
+## 4. Sincronização com a Main (Fetch, Rebase & Resolução de Conflitos)
+Disparada **obrigatoriamente logo após a validação manual e aprovação explícita do usuário** para criação do PR, garantindo que a branch esteja atualizada com a `main` antes do commit e abertura do PR:
+
+1. **Guardar mudanças não commitadas:**
+   ```powershell
+   git stash push -u
+   ```
+2. **Atualizar referências remotas:**
+   ```powershell
+   git fetch --all --prune
+   ```
+3. **Aplicar rebase sobre a `origin/main`:**
+   ```powershell
+   git rebase origin/main
+   ```
+4. **Resolução de Conflitos no Rebase (Assistida):**
+   - Caso ocorram conflitos durante o rebase, **PARE imediatamente**.
+   - Para cada arquivo conflitante:
+     - O agente deve inspecionar o arquivo e propor detalhadamente a resolução ao usuário.
+     - **Aguardar a aprovação explícita** do usuário antes de rodar `git add <arquivo>` e `git rebase --continue`.
+     - A opção de abortar (`git rebase --abort`) deve permanecer sempre informada e disponível caso o usuário decida interromper.
+5. **Recuperar alterações do stash:**
+   ```powershell
+   git stash pop
+   ```
+   - Caso ocorram conflitos ao desempilhar o stash, aplicar rigorosamente a mesma regra assistida do passo anterior: propor a resolução, aguardar aprovação explícita do usuário e só então prosseguir.
+6. **Sincronizar Dependências:**
+   - Se o arquivo `pnpm-lock.yaml` tiver sido alterado na `main` ou no rebase:
+     ```powershell
+     pnpm install
+     ```
+7. **Tratar Colisão de Migrações Drizzle:**
+   - Se a `main` tiver introduzido novas migrações que colidem em numeração de prefixo ou snapshots (`apps/api/drizzle/meta/_journal.json`) com migrações criadas na branch:
+     - Descartar os arquivos de migração gerados localmente na branch.
+     - Regenerar a migração via drizzle-kit (`pnpm --filter @health-tracker/api db:generate`), garantindo a sequência correta a partir do estado atual da `main`.
+8. **Revalidação Obrigatória pós-rebase:**
+   - Reexecute as checagens para garantir que o rebase e eventuais resoluções de conflito não introduziram quebras:
+     - `pnpm check:architecture`
+     - `pnpm build`
+   - Caso ocorram falhas, corrija-as e revalide antes de prosseguir.
+9. **Retomar Fluxo:**
+   - Prossiga para a etapa de commit, push e abertura do PR.
+
+## 5. Criar Pull Request e Atualizar Status
 Para evitar corrupção de acentos e emojis (`??` / `?`) no Windows PowerShell, **nunca** passe o corpo do PR inline via `--body`. Salve o Markdown do template de PR em um arquivo temporário em UTF-8 (ex: na pasta `scratch/` do agente ou `.tmp-pr-body.md`) e use `--body-file`:
 
 ```powershell
@@ -40,7 +83,10 @@ git add .
 git commit -m "<tipo>(<modulo>): <mensagem-descritiva>"
 
 # 3. Empurre a branch
+# Se for o primeiro push da branch:
 git push -u origin <tipo>/issue-<numero_da_issue>/<nome-da-branch>
+# Se a branch já existir no repositório remoto (ou após rebase que reescreve histórico):
+git push --force-with-lease -u origin <tipo>/issue-<numero_da_issue>/<nome-da-branch>
 
 # 4. Abra o PR usando --body-file apontando para o arquivo UTF-8 (contendo o template de .agents/rules/git-and-pr.md)
 gh pr create --assignee <username> --reviewer lennontsky --title "<tipo>(<modulo>): <titulo>" --body-file "<caminho_arquivo_utf8.md>"
