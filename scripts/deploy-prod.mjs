@@ -233,7 +233,7 @@ export async function performCutoverIfNeeded(prodDir) {
   // 4. Executa o script de ETL dentro do container da aplicação
   console.log('   4. Executando motor de ETL SQLite ➜ PostgreSQL...');
   runCommand(
-    'docker compose run --rm health-tracker node apps/api/dist/etl.js --source /app/apps/api/data/health-tracker.db',
+    'docker compose run --rm health-tracker node apps/api/dist/etl.js --source /app/apps/api/data/health-tracker.db --truncate-target',
     prodDir
   );
 
