@@ -20,9 +20,8 @@ export async function runMigrations() {
 }
 
 const isDirectRun =
-  process.argv[1] &&
-  (fileURLToPath(import.meta.url) === process.argv[1] ||
-    process.argv[1].endsWith('migrate.ts') ||
+  Boolean(process.argv[1]) &&
+  (process.argv[1].endsWith('migrate.ts') ||
     process.argv[1].endsWith('migrate.js'));
 
 if (isDirectRun) {

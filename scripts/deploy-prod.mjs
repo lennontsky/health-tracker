@@ -25,7 +25,7 @@ export function resolveProdDir(customArg = customDirArg, envDir = process.env.HT
 
 export function isDockerRunning() {
   try {
-    execSync('docker info', { stdio: 'ignore', timeout: 6000 });
+    execSync('docker version', { stdio: 'ignore', timeout: 6000 });
     return true;
   } catch {
     return false;
