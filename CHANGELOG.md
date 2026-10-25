@@ -4,6 +4,11 @@ Todas as mudanças notáveis do **Health Tracker** são documentadas automaticam
 
 ---
 
+## [v1.2.0] - 2026-10-25
+
+### ✨ Novidades (Features)
+- **finance:** adicionar data de pagamento no modal de quitar parcela (#237) (`b12147f`)
+
 ## [v1.1.1] - 2026-10-25
 
 ### 🐛 Correções (Bug Fixes)
