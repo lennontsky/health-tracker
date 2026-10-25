@@ -2,10 +2,21 @@ import { execSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  backupUploadsArchive,
+  loadEnvFile,
+  mirrorBackupFiles,
+} from './prod-backup-restore.mjs';
 
 const args = process.argv.slice(2);
 const isDryRun = args.includes('--dry-run');
 const customDirArg = args.find((a) => !a.startsWith('--'));
+
+export const NON_INTERACTIVE_GIT_ENV = {
+  ...process.env,
+  GIT_TERMINAL_PROMPT: '0',
+  GCM_INTERACTIVE: 'never',
+};
 
 const DEFAULT_WIN_PROD_DIR = 'C:\\Users\\clara\\dev\\pessoal\\prod\\health-tracker';
 const DEFAULT_POSIX_PROD_DIR = '/c/Users/clara/dev/pessoal/prod/health-tracker';
@@ -86,12 +97,16 @@ export function runCommand(command, cwd) {
     console.log(`   [dry-run] (${cwd}) $ ${command}`);
     return;
   }
-  execSync(command, { cwd, stdio: 'inherit' });
+  execSync(command, { cwd, stdio: 'inherit', env: NON_INTERACTIVE_GIT_ENV });
 }
 
 export function getPreviousCommit(prodDir) {
   try {
-    return execSync('git rev-parse HEAD', { cwd: prodDir, encoding: 'utf8' }).trim();
+    return execSync('git rev-parse HEAD', {
+      cwd: prodDir,
+      encoding: 'utf8',
+      env: NON_INTERACTIVE_GIT_ENV,
+    }).trim();
   } catch (err) {
     console.warn('⚠️ Não foi possível determinar o commit anterior:', err?.message || err);
     return null;
@@ -136,19 +151,28 @@ export function backupSqlite(prodDir) {
 
 export function backupPostgres(prodDir) {
   const backupDir = path.join(prodDir, 'data', 'backups');
+  const envVars = loadEnvFile(prodDir);
+  const effectiveMirrorDir =
+    process.env.HT_BACKUP_MIRROR_DIR || envVars.HT_BACKUP_MIRROR_DIR || '';
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
   const timestamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
   const backupFile = path.join(backupDir, `health-tracker-${timestamp}.dump`);
 
   console.log(`💾 Criando backup preventivo do PostgreSQL em ${backupFile}...`);
-  if (isDryRun) return backupFile;
+  if (isDryRun) {
+    const uploadsArchive = backupUploadsArchive(prodDir, timestamp, { isDryRun: true });
+    if (effectiveMirrorDir) {
+      mirrorBackupFiles([backupFile, uploadsArchive], effectiveMirrorDir, { isDryRun: true });
+    }
+    return backupFile;
+  }
 
   fs.mkdirSync(backupDir, { recursive: true });
 
   try {
-    const user = process.env.POSTGRES_USER || 'health';
-    const dbName = process.env.POSTGRES_DB || 'health_tracker';
+    const user = process.env.POSTGRES_USER || envVars.POSTGRES_USER || 'health';
+    const dbName = process.env.POSTGRES_DB || envVars.POSTGRES_DB || 'health_tracker';
     const dumpBuffer = execSync(
       `docker compose exec -T postgres pg_dump -U ${user} -Fc ${dbName}`,
       { cwd: prodDir, maxBuffer: 100 * 1024 * 1024 }
@@ -168,6 +192,11 @@ export function backupPostgres(prodDir) {
 
     for (const old of backups.slice(10)) {
       fs.rmSync(old.fullPath, { force: true });
+    }
+
+    const uploadsArchive = backupUploadsArchive(prodDir, timestamp, { isDryRun: false });
+    if (effectiveMirrorDir) {
+      mirrorBackupFiles([backupFile, uploadsArchive], effectiveMirrorDir, { isDryRun: false });
     }
 
     return backupFile;
@@ -370,7 +399,11 @@ export async function rollback({
   if (previousCommit) {
     try {
       console.log(`   5. Retornando repositório para o commit anterior: ${previousCommit}...`);
-      execSync(`git checkout ${previousCommit}`, { cwd: prodDir, stdio: 'inherit' });
+      execSync(`git checkout ${previousCommit}`, {
+        cwd: prodDir,
+        stdio: 'inherit',
+        env: NON_INTERACTIVE_GIT_ENV,
+      });
       console.log('   ✅ Repositório revertido para o commit anterior com sucesso.');
     } catch (err) {
       console.error('   ❌ Falha ao reverter Git para commit anterior:', err?.message || err);
@@ -408,7 +441,16 @@ async function main() {
     process.exit(1);
   }
 
-  const dirty = execSync('git status --porcelain', { cwd: prodDir, encoding: 'utf8' }).trim();
+  const rawStatus = execSync('git status --porcelain', {
+    cwd: prodDir,
+    encoding: 'utf8',
+    env: NON_INTERACTIVE_GIT_ENV,
+  });
+  const dirty = rawStatus
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('?? data/'))
+    .join('\n');
   if (dirty) {
     console.error(`❌ Erro: Existem alterações locais não commitadas em '${prodDir}':\n${dirty}`);
     console.error('💡 Faça commit/stash ou limpe o diretório de produção antes de atualizar.');
