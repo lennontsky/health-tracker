@@ -145,9 +145,18 @@ describe('DebtManagementSection', () => {
     );
 
     fireEvent.click(screen.getByTestId('pay-debt-btn-debt-1'));
+    fireEvent.change(screen.getByTestId('pay-debt-date-input'), {
+      target: { value: '2026-10-05' },
+    });
     fireEvent.click(screen.getByTestId('confirm-pay-debt-btn'));
 
-    expect(onPayInstallment).toHaveBeenCalledWith('debt-1', 150000, 'Eu Zinho', 'pix');
+    expect(onPayInstallment).toHaveBeenCalledWith(
+      'debt-1',
+      150000,
+      'Eu Zinho',
+      'pix',
+      '2026-10-05',
+    );
   });
 
   it('deve alternar campos no modal para o modo livre (vaquinha) e cadastrar com sucesso', () => {
@@ -256,6 +265,12 @@ describe('DebtManagementSection', () => {
     expect(screen.getByText(/Abater Valor da Dívida - Vaquinha Viagem/i)).toBeTruthy();
     fireEvent.click(screen.getByTestId('confirm-pay-debt-btn'));
 
-    expect(onPayInstallment).toHaveBeenCalledWith('debt-free-1', 75000, 'Eu Zinho', 'pix');
+    expect(onPayInstallment).toHaveBeenCalledWith(
+      'debt-free-1',
+      75000,
+      'Eu Zinho',
+      'pix',
+      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    );
   });
 });
