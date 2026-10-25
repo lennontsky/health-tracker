@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { NON_INTERACTIVE_GIT_ENV } from './deploy-prod.mjs';
+import { buildGitEnv, NON_INTERACTIVE_GIT_ENV } from './deploy-prod.mjs';
 import {
   backupUploadsArchive,
   findLatestFile,
@@ -27,9 +27,16 @@ describe('scripts/prod-backup-restore & deploy-prod resilience', () => {
     }
   });
 
-  it('deve exportar NON_INTERACTIVE_GIT_ENV com GIT_TERMINAL_PROMPT=0 e GCM_INTERACTIVE=never', () => {
+  it('deve exportar NON_INTERACTIVE_GIT_ENV e injetar autenticacao HTTP via GITHUB_TOKEN no buildGitEnv', () => {
     expect(NON_INTERACTIVE_GIT_ENV.GIT_TERMINAL_PROMPT).toBe('0');
     expect(NON_INTERACTIVE_GIT_ENV.GCM_INTERACTIVE).toBe('never');
+
+    const withToken = buildGitEnv({ GITHUB_TOKEN: 'ghs_test_secret_123' } as NodeJS.ProcessEnv);
+    expect(withToken.GIT_CONFIG_COUNT).toBe('2');
+    expect(withToken.GIT_CONFIG_KEY_0).toBe('credential.helper');
+    expect(withToken.GIT_CONFIG_VALUE_0).toBe('');
+    expect(withToken.GIT_CONFIG_KEY_1).toBe('http.https://github.com/.extraheader');
+    expect(withToken.GIT_CONFIG_VALUE_1).toContain('AUTHORIZATION: basic ');
   });
 
   it('resolveProdDir deve priorizar argumento explicito, depois HT_PROD_DIR', () => {
