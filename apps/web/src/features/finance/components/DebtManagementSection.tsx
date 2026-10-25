@@ -62,6 +62,7 @@ type DebtManagementSectionProps = {
     actualAmountInCents?: number,
     author?: string,
     paymentMethod?: PaymentMethod,
+    paidAt?: string,
   ) => void;
   onUpdateDebtPaymentDate?: (
     debtId: string,
@@ -115,6 +116,7 @@ export function DebtManagementSection({
   const [payAmountInput, setPayAmountInput] = useState('');
   const [payAuthor, setPayAuthor] = useState(familyMembers[0]?.displayName || 'Eu Zinho');
   const [payMethod, setPayMethod] = useState<PaymentMethod>('pix');
+  const [payDateInput, setPayDateInput] = useState(() => getTodayDateString());
 
   // Modal de edição de data de pagamento de parcela quitada (Issue #238)
   const [editingPayment, setEditingPayment] = useState<{
@@ -220,13 +222,15 @@ export function DebtManagementSection({
     }
     setPayAuthor(familyMembers[0]?.displayName || 'Eu Zinho');
     setPayMethod('pix');
+    setPayDateInput(getTodayDateString());
   }
 
   function handleConfirmPay(e: React.FormEvent) {
     e.preventDefault();
     if (!payingDebt) return;
+    if (!payDateInput || payDateInput > todayStr) return;
     const actualAmount = parseBRLInputToCents(payAmountInput) || payingDebt.installmentAmount;
-    onPayInstallment(payingDebt.id, actualAmount, payAuthor, payMethod);
+    onPayInstallment(payingDebt.id, actualAmount, payAuthor, payMethod, payDateInput);
     setPayingDebt(null);
   }
 
@@ -1000,11 +1004,34 @@ export function DebtManagementSection({
               </div>
             </div>
 
+            <div>
+              <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
+                <CalendarDays className="h-3.5 w-3.5 text-indigo-500" />
+                <span>Data do Pagamento*</span>
+              </label>
+              <input
+                type="date"
+                required
+                max={todayStr}
+                value={payDateInput}
+                onChange={(e) => setPayDateInput(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                data-testid="pay-debt-date-input"
+              />
+              <span className="mt-1 block text-[11px] text-slate-400">
+                A despesa será registrada no extrato financeiro com esta data.
+              </span>
+            </div>
+
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="secondary" onClick={() => setPayingDebt(null)}>
                 Cancelar
               </Button>
-              <Button type="submit" data-testid="confirm-pay-debt-btn">
+              <Button
+                type="submit"
+                disabled={!payDateInput || payDateInput > todayStr}
+                data-testid="confirm-pay-debt-btn"
+              >
                 Confirmar Pagamento
               </Button>
             </div>

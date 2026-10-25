@@ -238,13 +238,15 @@ describe('useFinance', () => {
     });
 
     act(() => {
-      result.current.payDebtInstallment(debtId, 120000, 'Eu Zinho', 'pix');
+      result.current.payDebtInstallment(debtId, 120000, 'Eu Zinho', 'pix', '2026-10-02');
     });
 
     const updatedDebt = result.current.debts.find((d) => d.id === debtId);
     expect(updatedDebt?.paidInstallments).toBe(1);
     expect(updatedDebt?.statusInMonth).toBe('paid');
+    expect(updatedDebt?.paidAtInMonth).toBe('2026-10-02T12:00:00.000Z');
     expect(result.current.transactions[0].debtId).toBe(debtId);
+    expect(result.current.transactions[0].transactionDate).toBe('2026-10-02T12:00:00.000Z');
     expect(result.current.transactions[0].description).toContain('Empréstimo Reforma - Parcela 1/12');
 
     const txId = result.current.transactions[0].id;

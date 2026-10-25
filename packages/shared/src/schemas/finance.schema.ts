@@ -129,11 +129,24 @@ export const updateFinanceDebtSchema = createFinanceDebtSchema.partial().extend(
 
 export type UpdateFinanceDebtInput = z.infer<typeof updateFinanceDebtSchema>;
 
+function isNotFutureDateString(val: string): boolean {
+  const now = new Date();
+  const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const utcToday = now.toISOString().slice(0, 10);
+  const maxAllowed = localToday > utcToday ? localToday : utcToday;
+  return val <= maxAllowed;
+}
+
 export const payFinanceDebtInstallmentSchema = z.object({
   monthYear: z.string().regex(/^\d{4}-\d{2}$/, 'Formato deve ser YYYY-MM').optional(),
   actualAmount: z.number().int().min(1, 'Valor efetivo deve ser positivo e em centavos').optional(),
   paymentMethod: paymentMethodSchema.default('pix'),
   authorName: z.string().optional(),
+  paidAt: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato YYYY-MM-DD')
+    .refine(isNotFutureDateString, 'A data do pagamento não pode ser futura')
+    .optional(),
 });
 
 export type PayFinanceDebtInstallmentInput = z.infer<typeof payFinanceDebtInstallmentSchema>;
@@ -153,13 +166,7 @@ export const updateFinanceDebtPaymentDateSchema = z.object({
   paidAt: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato YYYY-MM-DD')
-    .refine((val) => {
-      const now = new Date();
-      const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      const utcToday = now.toISOString().slice(0, 10);
-      const maxAllowed = localToday > utcToday ? localToday : utcToday;
-      return val <= maxAllowed;
-    }, 'A data do pagamento não pode ser futura'),
+    .refine(isNotFutureDateString, 'A data do pagamento não pode ser futura'),
 });
 
 export type UpdateFinanceDebtPaymentDateInput = z.infer<

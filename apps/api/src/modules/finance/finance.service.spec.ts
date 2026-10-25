@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { payFinanceDebtInstallmentSchema } from '@health-tracker/shared';
 import { db } from '../../db/client.js';
 import {
   createFinanceCategory,
@@ -918,6 +919,94 @@ describe('Finance Service', () => {
       expect(debtsOct[0].paidTransactionIdInMonth).toBe('tx-inst-3');
       expect(debtsOct[0].payments).toHaveLength(1);
       expect(debtsOct[0].payments?.[0].paidAt).toBe('2026-09-29T12:00:00.000Z');
+    });
+
+    it('should pay debt installment using custom paidAt date and reject future paidAt in schema (Issue #237)', async () => {
+      // 1. Validação do schema contra data futura
+      expect(
+        payFinanceDebtInstallmentSchema.safeParse({
+          monthYear: '2026-10',
+          paidAt: '2026-10-03',
+        }).success,
+      ).toBe(true);
+
+      expect(
+        payFinanceDebtInstallmentSchema.safeParse({
+          monthYear: '2026-10',
+          paidAt: '2099-12-31',
+        }).success,
+      ).toBe(false);
+
+      // 2. Service utiliza paidAt informado ao criar transação da parcela
+      vi.mocked(db.query.users.findFirst).mockResolvedValue({ id: userId, familyId: 'fam-1' } as any);
+      vi.mocked(db.query.financeDebts.findFirst)
+        .mockResolvedValueOnce({
+          id: 'debt-237',
+          userId,
+          categoryId: 'cat-1',
+          title: 'Empréstimo Pessoal',
+          creditor: 'Itaú',
+          type: 'installments',
+          installmentAmount: 80000,
+          totalInstallments: 12,
+          paidInstallments: 1,
+          startMonthYear: '2026-09',
+          dueDay: 15,
+          isActive: true,
+        } as any)
+        .mockResolvedValueOnce({
+          id: 'debt-237',
+          userId,
+          categoryId: 'cat-1',
+          title: 'Empréstimo Pessoal',
+          creditor: 'Itaú',
+          type: 'installments',
+          installmentAmount: 80000,
+          totalInstallments: 12,
+          paidInstallments: 2,
+          startMonthYear: '2026-09',
+          dueDay: 15,
+          isActive: true,
+        } as any);
+
+      vi.mocked(db.query.financeTransactions.findFirst).mockResolvedValueOnce({
+        id: 'tx-237',
+        userId,
+        debtId: 'debt-237',
+        type: 'expense',
+        amount: 80000,
+        description: 'Empréstimo Pessoal - Parcela 2/12 (Itaú)',
+        paymentMethod: 'pix',
+        authorName: 'Clara',
+        transactionDate: '2026-10-03T12:00:00.000Z',
+      } as any);
+
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([
+        {
+          id: 'tx-237',
+          userId,
+          debtId: 'debt-237',
+          type: 'expense',
+          amount: 80000,
+          description: 'Empréstimo Pessoal - Parcela 2/12 (Itaú)',
+          paymentMethod: 'pix',
+          authorName: 'Clara',
+          transactionDate: '2026-10-03T12:00:00.000Z',
+        },
+      ] as any);
+
+      const payResult = await payFinanceDebtInstallment(userId, 'debt-237', {
+        monthYear: '2026-10',
+        paymentMethod: 'pix',
+        authorName: 'Clara',
+        paidAt: '2026-10-03',
+      });
+
+      expect(payResult).not.toBeNull();
+      expect(payResult?.installmentNumber).toBe(2);
+      expect(payResult?.transaction.transactionDate).toBe('2026-10-03T12:00:00.000Z');
+      expect(payResult?.debt.paidAtInMonth).toBe('2026-10-03T12:00:00.000Z');
+      expect(payResult?.debt.payments?.[0].paidAt).toBe('2026-10-03T12:00:00.000Z');
     });
   });
 });
