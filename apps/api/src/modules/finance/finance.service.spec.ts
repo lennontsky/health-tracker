@@ -22,6 +22,7 @@ import {
   saveFinanceBudget,
   updateFinanceCategory,
   updateFinanceDebt,
+  updateFinanceDebtPaymentDate,
   updateFinanceRecurringBill,
   updateFinanceTransaction,
 } from './finance.service.js';
@@ -829,6 +830,94 @@ describe('Finance Service', () => {
       expect(payResult?.debt.progressPercentage).toBe(50);
       expect(payResult?.debt.statusInMonth).toBe('paid');
       expect(payResult?.transaction.description).toContain('Amortização avulsa');
+    });
+
+    it('should update the payment date of a paid debt installment (including moving across months)', async () => {
+      vi.mocked(db.query.financeDebts.findFirst).mockResolvedValueOnce({
+        id: 'debt-1',
+        userId,
+        title: 'Financiamento Carro',
+        creditor: 'Santander',
+        type: 'installments',
+        installmentAmount: 120000,
+        totalInstallments: 10,
+        paidInstallments: 3,
+        startMonthYear: '2026-08',
+        dueDay: 15,
+        isActive: true,
+      } as any);
+
+      vi.mocked(db.query.financeTransactions.findFirst)
+        .mockResolvedValueOnce({
+          id: 'tx-inst-3',
+          userId,
+          debtId: 'debt-1',
+          type: 'expense',
+          amount: 120000,
+          description: 'Financiamento Carro - Parcela 3/10 (Santander)',
+          paymentMethod: 'pix',
+          transactionDate: '2026-10-15T12:00:00.000Z',
+        } as any)
+        .mockResolvedValueOnce({
+          id: 'tx-inst-3',
+          userId,
+          debtId: 'debt-1',
+          type: 'expense',
+          amount: 120000,
+          description: 'Financiamento Carro - Parcela 3/10 (Santander)',
+          paymentMethod: 'pix',
+          transactionDate: '2026-09-29T12:00:00.000Z',
+        } as any);
+
+      const result = await updateFinanceDebtPaymentDate(userId, 'debt-1', 'tx-inst-3', {
+        paidAt: '2026-09-29',
+      });
+
+      expect(result).not.toBeNull();
+      expect(result?.debtId).toBe('debt-1');
+      expect(result?.transaction.transactionDate).toBe('2026-09-29T12:00:00.000Z');
+      expect(db.update).toHaveBeenCalled();
+
+      // Verifica que mesmo quando a transação mudou para 2026-09, listFinanceDebts em 2026-10
+      // ainda vincula a Parcela 3/10 como quitada e lista o histórico de pagamentos
+      vi.mocked(db.query.financeDebts.findMany).mockResolvedValueOnce([
+        {
+          id: 'debt-1',
+          userId,
+          categoryId: 'cat-transp',
+          title: 'Financiamento Carro',
+          creditor: 'Santander',
+          type: 'installments',
+          installmentAmount: 120000,
+          totalInstallments: 10,
+          paidInstallments: 3,
+          startMonthYear: '2026-08',
+          dueDay: 15,
+          isActive: true,
+          createdAt: '2026-08-01',
+        },
+      ] as any);
+
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([
+        {
+          id: 'tx-inst-3',
+          userId,
+          debtId: 'debt-1',
+          type: 'expense',
+          amount: 120000,
+          description: 'Financiamento Carro - Parcela 3/10 (Santander)',
+          paymentMethod: 'pix',
+          authorName: 'Clara',
+          transactionDate: '2026-09-29T12:00:00.000Z',
+        },
+      ] as any);
+
+      const debtsOct = await listFinanceDebts(userId, '2026-10');
+      expect(debtsOct[0].statusInMonth).toBe('paid');
+      expect(debtsOct[0].paidAtInMonth).toBe('2026-09-29T12:00:00.000Z');
+      expect(debtsOct[0].paidTransactionIdInMonth).toBe('tx-inst-3');
+      expect(debtsOct[0].payments).toHaveLength(1);
+      expect(debtsOct[0].payments?.[0].paidAt).toBe('2026-09-29T12:00:00.000Z');
     });
   });
 });

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import {
+  CalendarDays,
   CheckCircle2,
   Clock,
   CreditCard,
   Landmark,
+  Pencil,
   Plus,
   Trash2,
   TrendingDown,
@@ -61,7 +63,25 @@ type DebtManagementSectionProps = {
     author?: string,
     paymentMethod?: PaymentMethod,
   ) => void;
+  onUpdateDebtPaymentDate?: (
+    debtId: string,
+    transactionId: string,
+    paidAt: string,
+  ) => void;
 };
+
+function formatIsoToBRDate(iso?: string): string {
+  if (!iso) return '';
+  const datePart = iso.slice(0, 10);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
+  if (!match) return datePart;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function getTodayDateString(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
 
 export function DebtManagementSection({
   debts,
@@ -72,6 +92,7 @@ export function DebtManagementSection({
   onAddDebt,
   onDeleteDebt,
   onPayInstallment,
+  onUpdateDebtPaymentDate,
 }: DebtManagementSectionProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -94,6 +115,18 @@ export function DebtManagementSection({
   const [payAmountInput, setPayAmountInput] = useState('');
   const [payAuthor, setPayAuthor] = useState(familyMembers[0]?.displayName || 'Eu Zinho');
   const [payMethod, setPayMethod] = useState<PaymentMethod>('pix');
+
+  // Modal de edição de data de pagamento de parcela quitada (Issue #238)
+  const [editingPayment, setEditingPayment] = useState<{
+    debtId: string;
+    debtTitle: string;
+    transactionId: string;
+    description: string;
+    amount: number;
+    currentDate: string;
+  } | null>(null);
+  const [editPaymentDateInput, setEditPaymentDateInput] = useState('');
+  const todayStr = getTodayDateString();
 
   // KPIs consolidados de endividamento
   const totalContracted = debts.reduce((sum, d) => sum + (d.totalAmount || 0), 0);
@@ -195,6 +228,38 @@ export function DebtManagementSection({
     const actualAmount = parseBRLInputToCents(payAmountInput) || payingDebt.installmentAmount;
     onPayInstallment(payingDebt.id, actualAmount, payAuthor, payMethod);
     setPayingDebt(null);
+  }
+
+  function handleOpenEditPaymentDate(params: {
+    debtId: string;
+    debtTitle: string;
+    transactionId: string;
+    description: string;
+    amount: number;
+    paidAt: string;
+  }) {
+    const initialDate = params.paidAt ? params.paidAt.slice(0, 10) : todayStr;
+    setEditingPayment({
+      debtId: params.debtId,
+      debtTitle: params.debtTitle,
+      transactionId: params.transactionId,
+      description: params.description,
+      amount: params.amount,
+      currentDate: initialDate,
+    });
+    setEditPaymentDateInput(initialDate);
+  }
+
+  function handleConfirmEditPaymentDate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingPayment || !onUpdateDebtPaymentDate) return;
+    if (!editPaymentDateInput || editPaymentDateInput > todayStr) return;
+    onUpdateDebtPaymentDate(
+      editingPayment.debtId,
+      editingPayment.transactionId,
+      editPaymentDateInput,
+    );
+    setEditingPayment(null);
   }
 
   return (
@@ -497,18 +562,94 @@ export function DebtManagementSection({
                       </strong>
                     </div>
                   </div>
+
+                  {/* Histórico de Parcelas / Amortizações Quitadas */}
+                  {debt.payments && debt.payments.length > 0 && (
+                    <div
+                      className="mt-3 space-y-1.5 border-t border-slate-100 pt-2.5 dark:border-slate-800"
+                      data-testid={`debt-payments-history-${debt.id}`}
+                    >
+                      <span className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        Histórico de Pagamentos ({debt.payments.length})
+                      </span>
+                      <div className="max-h-32 space-y-1 overflow-y-auto pr-1">
+                        {debt.payments.map((payment) => (
+                          <div
+                            key={payment.transactionId}
+                            className="flex items-center justify-between gap-2 rounded-md bg-slate-50/80 px-2 py-1 text-[11px] dark:bg-slate-800/40"
+                            data-testid={`debt-payment-item-${payment.transactionId}`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <span className="block truncate font-medium text-slate-700 dark:text-slate-200">
+                                {payment.description}
+                              </span>
+                              <span className="text-[10px] text-slate-400">
+                                Pago em {formatIsoToBRDate(payment.paidAt)} •{' '}
+                                {formatCentsToBRL(payment.amount)}
+                              </span>
+                            </div>
+                            {onUpdateDebtPaymentDate && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleOpenEditPaymentDate({
+                                    debtId: debt.id,
+                                    debtTitle: debt.title,
+                                    transactionId: payment.transactionId,
+                                    description: payment.description,
+                                    amount: payment.amount,
+                                    paidAt: payment.paidAt,
+                                  })
+                                }
+                                className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600 transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/50"
+                                data-testid={`edit-payment-date-btn-${payment.transactionId}`}
+                              >
+                                <Pencil className="h-2.5 w-2.5" />
+                                <span>Editar data</span>
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Status no Mês Selecionado & Ação de Quitação / Amortização */}
-                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                   {isFree ? (
                     <>
-                      <div className="flex items-center gap-1.5 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
                         {debt.statusInMonth === 'paid' && debt.paidAmountInMonth ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Amortizado no mês: {formatCentsToBRL(debt.paidAmountInMonth)}
-                          </span>
+                          <>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                              <CheckCircle2 className="h-3 w-3" />
+                              Amortizado no mês: {formatCentsToBRL(debt.paidAmountInMonth)}
+                              {debt.paidAtInMonth
+                                ? ` (${formatIsoToBRDate(debt.paidAtInMonth)})`
+                                : ''}
+                            </span>
+                            {debt.paidTransactionIdInMonth && onUpdateDebtPaymentDate && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleOpenEditPaymentDate({
+                                    debtId: debt.id,
+                                    debtTitle: debt.title,
+                                    transactionId: debt.paidTransactionIdInMonth!,
+                                    description: `${debt.title} - Amortização avulsa (${debt.creditor})`,
+                                    amount: debt.paidAmountInMonth || 0,
+                                    paidAt: debt.paidAtInMonth || `${selectedMonthYear}-10`,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/50"
+                                data-testid={`edit-debt-payment-date-btn-${debt.id}`}
+                              >
+                                <Pencil className="h-3 w-3" />
+                                <span>Editar data</span>
+                              </button>
+                            )}
+                          </>
                         ) : isPaidOff ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                             <CheckCircle2 className="h-3 w-3" />
@@ -536,12 +677,38 @@ export function DebtManagementSection({
                     </>
                   ) : debt.isProjectedInMonth && debt.currentInstallmentInMonth ? (
                     <>
-                      <div className="flex items-center gap-1.5 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
                         {debt.statusInMonth === 'paid' ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Parcela {debt.currentInstallmentInMonth}/{debt.totalInstallments} Paga
-                          </span>
+                          <>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                              <CheckCircle2 className="h-3 w-3" />
+                              Parcela {debt.currentInstallmentInMonth}/{debt.totalInstallments}{' '}
+                              Paga
+                              {debt.paidAtInMonth
+                                ? ` em ${formatIsoToBRDate(debt.paidAtInMonth)}`
+                                : ''}
+                            </span>
+                            {debt.paidTransactionIdInMonth && onUpdateDebtPaymentDate && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleOpenEditPaymentDate({
+                                    debtId: debt.id,
+                                    debtTitle: debt.title,
+                                    transactionId: debt.paidTransactionIdInMonth!,
+                                    description: `${debt.title} - Parcela ${debt.currentInstallmentInMonth}/${debt.totalInstallments} (${debt.creditor})`,
+                                    amount: debt.paidAmountInMonth || debt.installmentAmount,
+                                    paidAt: debt.paidAtInMonth || `${selectedMonthYear}-10`,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/50"
+                                data-testid={`edit-debt-payment-date-btn-${debt.id}`}
+                              >
+                                <Pencil className="h-3 w-3" />
+                                <span>Editar data</span>
+                              </button>
+                            )}
+                          </>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                             <Clock className="h-3 w-3" />
@@ -839,6 +1006,58 @@ export function DebtManagementSection({
               </Button>
               <Button type="submit" data-testid="confirm-pay-debt-btn">
                 Confirmar Pagamento
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* Modal de Edição de Data de Pagamento de Parcela Quitada (Issue #238) */}
+      {editingPayment && (
+        <Modal
+          open={!!editingPayment}
+          onClose={() => setEditingPayment(null)}
+          title="Editar Data do Pagamento"
+        >
+          <form onSubmit={handleConfirmEditPaymentDate} className="space-y-4">
+            <div className="rounded-lg bg-slate-50 p-3 text-xs dark:bg-slate-800/60">
+              <p className="font-semibold text-slate-900 dark:text-slate-100">
+                {editingPayment.description}
+              </p>
+              <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                Valor quitado: <strong>{formatCentsToBRL(editingPayment.amount)}</strong>
+              </p>
+            </div>
+
+            <div>
+              <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
+                <CalendarDays className="h-3.5 w-3.5 text-indigo-500" />
+                <span>Nova Data do Pagamento*</span>
+              </label>
+              <input
+                type="date"
+                required
+                max={todayStr}
+                value={editPaymentDateInput}
+                onChange={(e) => setEditPaymentDateInput(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+                data-testid="edit-debt-payment-date-input"
+              />
+              <span className="mt-1 block text-[11px] text-slate-400">
+                A despesa vinculada no extrato financeiro será atualizada automaticamente para esta data.
+              </span>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="secondary" onClick={() => setEditingPayment(null)}>
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={!editPaymentDateInput || editPaymentDateInput > todayStr}
+                data-testid="confirm-edit-debt-payment-date-btn"
+              >
+                Salvar Nova Data
               </Button>
             </div>
           </form>

@@ -246,6 +246,16 @@ describe('useFinance', () => {
     expect(updatedDebt?.statusInMonth).toBe('paid');
     expect(result.current.transactions[0].debtId).toBe(debtId);
     expect(result.current.transactions[0].description).toContain('Empréstimo Reforma - Parcela 1/12');
+
+    const txId = result.current.transactions[0].id;
+    act(() => {
+      result.current.updateDebtPaymentDate(debtId, txId, '2026-10-05');
+    });
+
+    expect(result.current.transactions[0].transactionDate).toBe('2026-10-05T12:00:00.000Z');
+    const debtAfterDateEdit = result.current.debts.find((d) => d.id === debtId);
+    expect(debtAfterDateEdit?.paidAtInMonth).toBe('2026-10-05T12:00:00.000Z');
+    expect(debtAfterDateEdit?.payments?.[0].paidAt).toBe('2026-10-05T12:00:00.000Z');
   });
 
   it('deve importar e substituir dívidas via planilha localmente quando offline', async () => {

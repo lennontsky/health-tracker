@@ -67,6 +67,7 @@ export function FinancePage() {
     addDebt,
     deleteDebt,
     payDebtInstallment,
+    updateDebtPaymentDate,
     resetToDefaults,
     exportSpreadsheet,
     importSpreadsheet,
@@ -357,6 +358,7 @@ export function FinancePage() {
           onAddDebt={addDebt}
           onDeleteDebt={deleteDebt}
           onPayInstallment={payDebtInstallment}
+          onUpdateDebtPaymentDate={updateDebtPaymentDate}
         />
       )}
 

@@ -12,6 +12,7 @@ import type {
   UpdateFinanceBudgetInput,
   UpdateFinanceCategoryInput,
   UpdateFinanceDebtInput,
+  UpdateFinanceDebtPaymentDateInput,
   UpdateFinanceRecurringBillInput,
   UpdateFinanceTransactionInput,
 } from '@health-tracker/shared';
@@ -159,6 +160,17 @@ export async function payFinanceDebtInstallment(
   transaction: FinanceTransaction;
 }> {
   return api.post(`/api/finance/debts/${id}/pay`, data);
+}
+
+export async function updateFinanceDebtPaymentDate(
+  debtId: string,
+  transactionId: string,
+  data: UpdateFinanceDebtPaymentDateInput,
+): Promise<{
+  debtId: string;
+  transaction: FinanceTransaction;
+}> {
+  return api.patch(`/api/finance/debts/${debtId}/payments/${transactionId}`, data);
 }
 
 // ==========================================
