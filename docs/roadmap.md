@@ -41,10 +41,9 @@ flowchart TD
         O11_1["#237 Data de Pagamento na Parcela (Ready P0)"]
         O11_2["#239 Dropdown Quem Pagou Familiar (Ready P0)"]
         O11_3["#213 Abrir Modal Evento via Badge (Ready P0)"]
-        O11_4["#236 Sync Main na Skill develop-issue (Ready P1)"]
-        O11_5["#238 Editar Data de Parcela Paga (Refine P1)"]
+        O11_4["~~#236 Sync Main no develop-issue (Merged ✅)~~"]
+        O11_5["~~#238 Editar Data de Parcela Paga (Merged ✅)~~"]
         O11_6["#241 Desmarcar Conta Fixa no Mês (Refine P1)"]
-        O11_1 --> O11_5
     end
 
     subgraph Onda12["Onda 12: Mural Familiar Essencial & Correções Visuais (Próxima 📸)"]
@@ -96,12 +95,12 @@ flowchart TD
 3. **[#213](https://github.com/lennontsky/health-tracker/issues/213)** `fix(lists): permitir abrir modal de detalhes do evento ao clicar na badge no card da lista`
    - **Status:** `Ready` | **Prioridade:** `P0` | **Tamanho:** `S` | **Tags:** `feature: calendar`, `feature: lists`, `bug`
    - **Escopo:** Tornar interativa a badge de compromisso vinculado nos cards de listas personalizadas.
-4. **[#236](https://github.com/lennontsky/health-tracker/issues/236)** `Adicionar etapa de sincronização com a main (fetch + rebase + resolução de conflitos) na skill develop-issue`
-   - **Status:** `Ready` | **Prioridade:** `P1` | **Tamanho:** `S` | **Tags:** `enhancement`
-   - **Escopo:** Integrar sincronização e resolução assistida de conflitos locais com a `main` antes da criação de PRs.
-5. **[#238](https://github.com/lennontsky/health-tracker/issues/238)** `Permitir editar data de pagamento de parcelas já quitadas`
-   - **Status:** `Refine` | **Prioridade:** `P1` | **Tamanho:** `S` | **Tags:** `feature: finance`, `enhancement`
-   - **Escopo:** Sincronizar edição de data entre a parcela quitada, a despesa vinculada e o extrato financeiro.
+4. ~~**[#236](https://github.com/lennontsky/health-tracker/issues/236)** `Adicionar etapa de sincronização com a main (fetch + rebase + resolução de conflitos) na skill develop-issue`~~
+   - **Status:** `Concluído` (PR [#250](https://github.com/lennontsky/health-tracker/pull/250)) | **Tamanho:** `S` | **Tags:** `enhancement`
+   - **Escopo:** Integrada sincronização e resolução assistida de conflitos locais com a `main` antes da criação de PRs.
+5. ~~**[#238](https://github.com/lennontsky/health-tracker/issues/238)** `Permitir editar data de pagamento de parcelas já quitadas`~~
+   - **Status:** `Concluído` (PR [#254](https://github.com/lennontsky/health-tracker/pull/254)) | **Tamanho:** `S` | **Tags:** `feature: finance`, `enhancement`
+   - **Escopo:** Sincronização de edição de data entre a parcela quitada, a despesa vinculada e o extrato financeiro.
 6. **[#241](https://github.com/lennontsky/health-tracker/issues/241)** `Permitir desmarcar conta fixa no mês (Nada para esse mês) no Planejamento Orçamentário`
    - **Status:** `Refine` | **Prioridade:** `P1` | **Tamanho:** `M` | **Tags:** `feature: finance`, `enhancement`
    - **Escopo:** Permitir ignorar ou isentar contas fixas específicas em determinados meses sem afetar o compromisso recorrente global.
