@@ -4,6 +4,11 @@ Todas as mudanças notáveis do **Health Tracker** são documentadas automaticam
 
 ---
 
+## [v1.1.1] - 2026-10-25
+
+### 🐛 Correções (Bug Fixes)
+- **infra:** autenticar git fetch/pull no runner LocalSystem via GITHUB_TOKEN (#255) (`9df4781`)
+
 ## [v1.1.0] - 2026-10-25
 
 ### ✨ Novidades (Features)
