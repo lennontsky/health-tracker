@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2, CalendarClock, PiggyBank, Target } from 'lucide-react';
+import { Plus, Trash2, CalendarClock, PiggyBank, Target, Check } from 'lucide-react';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { Modal } from '../../../components/ui/Modal';
@@ -35,6 +35,7 @@ type BudgetPlanningViewProps = {
     dueDay: number,
   ) => void;
   onDeleteRecurringBill: (billId: string) => void;
+  onToggleSkipRecurringBill?: (billId: string) => void;
   onAddDebt?: (data: {
     title: string;
     creditor: string;
@@ -80,6 +81,7 @@ export function BudgetPlanningView({
   onUpdateIncome,
   onAddRecurringBill,
   onDeleteRecurringBill,
+  onToggleSkipRecurringBill,
   onAddDebt,
   onDeleteDebt,
   onPayInstallment,
@@ -100,8 +102,9 @@ export function BudgetPlanningView({
     (sum, d) => sum + d.installmentAmount,
     0,
   );
+  const activeRecurringBills = recurringBills.filter((b) => !b.skippedThisMonth);
   const totalRecurringBillsInCents =
-    recurringBills.reduce((sum, b) => sum + b.expectedAmount, 0) + totalProjectedDebtsInCents;
+    activeRecurringBills.reduce((sum, b) => sum + b.expectedAmount, 0) + totalProjectedDebtsInCents;
 
   function handleSaveIncome(e: React.FormEvent) {
     e.preventDefault();
@@ -194,7 +197,7 @@ export function BudgetPlanningView({
               {formatCentsToBRL(totalRecurringBillsInCents)}
             </p>
             <span className="text-[11px] text-amber-600 dark:text-amber-400">
-              {recurringBills.length} contas recorrentes
+              {activeRecurringBills.length} de {recurringBills.length} ativas
             </span>
           </div>
         </Card>
@@ -275,8 +278,9 @@ export function BudgetPlanningView({
             const cap = budgetCaps[cat.id] || 0;
             const spent = categoryExpenses[cat.id] || 0;
             const bills = recurringBills.filter((b) => b.categoryId === cat.id);
+            const activeBills = bills.filter((b) => !b.skippedThisMonth);
             const catDebts = debts.filter((d) => d.categoryId === cat.id && d.isProjectedInMonth);
-            const totalBillsInCents = bills.reduce((sum, b) => sum + b.expectedAmount, 0);
+            const totalBillsInCents = activeBills.reduce((sum, b) => sum + b.expectedAmount, 0);
             const totalDebtsInCents = catDebts.reduce((sum, d) => sum + d.installmentAmount, 0);
             const totalFixedAndDebtsInCents = totalBillsInCents + totalDebtsInCents;
             const variableMargin = cap - totalFixedAndDebtsInCents;
@@ -358,34 +362,68 @@ export function BudgetPlanningView({
                       </p>
                     ) : (
                       <div className="space-y-1.5">
-                        {bills.map((bill) => (
-                          <div
-                            key={bill.id}
-                            className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs dark:bg-slate-800/60"
-                          >
-                            <div>
-                              <span className="font-medium text-slate-800 dark:text-slate-200">
-                                {bill.title}
-                              </span>
-                              <span className="ml-2 text-[11px] text-slate-400">
-                                (vence dia {bill.dueDay})
-                              </span>
+                        {bills.map((bill) => {
+                          const isSkipped = !!bill.skippedThisMonth;
+                          return (
+                            <div
+                              key={bill.id}
+                              className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition ${
+                                isSkipped
+                                  ? 'bg-slate-50 dark:bg-slate-800/60 opacity-75'
+                                  : 'border border-indigo-200/70 bg-indigo-50/60 dark:border-indigo-900/50 dark:bg-indigo-950/30'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <button
+                                  type="button"
+                                  onClick={() => onToggleSkipRecurringBill?.(bill.id)}
+                                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${
+                                    !isSkipped
+                                      ? 'border-indigo-600 bg-indigo-600 text-white dark:border-indigo-500 dark:bg-indigo-500'
+                                      : 'border-slate-300 bg-white text-transparent hover:border-slate-400 dark:border-slate-600 dark:bg-slate-800'
+                                  }`}
+                                  title={isSkipped ? 'Marcar conta para este mês' : 'Desmarcar conta (Nada para este mês)'}
+                                  aria-label={isSkipped ? `Incluir ${bill.title} neste mês` : `Pular ${bill.title} neste mês`}
+                                >
+                                  <Check className="h-3 w-3 stroke-[3]" />
+                                </button>
+                                <div className="truncate">
+                                  <span
+                                    className={`font-medium ${
+                                      isSkipped
+                                        ? 'text-slate-500 line-through dark:text-slate-400'
+                                        : 'text-slate-800 dark:text-slate-200'
+                                    }`}
+                                  >
+                                    {bill.title}
+                                  </span>
+                                  <span className="ml-2 text-[11px] text-slate-400">
+                                    (vence dia {bill.dueDay})
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span
+                                  className={`font-semibold ${
+                                    isSkipped
+                                      ? 'text-slate-400 dark:text-slate-500 line-through'
+                                      : 'text-slate-900 dark:text-slate-100'
+                                  }`}
+                                >
+                                  {formatCentsToBRL(bill.expectedAmount)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => onDeleteRecurringBill(bill.id)}
+                                  className="text-slate-300 hover:text-rose-500 transition"
+                                  title="Remover conta fixa"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <span className="font-semibold text-slate-900 dark:text-slate-100">
-                                {formatCentsToBRL(bill.expectedAmount)}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => onDeleteRecurringBill(bill.id)}
-                                className="text-slate-300 hover:text-rose-500 transition"
-                                title="Remover conta fixa"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>

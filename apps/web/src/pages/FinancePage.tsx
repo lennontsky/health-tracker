@@ -63,6 +63,7 @@ export function FinancePage() {
     setPlannedIncome,
     addRecurringBill,
     deleteRecurringBill,
+    toggleSkipRecurringBill,
     payRecurringBill,
     addDebt,
     deleteDebt,
@@ -355,6 +356,7 @@ export function FinancePage() {
           onUpdateIncome={setPlannedIncome}
           onAddRecurringBill={addRecurringBill}
           onDeleteRecurringBill={deleteRecurringBill}
+          onToggleSkipRecurringBill={toggleSkipRecurringBill}
           onAddDebt={addDebt}
           onDeleteDebt={deleteDebt}
           onPayInstallment={payDebtInstallment}

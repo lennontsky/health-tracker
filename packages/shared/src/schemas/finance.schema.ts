@@ -93,11 +93,19 @@ export const payFinanceRecurringBillSchema = z.object({
 
 export type PayFinanceRecurringBillInput = z.infer<typeof payFinanceRecurringBillSchema>;
 
+export const toggleSkipFinanceRecurringBillSchema = z.object({
+  monthYear: z.string().regex(/^\d{4}-\d{2}$/, 'Formato deve ser YYYY-MM'),
+  skipped: z.boolean().optional(),
+});
+
+export type ToggleSkipFinanceRecurringBillInput = z.infer<typeof toggleSkipFinanceRecurringBillSchema>;
+
 export const financeRecurringBillSchema = createFinanceRecurringBillSchema.extend({
   id: z.string().uuid(),
   userId: z.string().uuid(),
   familyId: z.string().uuid().nullable().optional(),
   isActive: z.boolean(),
+  skippedThisMonth: z.boolean().optional(),
   createdAt: z.string(),
 });
 

@@ -6,6 +6,7 @@ import {
   financeCategories,
   financeDebts,
   financeRecurringBills,
+  financeRecurringBillSkips,
   financeTransactions,
   users,
 } from '../../db/schema.js';
@@ -324,8 +325,18 @@ export async function listFinanceRecurringBills(userId: string, monthYear?: stri
       ...b,
       isActive: Boolean(b.isActive),
       status: 'pending' as const,
+      skippedThisMonth: false,
     }));
   }
+
+  // Verifica se a conta foi desmarcada para este mês
+  const skips = await db.query.financeRecurringBillSkips.findMany({
+    where: and(
+      eq(financeRecurringBillSkips.userId, userId),
+      eq(financeRecurringBillSkips.monthYear, monthYear),
+    ),
+  });
+  const skippedSet = new Set(skips.map((s) => s.recurringBillId));
 
   // Verifica se já existe transação de pagamento desta conta no mês informado
   const paidTransactions = await listFinanceTransactions(userId, {
@@ -349,6 +360,7 @@ export async function listFinanceRecurringBills(userId: string, monthYear?: stri
       paidAmount: paidTx ? paidTx.amount : undefined,
       paidAt: paidTx ? paidTx.transactionDate : undefined,
       paidTransactionId: paidTx ? paidTx.id : undefined,
+      skippedThisMonth: skippedSet.has(b.id),
     };
   });
 }
@@ -456,6 +468,54 @@ export async function payFinanceRecurringBill(
     billId,
     paidAmount: data.actualAmount,
     transaction,
+  };
+}
+
+export async function toggleSkipFinanceRecurringBill(
+  userId: string,
+  recurringBillId: string,
+  monthYear: string,
+  skipped?: boolean,
+) {
+  const bill = await db.query.financeRecurringBills.findFirst({
+    where: and(
+      eq(financeRecurringBills.id, recurringBillId),
+      eq(financeRecurringBills.userId, userId),
+    ),
+  });
+
+  if (!bill) {
+    throw new Error('Conta fixa não encontrada');
+  }
+
+  const existingSkip = await db.query.financeRecurringBillSkips.findFirst({
+    where: and(
+      eq(financeRecurringBillSkips.userId, userId),
+      eq(financeRecurringBillSkips.recurringBillId, recurringBillId),
+      eq(financeRecurringBillSkips.monthYear, monthYear),
+    ),
+  });
+
+  const shouldSkip = skipped !== undefined ? skipped : !existingSkip;
+
+  if (shouldSkip && !existingSkip) {
+    await db.insert(financeRecurringBillSkips).values({
+      id: crypto.randomUUID(),
+      userId,
+      recurringBillId,
+      monthYear,
+      createdAt: new Date().toISOString(),
+    });
+  } else if (!shouldSkip && existingSkip) {
+    await db
+      .delete(financeRecurringBillSkips)
+      .where(eq(financeRecurringBillSkips.id, existingSkip.id));
+  }
+
+  return {
+    recurringBillId,
+    monthYear,
+    skippedThisMonth: shouldSkip,
   };
 }
 
@@ -956,7 +1016,9 @@ export async function getFinanceSummary(userId: string, monthYear: string) {
     }
   }
 
-  const pendingBillsCount = recurringBills.filter((b) => b.status === 'pending').length;
+  const pendingBillsCount = recurringBills.filter(
+    (b) => b.status === 'pending' && !b.skippedThisMonth,
+  ).length;
 
   return {
     monthYear,
