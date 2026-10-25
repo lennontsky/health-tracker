@@ -55,6 +55,7 @@ type BudgetPlanningViewProps = {
     actualAmountInCents?: number,
     author?: string,
     paymentMethod?: PaymentMethod,
+    paidAt?: string,
   ) => void;
   onUpdateDebtPaymentDate?: (
     debtId: string,

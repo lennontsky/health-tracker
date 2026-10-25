@@ -780,9 +780,11 @@ export async function payFinanceDebtInstallment(
       .where(eq(financeDebts.id, debtId));
   }
 
-  const transactionDate = now.startsWith(targetMonthYear)
-    ? now
-    : `${targetMonthYear}-${String(Math.min(28, debt.dueDay || 10)).padStart(2, '0')}T12:00:00.000Z`;
+  const transactionDate = data.paidAt
+    ? `${data.paidAt}T12:00:00.000Z`
+    : now.startsWith(targetMonthYear)
+      ? now
+      : `${targetMonthYear}-${String(Math.min(28, debt.dueDay || 10)).padStart(2, '0')}T12:00:00.000Z`;
 
   const description = isFree
     ? `${debt.title} - Amortização avulsa (${debt.creditor})`
@@ -803,6 +805,14 @@ export async function payFinanceDebtInstallment(
     where: eq(financeDebts.id, debtId),
   });
 
+  const allDebtTxs = await db.query.financeTransactions.findMany({
+    where: and(
+      eq(financeTransactions.userId, userId),
+      eq(financeTransactions.debtId, debtId),
+    ),
+    orderBy: [desc(financeTransactions.transactionDate)],
+  });
+
   return {
     debtId,
     paidAmount: actualAmount,
@@ -810,7 +820,7 @@ export async function payFinanceDebtInstallment(
     debt: enrichDebtRecord(updatedDebt!, targetMonthYear, {
       latestTx: transaction,
       totalPaidInMonth: actualAmount,
-      allDebtTxs: [transaction],
+      allDebtTxs,
     }),
     transaction,
   };

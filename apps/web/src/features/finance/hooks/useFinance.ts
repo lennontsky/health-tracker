@@ -646,6 +646,7 @@ export function useFinance(monthYear: string = '2026-10') {
       actualAmount?: number;
       authorName?: string;
       paymentMethod: PaymentMethod;
+      paidAt?: string;
     }) => payFinanceDebtInstallment(id, data),
     onSuccess: (_result, variables) => {
       setLocalTransactions((prev) =>
@@ -1014,6 +1015,7 @@ export function useFinance(monthYear: string = '2026-10') {
     actualAmountInCents?: number,
     author: string = 'Eu Zinho',
     paymentMethod: PaymentMethod = 'pix',
+    paidAt?: string,
   ) {
     const debt = debts.find((d) => d.id === debtId);
     if (!debt) return;
@@ -1052,7 +1054,10 @@ export function useFinance(monthYear: string = '2026-10') {
     );
 
     const dayPadded = String(Math.min(28, Math.max(1, debt.dueDay))).padStart(2, '0');
-    const txDateIso = `${monthYear}-${dayPadded}T12:00:00.000Z`;
+    const txDateIso =
+      paidAt && /^\d{4}-\d{2}-\d{2}$/.test(paidAt)
+        ? `${paidAt}T12:00:00.000Z`
+        : `${monthYear}-${dayPadded}T12:00:00.000Z`;
     const description = isFree
       ? `${debt.title} - Amortização avulsa (${debt.creditor})`
       : `${debt.title} - Parcela ${installmentNumber}/${debt.totalInstallments} (${debt.creditor})`;
@@ -1073,10 +1078,12 @@ export function useFinance(monthYear: string = '2026-10') {
 
     setLocalTransactions((prev) => [optimisticTx, ...prev]);
 
-    queryClient.setQueryData<FinanceTransaction[]>(
-      queryKeys.finance.transactions({ monthYear }),
-      (old) => [optimisticTx, ...(old || [])],
-    );
+    if (txDateIso.startsWith(monthYear)) {
+      queryClient.setQueryData<FinanceTransaction[]>(
+        queryKeys.finance.transactions({ monthYear }),
+        (old) => [optimisticTx, ...(old || [])],
+      );
+    }
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(debtId);
     if (isUuid) {
@@ -1086,6 +1093,7 @@ export function useFinance(monthYear: string = '2026-10') {
         actualAmount: amountToPay,
         authorName: author,
         paymentMethod,
+        ...(paidAt ? { paidAt } : {}),
       });
     }
   }
