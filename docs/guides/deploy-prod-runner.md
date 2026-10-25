@@ -1,6 +1,9 @@
 # 🤖 Guia de Configuração do GitHub Actions Self-Hosted Runner (Deploy Automático de Produção)
 
-Este guia orienta como configurar o **GitHub Actions Self-Hosted Runner** para que qualquer merge na branch `main` atualize automaticamente o ambiente de produção local do **Health Tracker**, além de explicar como migrar o deploy para uma nova máquina dedicada (homelab/servidor Linux) sem alterar workflows.
+Este guia orienta como configurar o **GitHub Actions Self-Hosted Runner** para que qualquer merge na branch `main` atualize automaticamente o ambiente de produção local do **Health Tracker**, além de explicar como migrar o deploy para uma nova máquina dedicada (servidor doméstico Windows ou Linux) sem alterar workflows.
+
+> [!TIP]
+> Para o roteiro completo de preparação do servidor doméstico (Auto-Logon, BIOS, energia, backup 3-2-1 e Tailscale), consulte também o [**Guia Mestre: Migração e Operação do Servidor Doméstico 24/7**](home-server-migration.md).
 
 ---
 
@@ -20,15 +23,29 @@ flowchart LR
 2. Com o CI verde (`success`), o workflow `deploy-prod.yml` é disparado automaticamente.
 3. O GitHub despacha o job para o runner que tiver a etiqueta `health-tracker-prod`.
 4. O runner executa `node scripts/deploy-prod.mjs`, que:
-   - Faz backup rotativo preventivo do banco SQLite (`data/backups/`).
-   - Atualiza o código na branch `main` (`git pull --ff-only`).
+   - Faz backup rotativo preventivo do banco PostgreSQL (`.dump`) e da pasta de fotos (`uploads.tar.gz`) em `data/backups/` (e espelha em `HT_BACKUP_MIRROR_DIR` se configurado).
+   - Atualiza o código na branch `main` (`git pull --ff-only`) de forma 100% não-interativa (`GIT_TERMINAL_PROMPT=0` e `GCM_INTERACTIVE=never`).
    - Reinicia os containers via Docker Compose (`up -d --build`).
    - Realiza verificação de integridade (**health check** no `/api/health`).
    - Em caso de falha no build ou no health check, **executa rollback automático** restaurando o banco e o commit anterior.
 
 ---
 
-## 💻 1. Configurando o Runner na Máquina Atual (Windows)
+## 💻 1. Configurando o Runner no Windows (PC Local ou Servidor Doméstico)
+
+### Passo 0: Vacinas de Permissão no Windows (Obrigatório antes de instalar!)
+Abra o **PowerShell como Administrador** e execute os 3 comandos abaixo para evitar bloqueios de scripts, erros de `dubious ownership` do Git ou travamentos do Git Credential Manager rodando em segundo plano:
+
+```powershell
+# 1. Permite a execução de scripts PowerShell locais
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope LocalMachine -Force
+
+# 2. Autoriza a conta de serviço do Runner a operar repositórios Git em qualquer pasta
+git config --system --add safe.directory "*"
+
+# 3. Se a pasta de produção for diferente do padrão, defina HT_PROD_DIR no nível do Sistema
+# [System.Environment]::SetEnvironmentVariable('HT_PROD_DIR', 'C:\health-tracker\prod', 'Machine')
+```
 
 ### Passo 1: Obter o Token de Registro do GitHub
 1. No repositório GitHub (`lennontsky/health-tracker`), acesse:
@@ -64,98 +81,72 @@ Execute o script de configuração adicionando a tag personalizada:
 
 ### Passo 4: Executar o Runner
 
-#### Opção A (Recomendada no Windows Desktop): Executar via terminal
-No Windows Desktop, o Docker Desktop roda dentro da sessão do usuário logado. A forma mais estável e recomendada para garantir que o runner tenha acesso total ao daemon do Docker Desktop é rodar:
+#### Opção A: Instalar como Serviço do Windows (`--runasservice`)
+Para que o runner inicie sozinho em background com o Windows (recomendado usar a conta `LocalSystem` / `NT AUTHORITY\SYSTEM` durante o prompt de conta de serviço para evitar erro de permissão de logon):
+```powershell
+.\config.cmd --url https://github.com/lennontsky/health-tracker --token <TOKEN> --labels self-hosted,health-tracker-prod --name "ht-local-windows" --replace --runasservice
+```
 
+#### Opção B: Executar via terminal interativo (`.\run.cmd`)
+Se preferir rodar na sessão interativa do usuário logado:
 ```powershell
 .\run.cmd
 ```
 *(Você verá `Connected to GitHub` e `Listening for Jobs`. O runner estará pronto e ouvindo o GitHub).*
 
-> **💡 Dica de Automação:** Se quiser que o `run.cmd` abra automaticamente ao iniciar o Windows:
-> 1. Pressione `Win + R`, digite `shell:startup` e dê Enter.
-> 2. Crie um atalho apontando para `C:\Users\clara\actions-runner\run.cmd`.
-
-#### Opção B: Instalar como Serviço do Windows (`--runasservice`)
-Se preferir que o runner execute como serviço do sistema operacional:
-```powershell
-.\config.cmd --url https://github.com/lennontsky/health-tracker --token <TOKEN> --labels self-hosted,health-tracker-prod --name "ht-local-windows" --replace --runasservice
-```
-
 ---
 
-## 🔧 2. Resolução de Problemas Comuns (Troubleshooting)
+## 🔧 2. Resolução de Problemas Comuns (Troubleshooting Real)
 
-### Erro: `.\svc.cmd : O termo não é reconhecido`
-- **Causa:** O script `svc.cmd` não existe no Windows (o script `svc.sh` é exclusivo do Linux/macOS). No Windows, o serviço é configurado passando o parâmetro `--runasservice` no próprio `.\config.cmd`, ou executando `.\run.cmd` diretamente.
-
-### Erro: `Invoke-WebRequest não é reconhecido`
-- **Causa:** Você executou o comando no **CMD** em vez do **PowerShell**.
-- **Solução:** Digite `powershell` no terminal antes de colar o comando, ou use `curl -L -o actions-runner.zip <URL>` e `tar -xf actions-runner.zip`.
-
-### Erro: `Http response code: 404 (Not Found)` ou token inválido
-- **Causa:** O token temporário do GitHub Actions expira em 60 minutos.
-- **Solução:** Acesse novamente **Settings > Actions > Runners > New self-hosted runner** e copie o token fresco gerado no comando `config.cmd`.
-
-### Erro: `A runner with the name ... already exists`
-- **Causa:** O runner já foi configurado antes com esse nome.
-- **Solução:** Adicione a flag `--replace` ao rodar o comando:
+### Erro: `Cannot configure the runner because it is already configured`
+- **Causa:** A pasta `C:\actions-runner` já possui uma configuração anterior registrada.
+- **Solução:** Remova a configuração antiga antes de reconfigurar:
   ```powershell
-  .\config.cmd --url https://github.com/lennontsky/health-tracker --token <NOVO_TOKEN> --labels self-hosted,health-tracker-prod --name "ht-local-windows" --replace
+  .\config.cmd remove --token <TOKEN>
   ```
+  *(Se o serviço antigo estiver travado no Windows, rode `Stop-Service "actions.runner.*" -Force` e `sc.exe delete "actions.runner.lennontsky-health-tracker.NOME"` no PowerShell como Administrador e apague os arquivos ocultos `.runner` e `.service`).*
+
+### Erro: `Cannot start service 'actions.runner...' on computer '.'` ao usar `SERVIÇO DE REDE`
+- **Causa:** Em instalações do Windows em Português (`AUTORIDADE NT\SERVIÇO DE REDE`), o instalador do Runner às vezes falha ao conceder permissão de inicialização de serviço para a conta de Serviço de Rede.
+- **Solução:** Abra `services.msc`, clique com o botão direito no serviço **GitHub Actions Runner**, vá em **Propriedades > Logon**, selecione **Conta do sistema local (`LocalSystem`)**, clique em **Aplicar** e depois em **Iniciar**.
+
+### Erro: `Terminate orphan process: pid (...) (git-credential-manager)` / Deploy travado no `git fetch`
+- **Causa:** Quando o runner roda como serviço em background (`LocalSystem`), o Git Credential Manager pode tentar abrir uma janela invisível de autenticação e congelar o processo até sofrer timeout.
+- **Solução:** O script `scripts/deploy-prod.mjs` já injeta automaticamente `GIT_TERMINAL_PROMPT=0` e `GCM_INTERACTIVE=never` em todos os comandos Git para impedir prompts interativos. Caso o repositório em `HT_PROD_DIR` peça autenticação, configure um Personal Access Token (PAT) na URL do remote ou configure as credenciais globais do sistema.
+
+### Erro: `PSSecurityException: UnauthorizedAccess` no PowerShell
+- **Causa:** Política de execução restritiva do Windows PowerShell.
+- **Solução:** O workflow `.github/workflows/deploy-prod.yml` já utiliza `-ExecutionPolicy Bypass`, mas recomenda-se rodar `Set-ExecutionPolicy RemoteSigned -Scope LocalMachine` no servidor.
 
 ---
 
-## 🐧 3. Migrando para um Novo Servidor Local (Linux / Mini PC / Homelab)
+## 🐧 3. Migrando para um Novo Servidor Local (Windows ou Linux)
 
-Quando você for subir a produção em outra máquina dedicada (ex: Raspberry Pi, Mini PC Debian/Ubuntu ou NAS):
+Quando você for subir a produção em outra máquina dedicada:
 
 ### Vantagem da Arquitetura
 O workflow do GitHub Actions referencia apenas a etiqueta:
 ```yaml
 runs-on: [self-hosted, health-tracker-prod]
 ```
-Você não precisará mexer em nenhum arquivo do repositório para trocar de servidor!
+Você não precisará mexer em nenhum arquivo de workflow para trocar de servidor!
 
-### Passo a Passo da Migração:
+### Passo a Passo Resumido da Migração:
 
-1. **No Novo Servidor Linux**:
-   - Instale Docker, Docker Compose, Git e Node.js 22+:
+1. **No Computador Antigo**:
+   - Gere o backup completo: `pnpm prod:backup`.
+   - Copie os arquivos `.dump` e `.uploads.tar.gz` gerados em `data/backups/` para o novo servidor.
+2. **No Novo Servidor (Windows ou Linux)**:
+   - Clone o repositório na pasta de produção (ex: `C:\health-tracker\prod` ou `~/prod/health-tracker`).
+   - Configure o arquivo `.env` e cole os arquivos de backup em `data/backups/`.
+   - Restaure banco + fotos + marcador de cutover com 1 comando:
      ```bash
-     sudo apt update && sudo apt install -y docker.io docker-compose-v2 git nodejs
-     sudo usermod -aG docker $USER
+     pnpm prod:restore
+     pnpm prod:up
      ```
-   - Clone o repositório no diretório de produção desejado (ex: `/opt/health-tracker` ou `~/prod/health-tracker`):
-     ```bash
-     mkdir -p ~/prod
-     git clone https://github.com/lennontsky/health-tracker.git ~/prod/health-tracker
-     ```
-   - Restaure o banco SQLite atual (`health-tracker.db`) na pasta `data/sqlite/` do novo servidor.
-
-2. **Instalar o Runner no Novo Servidor**:
-   - Vá em **Settings** > **Actions** > **Runners** > **New self-hosted runner** e selecione **Linux**.
-   - Baixe e extraia o runner (ex: em `~/actions-runner`).
-   - Configure associando a mesma etiqueta:
-     ```bash
-     ./config.sh --url https://github.com/lennontsky/health-tracker --token <NOVO_TOKEN> --labels self-hosted,health-tracker-prod --name "ht-prod-linux-server"
-     ```
-   - Se o caminho da produção no novo servidor for diferente do padrão Windows, defina a variável de ambiente `HT_PROD_DIR`:
-     - Adicione `HT_PROD_DIR="/home/usuario/prod/health-tracker"` no arquivo `.env` do runner ou nas variáveis de ambiente do repositório no GitHub (**Settings > Secrets and variables > Actions > Variables > HT_PROD_DIR**).
-   - No Linux, o serviço nativo usa o script `svc.sh`:
-     ```bash
-     sudo ./svc.sh install
-     sudo ./svc.sh start
-     ```
-
-3. **Desativar o Runner Antigo**:
-   - Na máquina antiga (Windows):
-     ```powershell
-     .\config.cmd remove --token <TOKEN_DE_REMOCAO>
-     ```
-   - No GitHub (**Settings > Actions > Runners**), confirme que o runner antigo aparece como `Offline` ou remova-o.
-
-4. **Pronto!**
-   - O próximo merge na branch `main` será recebido e executado diretamente pelo novo servidor Linux!
+3. **Registrar o Novo Runner e Desativar o Antigo**:
+   - Registre o runner no novo servidor com `--labels self-hosted,health-tracker-prod`.
+   - Pare/remova o serviço do runner na máquina antiga.
 
 ---
 
@@ -163,13 +154,13 @@ Você não precisará mexer em nenhum arquivo do repositório para trocar de ser
 
 O script `scripts/deploy-prod.mjs` executa uma rotina preventiva e segura:
 1. **Gravação do Commit Anterior**: Antes de rodar `git pull`, o SHA do commit em execução é salvo.
-2. **Backup Preventivo do SQLite**: É feita uma cópia com timestamp em `data/backups/`.
+2. **Backup Preventivo do PostgreSQL e Uploads**: É gerado um `.dump` binário e um arquivo `.uploads.tar.gz` com timestamp em `data/backups/`.
 3. **Detecção de Falha**:
    - Se o `docker compose up -d --build` falhar por erro de build, ou
    - Se o health check HTTP no endpoint `/api/health` não responder `200 OK` em até 45 segundos:
 4. **Rollback Automático**:
    - Derruba os containers com erro (`docker compose down`).
-   - Restaura o banco de dados `health-tracker.db` a partir do backup preventivo.
+   - Restaura o banco de dados PostgreSQL via `pg_restore --clean --if-exists` a partir do backup preventivo.
    - Retorna o repositório para o commit anterior estável (`git checkout <commit_anterior>`).
    - Reativa os containers com a versão estável (`docker compose up -d`).
    - Emite logs com a causa do erro e sinaliza falha no GitHub Actions.

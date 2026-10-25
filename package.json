@@ -22,6 +22,8 @@
     "prod:up": "docker compose up -d --build && node scripts/prod-banner.mjs",
     "prod:down": "docker compose down",
     "prod:deploy": "node scripts/deploy-prod.mjs",
+    "prod:backup": "node scripts/prod-backup-restore.mjs backup",
+    "prod:restore": "node scripts/prod-backup-restore.mjs restore",
     "staging:up": "docker compose -f docker-compose.staging.yml up -d --build && node scripts/staging-banner.mjs",
     "staging:down": "docker compose -f docker-compose.staging.yml down",
     "staging:logs": "docker compose -f docker-compose.staging.yml logs -f",

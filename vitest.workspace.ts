@@ -23,5 +23,12 @@ export default defineWorkspace([{ test: { include: [], coverage: { reporter: ['t
       environment: 'node',
       include: ['packages/shared/src/**/*.spec.ts', 'packages/shared/src/**/*.test.ts'],
     },
+  },
+  {
+    test: {
+      name: 'scripts',
+      environment: 'node',
+      include: ['scripts/**/*.spec.ts', 'scripts/**/*.test.ts'],
+    },
   }
 ]);

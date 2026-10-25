@@ -1,10 +1,13 @@
-﻿node_modules/
+node_modules/
 dist/
 .env
 *.db
 *.db-journal
 *.db-wal
 *.db-shm
+*.dump
+*.tar.gz
+data/
 uploads/
 apps/api/data/
 .DS_Store

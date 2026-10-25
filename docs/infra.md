@@ -1,6 +1,9 @@
 # 🛠️ Guia de Infraestrutura, Acesso Remoto & Backup (Health Tracker)
 
-Este documento descreve detalhadamente como configurar a rede privada de acesso remoto via **Tailscale & MagicDNS**, como realizar rotinas de **backup do PostgreSQL**, e como **migrar a aplicação** para um servidor local dedicado 24/7.
+Este documento descreve detalhadamente como configurar a rede privada de acesso remoto via **Tailscale & MagicDNS**, como realizar rotinas de **backup do PostgreSQL + Uploads**, e como **migrar a aplicação** para um servidor local dedicado 24/7.
+
+> [!TIP]
+> **Migrando para um Servidor Doméstico 24/7?** Consulte o passo a passo completo e didático no [**Guia Mestre: Migração e Operação do Servidor Doméstico 24/7**](guides/home-server-migration.md).
 
 ---
 
@@ -36,14 +39,14 @@ O **Health Tracker** foi desenhado para manter os dados de saúde da sua famíli
 
 ---
 
-## 🔄 2. Atualização Automatizada de Produção (`prod:deploy`), Cutover e Backup do PostgreSQL
+## 🔄 2. Atualização Automatizada de Produção (`prod:deploy`), Cutover e Backup Completo
 
 O Health Tracker conta com deploy contínuo pós-merge através de GitHub Actions (`.github/workflows/deploy-prod.yml`) rodando via **Self-Hosted Runner** local. Para configurar o runner ou migrar para uma nova máquina, consulte o [Guia de Configuração do Runner](guides/deploy-prod-runner.md).
 
-A partir da versão com suporte a múltiplos usuários concorrentes (ADR-003), o Health Tracker utiliza **PostgreSQL 17** em contêiner Docker dedicado (`postgres:17-alpine`), com dados persistidos no volume Docker `pgdata`. O banco legado SQLite (`data/sqlite/health-tracker.db`) é automaticamente migrado para o PostgreSQL na primeira execução e preservado intacto como arquivo histórico junto ao marcador `data/sqlite/.migrated-to-postgres`.
+A partir da versão com suporte a múltiplos usuários concorrentes (ADR-003), o Health Tracker utiliza **PostgreSQL 17** em contêiner Docker dedicado (`postgres:17-alpine`), com dados persistidos no volume Docker `pgdata` e mídias físicas salvas em `data/sqlite/uploads/`. O banco legado SQLite (`data/sqlite/health-tracker.db`) é automaticamente migrado para o PostgreSQL na primeira execução e preservado intacto como arquivo histórico junto ao marcador `data/sqlite/.migrated-to-postgres`.
 
 ### ⚡ Deploy e Backup em 1 Comando (`pnpm prod:deploy`)
-Caso deseje atualizar o ambiente manualmente sem aguardar o workflow ou rodar um teste local de deploy na pasta de produção (`C:\Users\clara\dev\pessoal\prod\health-tracker` / `/c/Users/clara/dev/pessoal/prod/health-tracker`):
+Caso deseje atualizar o ambiente manualmente sem aguardar o workflow ou rodar um teste local de deploy na pasta de produção (`C:\Users\clara\dev\pessoal\prod\health-tracker` ou definida em `HT_PROD_DIR`):
 
 ```bash
 pnpm prod:deploy
@@ -52,58 +55,37 @@ pnpm prod:deploy
 
 O comando executa automaticamente:
 1. **Auto-Start do Docker Desktop (Windows) / Checagem de Daemon (Linux)**: Garante que o motor do Docker esteja ativo.
-2. **Sincronização Git (`main`)**: Grava o commit anterior para rollback, valida que não há alterações pendentes e roda `git fetch origin main && git checkout main && git pull --ff-only origin main`.
-3. **Backup Preventivo com Rotação**:
-   - Se o PostgreSQL estiver ativo: gera um dump binário consistente via `pg_dump -Fc` salvo em `data/backups/health-tracker-YYYYMMDD-HHMMSS.dump` (mantém os 10 mais recentes).
-   - Se ainda houver arquivo SQLite: preserva cópia de segurança em `data/backups/health-tracker-YYYYMMDD-HHMMSS.db`.
+2. **Sincronização Git Não-Interativa (`main`)**: Grava o commit anterior para rollback, valida que não há alterações pendentes e roda `git fetch origin main && git checkout main && git pull --ff-only origin main` com `GIT_TERMINAL_PROMPT=0` e `GCM_INTERACTIVE=never`.
+3. **Backup Preventivo Completo com Rotação e Espelhamento Externo**:
+   - Se o PostgreSQL estiver ativo: gera um dump binário consistente via `pg_dump -Fc` salvo em `data/backups/health-tracker-YYYYMMDD-HHMMSS.dump` e compacta todas as fotos de upload em `data/backups/health-tracker-uploads-YYYYMMDD-HHMMSS.tar.gz` (mantém os 10 mais recentes).
+   - Se `HT_BACKUP_MIRROR_DIR` estiver configurado no `.env`, espelha o par de arquivos automaticamente para um pendrive ou pasta de rede (Regra 3-2-1).
 4. **Cutover Automático Transparente**: Se detectar a existência de banco SQLite e ausência de `.migrated-to-postgres`, sobe o PostgreSQL, aguarda health check, executa o motor de ETL com validação cruzada de integridade e checksum SHA-256, e registra o marcador.
 5. **Rebuild dos Containers**: Roda `docker compose down` seguido de `docker compose up -d --build`.
 6. **Health Check & Rollback Automático**: Aguarda confirmação no endpoint `/api/health`. Se houver falha, reverte imediatamente para o commit anterior e restaura o banco de dados a partir do backup preventivo (`pg_restore --clean` ou restauração do SQLite).
 
 > **Dica:** Use `pnpm prod:deploy --dry-run` para simular os passos sem reiniciar os containers.
 
-### 📦 Backup Manual do PostgreSQL
-Para gerar um dump imediato do PostgreSQL:
+### 📦 Backup e Restauração Completa (`prod:backup` & `prod:restore`)
+Para gerar um pacote imediato de backup completo (PostgreSQL `.dump` + pacote de fotos `uploads.tar.gz` + espelhamento externo opcional):
 ```bash
-docker compose exec -T postgres pg_dump -U health -Fc health_tracker > data/backups/manual-$(date +%Y%m%d).dump
+pnpm prod:backup
 ```
 
-Para restaurar um backup existente:
+Para restaurar o backup mais recente (ou um arquivo `.dump` específico) junto com todas as fotos de upload e marcador `.migrated-to-postgres`:
 ```bash
-docker compose exec -T postgres pg_restore -U health -d health_tracker --clean --if-exists < data/backups/arquivo.dump
+pnpm prod:restore
 ```
 
 ---
 
 ## 🚀 3. Guia de Migração para um Novo Servidor 24/7
 
-Caso decida mover o **Health Tracker** do seu computador pessoal para uma máquina dedicada ligada 24/7 (ex: Raspberry Pi 4/5, Mini PC ou servidor NAS doméstico):
+Para o passo a passo completo (incluindo blindagem de energia/Auto-Logon no Windows 10/11, transferência do MagicDNS `sistema-zinho`, configuração do Runner e plano futuro para Linux Server), consulte o [**Guia Mestre: Migração e Operação do Servidor Doméstico 24/7**](guides/home-server-migration.md).
 
-### Passo 1: Preparar o Novo Servidor
-1. Instale o **Docker** e o **Docker Compose** no novo servidor.
-2. Instale e conecte o **Tailscale** na mesma conta.
-
-### Passo 2: Transferir o Repositório e o Banco de Dados
-1. Clone o repositório no novo servidor:
-   ```bash
-   git clone https://github.com/lennontsky/health-tracker.git
-   cd health-tracker
-   ```
-2. Crie e configure o arquivo `.env` com suas credenciais seguras (`POSTGRES_USER`, `POSTGRES_PASSWORD`, etc.).
-3. Restaure o último dump do banco gerado na máquina antiga:
-   ```bash
-   docker compose up -d postgres
-   docker compose exec -T postgres pg_restore -U health -d health_tracker --clean --if-exists < ultimo-backup.dump
-   ```
-
-### Passo 3: Iniciar a Produção no Novo Servidor
-1. Execute o comando de inicialização:
-   ```bash
-   pnpm prod:up
-   ```
-   *(ou `docker compose up -d --build` se o pnpm não estiver instalado no host)*.
-2. O Caddy e os containers da aplicação e banco subirão no novo servidor mantendo todos os dados e histórico intactos!
-3. Se você transferiu o nome `sistema-zinho` no Tailscale para a nova máquina, seus dispositivos móveis continuarão acessando a mesma URL sem precisar reconfigurar nada!
+Resumo rápido em 3 passos:
+1. **No PC antigo:** Rode `pnpm prod:backup` e copie os arquivos `.dump` e `.uploads.tar.gz` gerados em `data/backups/`.
+2. **No Novo Servidor:** Clone o repositório, configure o `.env`, cole os arquivos em `data/backups/` e execute `pnpm prod:restore` seguido de `pnpm prod:up`.
+3. **No Tailscale:** Transfira o nome `sistema-zinho` para a nova máquina para que os celulares continuem acessando a mesma URL sem reconfigurar nada!
 
 ---
 
