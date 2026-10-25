@@ -1,6 +1,6 @@
 ---
 name: develop-issue
-description: Use esta skill para pegar uma issue da coluna Ready no GitHub Projects, implementar o código estritamente de acordo com o plano aprovado, realizar testes locais, sincronizar com a main via rebase assistido e criar um Pull Request, movendo a issue para Waiting for Review.
+description: Use esta skill para pegar uma issue da coluna Ready no GitHub Projects, implementar o código estritamente de acordo com o plano aprovado, realizar testes locais, validar em homologação (staging), sincronizar com a main via rebase assistido e criar um Pull Request, movendo a issue para Waiting for Review.
 ---
 # Develop Issue Workflow
 
@@ -26,10 +26,31 @@ Siga este passo a passo para implementar uma solução já refinada:
   - `pnpm check:architecture`
   - `pnpm build`
 - Execute a skill `validate-architecture` para auditar o diff contra as regras e ADRs do projeto.
-- Respeite a regra `.agents/rules/manual-validation-before-commit.md`: apresente as instruções de teste e aguarde a validação explícita do usuário antes de commitar ou fazer push.
 
-## 4. Sincronização com a Main (Fetch, Rebase & Resolução de Conflitos)
-Disparada **obrigatoriamente logo após a validação manual e aprovação explícita do usuário** para criação do PR, garantindo que a branch esteja atualizada com a `main` antes do commit e abertura do PR:
+## 4. Validação em Homologação Local (Staging)
+Antes de pedir a aprovação para criação do PR, suba a aplicação no ambiente de homologação conteinerizado para validar a experiência de uso real (inclusive em dispositivos móveis no mesmo Wi-Fi):
+1. **Subir Homologação:**
+   ```powershell
+   pnpm staging:up
+   ```
+2. **(Opcional) Espelhar Dados Reais de Produção:**
+   Caso a feature dependa de massa de dados real ou migrações complexas:
+   ```powershell
+   pnpm staging:sync-data
+   ```
+3. **Instruções ao Usuário:**
+   - Apresente os links de acesso desktop (`http://localhost:8080`) e mobile no Wi-Fi (`http://<ip-wifi>:8080`).
+   - Apresente o roteiro de testes claro para validação da funcionalidade.
+4. **Aguardar Validação Explícita:**
+   - Respeite a regra `.agents/rules/manual-validation-before-commit.md`: aguarde o usuário testar e responder com aprovação explícita ("validado" ou "ok").
+5. **Derrubar Homologação:**
+   Após a aprovação do usuário:
+   ```powershell
+   pnpm staging:down
+   ```
+
+## 5. Sincronização com a Main (Fetch, Rebase & Resolução de Conflitos)
+Disparada **obrigatoriamente logo após a validação e aprovação explícita do usuário** na etapa de homologação, garantindo que a branch esteja atualizada com a `main` antes do commit e abertura do PR:
 
 1. **Guardar mudanças não commitadas:**
    ```powershell
@@ -71,7 +92,7 @@ Disparada **obrigatoriamente logo após a validação manual e aprovação expl�
 9. **Retomar Fluxo:**
    - Prossiga para a etapa de commit, push e abertura do PR.
 
-## 5. Criar Pull Request e Atualizar Status
+## 6. Criar Pull Request e Atualizar Status
 Para evitar corrupção de acentos e emojis (`??` / `?`) no Windows PowerShell, **nunca** passe o corpo do PR inline via `--body`. Salve o Markdown do template de PR em um arquivo temporário em UTF-8 (ex: na pasta `scratch/` do agente ou `.tmp-pr-body.md`) e use `--body-file`:
 
 ```powershell
@@ -93,4 +114,7 @@ gh pr create --assignee <username> --reviewer lennontsky --title "<tipo>(<modulo
 ```
 
 *(Caso tenha criado o arquivo temporário dentro do repositório, remova-o imediatamente após o comando).*
-Após abrir o PR, mova o card da issue para a coluna **Waiting for Review** no GitHub Projects.
+Após abrir o PR, mova o card da issue para a coluna **Waiting for Review** no GitHub Projects:
+```powershell
+gh project item-edit --project-id "PVT_kwHOAQRdGc4BlYZS" --id "<item_id>" --field-id "PVTSSF_lAHOAQRdGc4BlYZSzhkFfl8" --single-select-option-id "dcc4c439"
+```

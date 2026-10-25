@@ -1,0 +1,51 @@
+name: health-tracker-staging
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: health_tracker_staging_proxy
+    restart: unless-stopped
+    ports:
+      - "${STAGING_PORT:-8080}:80"
+    command: caddy reverse-proxy --from :80 --to health-tracker:4242
+    depends_on:
+      - health-tracker
+
+  health-tracker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: health_tracker_staging_app
+    environment:
+      - PORT=4242
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-health}:${POSTGRES_PASSWORD:-health123}@postgres:5432/${POSTGRES_DB:-health_tracker_staging}
+      - UPLOADS_PATH=/app/apps/api/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./data/staging/uploads:/app/apps/api/data/uploads
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: health_tracker_staging_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-health}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-health123}
+      POSTGRES_DB: ${POSTGRES_DB:-health_tracker_staging}
+      POSTGRES_INITDB_ARGS: "--locale=C.UTF-8 --encoding=UTF8"
+    ports:
+      - "${STAGING_DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata_staging:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  pgdata_staging:
