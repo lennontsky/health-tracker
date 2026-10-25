@@ -4,6 +4,44 @@ Este guia foi escrito de forma **didática e passo a passo** para apoiar a migra
 
 ---
 
+## ✅ Checklist Rápida de Acompanhamento (O Que Já Foi vs. O Que Falta)
+
+### 🛠️ Fase 1 — Preparação no Repositório & Ferramentas (Concluída no Código!)
+- [x] **Mapeamento da Épica e Sub-tarefas (`#259`):** 1 Épica + 7 issues criadas e organizadas no GitHub Projects.
+- [x] **Auto-restart dos containers (`#255`):** Todos os serviços (`caddy`, `health-tracker` e `postgres`) configurados com `restart: unless-stopped` no `docker-compose.yml` e `docker-compose.staging.yml`.
+- [x] **Deploy Git 100% não-interativo (`#255`):** Injeção de `GIT_TERMINAL_PROMPT=0` e `GCM_INTERACTIVE=never` no `scripts/deploy-prod.mjs` para nunca travar em background.
+- [x] **Scripts unificados de Backup e Restore 3-2-1 (`#256`):** Criados `pnpm prod:backup` e `pnpm prod:restore` empacotando PostgreSQL (`.dump`) + pasta física de fotos (`uploads.tar.gz`) + espelhamento externo (`HT_BACKUP_MIRROR_DIR`).
+- [x] **Sincronização completa de Homologação (`#257`):** `pnpm staging:sync-data` atualizado para copiar também todas as fotos da produção para `./data/staging/uploads`.
+- [x] **Etiqueta `STAGING • vX.Y.Z` + Modal de Changelog In-App (`#253` & `#261`):** Diferenciação visual por cores (`DEVELOPMENT` âmbar, `STAGING` roxo, `PRODUCTION` verde), gerador automático de `CHANGELOG.md`/SemVer e modal interativo ao clicar na etiqueta.
+- [x] **Teste real do `pnpm prod:backup` na máquina atual (`TRANSFORMER`):** Pacote `.dump` + `.uploads.tar.gz` validado em `data/backups/`.
+- [ ] **Mergear o PR [#263](https://github.com/lennontsky/health-tracker/pull/263) na `main`** após validar a etiqueta roxa `STAGING • v1.0.0` em `http://localhost:8080/`.
+
+### 🖥️ Fase 2 — Migração Física para o Servidor Doméstico 24/7 (Seus Próximos Passos Práticos)
+- [ ] **1. Blindar o Windows 10/11 do Novo Servidor (Seção 2 abaixo):**
+  - [ ] Desativar suspensão e hibernação (`powercfg /change standby-timeout-ac 0` e `powercfg /hibernate off`).
+  - [ ] Configurar **Auto-Logon** no Windows (`netplwiz` / `Autologon`) para o Docker Desktop iniciar sozinho após queda de energia.
+  - [ ] Marcar *"Start Docker Desktop when you sign in"* nas configurações do Docker Desktop.
+  - [ ] Ativar *Restore on AC/Power Loss = Power On* na BIOS/UEFI da placa-mãe.
+- [ ] **2. Instalar Pré-requisitos no Servidor Novo (Seção 3 - Fase B):**
+  - [ ] Instalar Git, Node.js 22+, pnpm (`corepack enable`), Docker Desktop (WSL 2) e Tailscale (logado na mesma conta).
+- [ ] **3. Transferir e Restaurar Dados Sem Downtime (Seção 3 - Fases A, B e C):**
+  - [ ] Rodar `pnpm prod:backup` final no PC antigo (`TRANSFORMER`) e copiar os 2 arquivos (`.dump` + `.uploads.tar.gz`) para um pendrive/rede.
+  - [ ] Clonar o repositório em `C:\health-tracker\prod` no servidor novo, criar o `.env` e colar os 2 arquivos em `C:\health-tracker\prod\data\backups\`.
+  - [ ] Executar `pnpm prod:restore C:\health-tracker\prod` e `pnpm prod:up`.
+  - [ ] Validar login, registros e fotos abrindo `http://<IP-DO-SERVIDOR>` em paralelo antes de desligar o PC antigo.
+- [ ] **4. Virar a Chave de Rede e Automação (Seção 4):**
+  - [ ] Rodar `pnpm prod:down` no PC antigo e transferir o nome **`sistema-zinho`** no painel do Tailscale para o novo servidor.
+  - [ ] Rodar as vacinas de permissão no PowerShell Admin (`Set-ExecutionPolicy RemoteSigned`, `git config --system --add safe.directory "*"`, variável `HT_PROD_DIR`).
+  - [ ] Registrar o GitHub Self-Hosted Runner (`--labels self-hosted,health-tracker-prod --runasservice`) no servidor novo e desativar o serviço no PC antigo.
+- [ ] **5. Configurar Backup 3-2-1 Automático (Seção 5):**
+  - [ ] Apontar `HT_BACKUP_MIRROR_DIR` no `.env` para um pendrive dedicado (ex: `E:\Backups\HealthTracker`) ou pasta de rede.
+  - [ ] Registrar a tarefa diária das 03:00 AM (`HealthTracker-DailyBackup`) no Agendador de Tarefas do Windows.
+
+### 🔒 Fase 3 — Pós-Migração: Fluxo de Releases e Dupla Aprovação
+- [ ] **Ativar o fluxo `feat/* ➜ staging ➜ main` e trava `Release Gate` (`#260`):** Criar a branch `staging` integrada (auto-deploy na porta `:8080`) e ativar o workflow que exige aprovação mútua das duas devs (`lennontsky` + `StellaLLage`) para mergear pacotes de release na `main`.
+
+---
+
 ## 🧠 1. Como Funciona a Arquitetura Doméstica (Servidor vs. Celular)
 
 Uma dúvida muito comum ao instalar o aplicativo no celular (PWA) é: *"Onde ficam salvos os meus dados e as fotos das refeições? O aplicativo vai encher a memória do celular?"*
