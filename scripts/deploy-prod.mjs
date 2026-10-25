@@ -12,11 +12,27 @@ const args = process.argv.slice(2);
 const isDryRun = args.includes('--dry-run');
 const customDirArg = args.find((a) => !a.startsWith('--'));
 
-export const NON_INTERACTIVE_GIT_ENV = {
-  ...process.env,
-  GIT_TERMINAL_PROMPT: '0',
-  GCM_INTERACTIVE: 'never',
-};
+export function buildGitEnv(baseEnv = process.env) {
+  const env = {
+    ...baseEnv,
+    GIT_TERMINAL_PROMPT: '0',
+    GCM_INTERACTIVE: 'never',
+  };
+
+  const token = baseEnv.GITHUB_TOKEN?.trim() || baseEnv.GH_TOKEN?.trim();
+  if (token) {
+    const basicAuth = Buffer.from(`x-access-token:${token}`, 'utf8').toString('base64');
+    env.GIT_CONFIG_COUNT = '2';
+    env.GIT_CONFIG_KEY_0 = 'credential.helper';
+    env.GIT_CONFIG_VALUE_0 = '';
+    env.GIT_CONFIG_KEY_1 = 'http.https://github.com/.extraheader';
+    env.GIT_CONFIG_VALUE_1 = `AUTHORIZATION: basic ${basicAuth}`;
+  }
+
+  return env;
+}
+
+export const NON_INTERACTIVE_GIT_ENV = buildGitEnv(process.env);
 
 const DEFAULT_WIN_PROD_DIR = 'C:\\Users\\clara\\dev\\pessoal\\prod\\health-tracker';
 const DEFAULT_POSIX_PROD_DIR = '/c/Users/clara/dev/pessoal/prod/health-tracker';
@@ -97,7 +113,7 @@ export function runCommand(command, cwd) {
     console.log(`   [dry-run] (${cwd}) $ ${command}`);
     return;
   }
-  execSync(command, { cwd, stdio: 'inherit', env: NON_INTERACTIVE_GIT_ENV });
+  execSync(command, { cwd, stdio: 'inherit', env: buildGitEnv() });
 }
 
 export function getPreviousCommit(prodDir) {
@@ -105,7 +121,7 @@ export function getPreviousCommit(prodDir) {
     return execSync('git rev-parse HEAD', {
       cwd: prodDir,
       encoding: 'utf8',
-      env: NON_INTERACTIVE_GIT_ENV,
+      env: buildGitEnv(),
     }).trim();
   } catch (err) {
     console.warn('⚠️ Não foi possível determinar o commit anterior:', err?.message || err);
@@ -402,7 +418,7 @@ export async function rollback({
       execSync(`git checkout ${previousCommit}`, {
         cwd: prodDir,
         stdio: 'inherit',
-        env: NON_INTERACTIVE_GIT_ENV,
+        env: buildGitEnv(),
       });
       console.log('   ✅ Repositório revertido para o commit anterior com sucesso.');
     } catch (err) {
@@ -444,7 +460,7 @@ async function main() {
   const rawStatus = execSync('git status --porcelain', {
     cwd: prodDir,
     encoding: 'utf8',
-    env: NON_INTERACTIVE_GIT_ENV,
+    env: buildGitEnv(),
   });
   const dirty = rawStatus
     .split('\n')

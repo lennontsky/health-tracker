@@ -43,6 +43,7 @@ jobs:
         env:
           HT_PROD_DIR: ${{ vars.HT_PROD_DIR }}
           IS_DRY_RUN: ${{ github.event.inputs.dry_run }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           Write-Host "Disparando rotina de deploy em producao local..."
           if ($env:IS_DRY_RUN -eq "true") {
