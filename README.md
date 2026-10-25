@@ -77,6 +77,24 @@ Ideal para rodar a aplicação em casa de forma definitiva (ex: Raspberry Pi, NA
   3. Faz backup preventivo automático do banco SQLite em `data/backups/` (mantendo os últimos 5 backups).
   4. Executa `docker compose down` + `docker compose up -d --build` e exibe o banner com os IPs de acesso na rede local.
 
+### Ambiente de Homologação Local (Staging Pré-Merge)
+Ideal para testar qualquer branch local antes de abrir PR ou mergear na `main`, rodando em contêineres Docker idênticos a produção sem interferir na produção ativa:
+- Roda na porta **8080** (via Caddy reverse proxy) e com banco PostgreSQL 17 isolado (`health_tracker_staging` / `pgdata_staging`).
+- **Como iniciar:**
+  ```bash
+  pnpm staging:up
+  ```
+  Disponível em `http://localhost:8080` (ou `http://<ip-da-maquina>:8080` no celular pelo mesmo Wi-Fi).
+- **Como sincronizar dados reais de produção para teste (opcional):**
+  ```bash
+  pnpm staging:sync-data
+  ```
+- **Como ver logs e parar:**
+  ```bash
+  pnpm staging:logs
+  pnpm staging:down
+  ```
+
 ## 🔒 Acesso Remoto Seguro (Tailscale & MagicDNS)
 
 Para acessar o **Health Tracker** fora de casa (no 4G/5G ou Wi-Fi externo) com segurança total e sem expor portas na internet:

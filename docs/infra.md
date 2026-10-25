@@ -104,3 +104,39 @@ Caso decida mover o **Health Tracker** do seu computador pessoal para uma máqui
    *(ou `docker compose up -d --build` se o pnpm não estiver instalado no host)*.
 2. O Caddy e os containers da aplicação e banco subirão no novo servidor mantendo todos os dados e histórico intactos!
 3. Se você transferiu o nome `sistema-zinho` no Tailscale para a nova máquina, seus dispositivos móveis continuarão acessando a mesma URL sem precisar reconfigurar nada!
+
+---
+
+## 🧪 4. Ambiente de Homologação Local (Staging) Pré-Merge
+
+O **Health Tracker** oferece um stack Docker dedicado de homologação (`docker-compose.staging.yml`) que replica exatamente o ambiente de produção (Caddy reverse proxy, build de produção da imagem Docker e PostgreSQL 17), permitindo testar branches no computador e no celular pelo Wi-Fi **antes de mergear na branch `main`**.
+
+O ambiente de homologação roda de forma **100% isolada e paralela à produção**:
+- **Porta HTTP:** `8080` (configurável via `STAGING_PORT`), sem colidir com a porta `80` da produção.
+- **Banco de Dados:** PostgreSQL isolado com volume próprio `pgdata_staging` e banco `health_tracker_staging` (porta host opcional `5433`).
+- **Arquivos/Uploads:** Diretório isolado `./data/staging/uploads`.
+
+### ⚡ Comandos Rápidos de Homologação
+
+1. **Subir Homologação (com build da branch atual):**
+   ```bash
+   pnpm staging:up
+   ```
+   *Compila a imagem Docker da branch de trabalho, aplica migrações pendentes automaticamente e exibe o banner com os links de acesso.*
+
+2. **Acessar a Homologação:**
+   - 💻 **No Desktop:** `http://localhost:8080/`
+   - 📱 **No Celular (Mesmo Wi-Fi):** `http://<seu-ip-local>:8080/`
+   - 💓 **Health Check:** `http://localhost:8080/api/health`
+
+3. **Espelhar Dados Reais de Produção (Opcional):**
+   ```bash
+   pnpm staging:sync-data
+   ```
+   *Gera um dump do banco de produção (ou lê o último backup) e restaura na base de homologação, permitindo validar telas e migrações com dados reais de forma totalmente segura.*
+
+4. **Ver Logs e Encerrar:**
+   ```bash
+   pnpm staging:logs   # Acompanhar logs dos containers de homologação
+   pnpm staging:down   # Parar e desmontar os containers de homologação
+   ```
