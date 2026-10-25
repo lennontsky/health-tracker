@@ -519,13 +519,22 @@ export function EventDetailPopover({
                     <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Quem Pagou
                     </label>
-                    <input
-                      type="text"
+                    <select
                       value={authorName}
                       onChange={(e) => setAuthorName(e.target.value)}
-                      placeholder="Nome do pagador"
                       className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                    />
+                      data-testid="bill-pay-author-select"
+                    >
+                      {familyMembers.length > 0 ? (
+                        familyMembers.map((member) => (
+                          <option key={member.id} value={member.name}>
+                            👤 {member.name}
+                          </option>
+                        ))
+                      ) : (
+                        <option value="">Selecione um membro</option>
+                      )}
+                    </select>
                   </div>
                 </div>
 

@@ -114,7 +114,7 @@ export function DebtManagementSection({
   // Modal de quitação de parcela do mês
   const [payingDebt, setPayingDebt] = useState<FinanceDebt | null>(null);
   const [payAmountInput, setPayAmountInput] = useState('');
-  const [payAuthor, setPayAuthor] = useState(familyMembers[0]?.displayName || 'Eu Zinho');
+  const [payAuthor, setPayAuthor] = useState(familyMembers[0]?.displayName || '');
   const [payMethod, setPayMethod] = useState<PaymentMethod>('pix');
   const [payDateInput, setPayDateInput] = useState(() => getTodayDateString());
 
@@ -220,7 +220,7 @@ export function DebtManagementSection({
     } else {
       setPayAmountInput((debt.installmentAmount / 100).toFixed(2));
     }
-    setPayAuthor(familyMembers[0]?.displayName || 'Eu Zinho');
+    setPayAuthor(familyMembers[0]?.displayName || '');
     setPayMethod('pix');
     setPayDateInput(getTodayDateString());
   }
@@ -979,12 +979,22 @@ export function DebtManagementSection({
                 <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Quem pagou?
                 </label>
-                <input
-                  type="text"
+                <select
                   value={payAuthor}
                   onChange={(e) => setPayAuthor(e.target.value)}
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
-                />
+                  data-testid="pay-debt-author-select"
+                >
+                  {familyMembers.length > 0 ? (
+                    familyMembers.map((member) => (
+                      <option key={member.id} value={member.displayName}>
+                        👤 {member.displayName}
+                      </option>
+                    ))
+                  ) : (
+                    <option value="">Selecione um membro</option>
+                  )}
+                </select>
               </div>
 
               <div>
