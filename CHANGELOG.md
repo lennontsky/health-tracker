@@ -1,0 +1,20 @@
+# 📋 Changelog — Health Tracker
+
+Todas as mudanças notáveis do **Health Tracker** são documentadas automaticamente neste arquivo seguindo [Semantic Versioning (SemVer)](https://semver.org/lang/pt-BR/) e [Conventional Commits](https://www.conventionalcommits.org/pt-br/).
+
+---
+
+## [v1.0.0] - 2026-10-25
+
+### ✨ Novidades (Features)
+- **Infraestrutura & Banco Concorrente (PostgreSQL 17)**: Migração completa do armazenamento relacional para PostgreSQL 17 em container dedicado com cutover automático e validação SHA-256.
+- **Backup & Restore Unificado 3-2-1 (`#256`)**: Novos comandos `pnpm prod:backup` e `pnpm prod:restore` empacotando banco PostgreSQL (`.dump`) + pasta física de mídias (`uploads.tar.gz`) com espelhamento externo via `HT_BACKUP_MIRROR_DIR`.
+- **Ambiente de Homologação Local (`#246`, `#253`, `#257`)**: Stack Docker isolado na porta `:8080` (`pnpm staging:up`), sincronização completa de banco e fotos (`pnpm staging:sync-data`), etiqueta visual `STAGING` e modal interativo de Changelog no app.
+- **Gestão Familiar & Multi-usuário**: Perfis independentes para membros da família, dependentes e pets, com autenticação JWT e seletor rápido de contexto.
+- **Módulos de Saúde, Rotina, Ciclo, Refeições, Finanças e Listas**: Acompanhamento integrado de humor, medicações, sintomas, hábitos diários, ciclo menstrual, diário alimentar com receitas, calendário familiar com polaroids e controle financeiro.
+
+### 🐛 Correções (Bug Fixes)
+- **Resiliência de Auto-Restart e Deploy (`#255`)**: Adicionada política `restart: unless-stopped` no container da aplicação e execução Git 100% não-interativa (`GIT_TERMINAL_PROMPT=0` e `GCM_INTERACTIVE=never`) no Self-Hosted Runner.
+
+### 📚 Documentação
+- **Guia Mestre do Servidor Doméstico 24/7 (`#258`)**: Documentação didática completa em `docs/guides/home-server-migration.md` cobrindo blindagem do Windows 10/11, Tailscale MagicDNS (`sistema-zinho`), backup agendado e preparação para Linux Server.

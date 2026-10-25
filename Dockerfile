@@ -28,7 +28,8 @@ COPY apps/web/package.json ./apps/web/
 # Install only production dependencies
 RUN pnpm install --prod --frozen-lockfile
 
-# Copy built assets
+# Copy built assets and release metadata
+COPY --from=builder /app/CHANGELOG.md ./CHANGELOG.md
 COPY --from=builder /app/packages/shared/src ./packages/shared/src
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/apps/api/drizzle ./apps/api/drizzle
