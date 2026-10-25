@@ -4,6 +4,11 @@ Todas as mudanças notáveis do **Health Tracker** são documentadas automaticam
 
 ---
 
+## [v1.1.0] - 2026-10-25
+
+### ✨ Novidades (Features)
+- **web:** badge STAGING + versao, modal de changelog, gerador SemVer e sync de fotos em homol (#253, #257, #261) (`de594b6`)
+
 ## [v1.0.0] - 2026-10-25
 
 ### ✨ Novidades (Features)
