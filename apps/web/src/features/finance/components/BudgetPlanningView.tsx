@@ -56,6 +56,11 @@ type BudgetPlanningViewProps = {
     author?: string,
     paymentMethod?: PaymentMethod,
   ) => void;
+  onUpdateDebtPaymentDate?: (
+    debtId: string,
+    transactionId: string,
+    paidAt: string,
+  ) => void;
 };
 
 export function BudgetPlanningView({
@@ -77,6 +82,7 @@ export function BudgetPlanningView({
   onAddDebt,
   onDeleteDebt,
   onPayInstallment,
+  onUpdateDebtPaymentDate,
 }: BudgetPlanningViewProps) {
   const [isEditingIncome, setIsEditingIncome] = useState(false);
   const [incomeInput, setIncomeInput] = useState((plannedIncome / 100).toFixed(2));
@@ -538,6 +544,7 @@ export function BudgetPlanningView({
             onAddDebt={onAddDebt}
             onDeleteDebt={onDeleteDebt}
             onPayInstallment={onPayInstallment}
+            onUpdateDebtPaymentDate={onUpdateDebtPaymentDate}
           />
         </div>
       )}

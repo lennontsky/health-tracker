@@ -19,6 +19,7 @@ import {
   payFinanceRecurringBill,
   saveFinanceBudget,
   updateFinanceDebt,
+  updateFinanceDebtPaymentDate,
 } from '../api/finance';
 import type {
   ExportFinanceSpreadsheetResponse,
@@ -68,10 +69,23 @@ function enrichDebtForMonth(
   targetMonthYear: string,
   monthTransactions: FinanceTransaction[],
   categoriesList: FinanceCategory[],
+  allTransactions: FinanceTransaction[] = monthTransactions,
 ): FinanceDebt {
   const isFree = debt.type === 'free';
   const cat = categoriesList.find((c) => c.id === debt.categoryId);
-  const paidTxInMonth = monthTransactions.find((tx) => tx.debtId === debt.id);
+  const debtTxs = allTransactions.filter((tx) => tx.debtId === debt.id);
+  let paidTxInMonth = monthTransactions.find((tx) => tx.debtId === debt.id);
+
+  const payments = [...debtTxs]
+    .sort((a, b) => (b.transactionDate || '').localeCompare(a.transactionDate || ''))
+    .map((tx) => ({
+      transactionId: tx.id,
+      amount: tx.amount,
+      paidAt: tx.transactionDate,
+      description: tx.description,
+      paymentMethod: tx.paymentMethod,
+      authorName: tx.authorName || tx.author || null,
+    }));
 
   if (isFree) {
     const totalAmount = debt.totalAmount ?? 0;
@@ -98,6 +112,9 @@ function enrichDebtForMonth(
       isProjectedInMonth: false,
       statusInMonth,
       paidAmountInMonth: paidTxInMonth ? paidTxInMonth.amount : undefined,
+      paidAtInMonth: paidTxInMonth ? paidTxInMonth.transactionDate : undefined,
+      paidTransactionIdInMonth: paidTxInMonth ? paidTxInMonth.id : undefined,
+      payments,
       category: cat
         ? {
             id: cat.id,
@@ -118,6 +135,11 @@ function enrichDebtForMonth(
     installmentInMonth >= 1 &&
     installmentInMonth <= debt.totalInstallments &&
     debt.isActive !== false;
+
+  if (!paidTxInMonth && isProjectedInMonth) {
+    const token = `Parcela ${installmentInMonth}/${debt.totalInstallments}`;
+    paidTxInMonth = debtTxs.find((tx) => tx.description.includes(token));
+  }
 
   const totalAmount = debt.installmentAmount * debt.totalInstallments;
   const amortizedAmount = debt.installmentAmount * debt.paidInstallments;
@@ -146,6 +168,9 @@ function enrichDebtForMonth(
     isProjectedInMonth,
     statusInMonth,
     paidAmountInMonth: paidTxInMonth ? paidTxInMonth.amount : undefined,
+    paidAtInMonth: paidTxInMonth ? paidTxInMonth.transactionDate : undefined,
+    paidTransactionIdInMonth: paidTxInMonth ? paidTxInMonth.id : undefined,
+    payments,
     category: cat
       ? {
           id: cat.id,
@@ -364,9 +389,9 @@ export function useFinance(monthYear: string = '2026-10') {
       return debtsQuery.data;
     }
     return localDebts.map((debt) =>
-      enrichDebtForMonth(debt, monthYear, transactions, categories),
+      enrichDebtForMonth(debt, monthYear, transactions, categories, localTransactions),
     );
-  }, [debtsQuery.data, debtsQuery.isError, localDebts, monthYear, transactions, categories]);
+  }, [debtsQuery.data, debtsQuery.isError, localDebts, monthYear, transactions, categories, localTransactions]);
 
   const projectedDebtsInMonth: FinanceDebt[] = useMemo(() => {
     return debts.filter((d) => d.isProjectedInMonth);
@@ -628,6 +653,23 @@ export function useFinance(monthYear: string = '2026-10') {
           (tx) => tx.id !== `tx-debt-${variables.id}-${variables.monthYear}` && tx.debtId !== variables.id,
         ),
       );
+      queryClient.invalidateQueries({ queryKey: ['finance', 'debts'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
+    },
+  });
+
+  const updateDebtPaymentDateMutation = useMutation({
+    mutationFn: ({
+      debtId,
+      transactionId,
+      paidAt,
+    }: {
+      debtId: string;
+      transactionId: string;
+      paidAt: string;
+    }) => updateFinanceDebtPaymentDate(debtId, transactionId, { paidAt }),
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['finance', 'debts'] });
       queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
       queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
@@ -1048,6 +1090,47 @@ export function useFinance(monthYear: string = '2026-10') {
     }
   }
 
+  function updateDebtPaymentDate(debtId: string, transactionId: string, paidAt: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(paidAt)) return;
+    const nextIso = `${paidAt}T12:00:00.000Z`;
+    const newMonthYear = paidAt.slice(0, 7);
+
+    setLocalTransactions((prev) =>
+      prev.map((tx) =>
+        tx.id === transactionId && tx.debtId === debtId
+          ? { ...tx, transactionDate: nextIso }
+          : tx,
+      ),
+    );
+
+    queryClient.setQueryData<FinanceTransaction[]>(
+      queryKeys.finance.transactions({ monthYear }),
+      (old) => {
+        if (!old) return old;
+        if (newMonthYear !== monthYear) {
+          return old.filter((tx) => !(tx.id === transactionId && tx.debtId === debtId));
+        }
+        return old.map((tx) =>
+          tx.id === transactionId && tx.debtId === debtId
+            ? { ...tx, transactionDate: nextIso }
+            : tx,
+        );
+      },
+    );
+
+    const isUuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(debtId) &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(transactionId);
+
+    if (isUuid) {
+      updateDebtPaymentDateMutation.mutate({
+        debtId,
+        transactionId,
+        paidAt,
+      });
+    }
+  }
+
   function resetToDefaults() {
     setLocalCategories(INITIAL_CATEGORIES);
     setLocalTransactions(INITIAL_TRANSACTIONS);
@@ -1428,6 +1511,7 @@ export function useFinance(monthYear: string = '2026-10') {
     updateDebt,
     deleteDebt,
     payDebtInstallment,
+    updateDebtPaymentDate,
     resetToDefaults,
     exportSpreadsheet,
     importSpreadsheet,

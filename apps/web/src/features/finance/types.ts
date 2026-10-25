@@ -43,6 +43,15 @@ export type FinanceRecurringBill = {
 
 export type FinanceDebtType = 'installments' | 'free';
 
+export type FinanceDebtPaymentItem = {
+  transactionId: string;
+  amount: number;
+  paidAt: string;
+  description: string;
+  paymentMethod: PaymentMethod;
+  authorName?: string | null;
+};
+
 export type FinanceDebt = {
   id: string;
   title: string;
@@ -64,6 +73,7 @@ export type FinanceDebt = {
   paidAmountInMonth?: number;
   paidAtInMonth?: string;
   paidTransactionIdInMonth?: string;
+  payments?: FinanceDebtPaymentItem[];
   amortizedAmount?: number;
   remainingBalance?: number;
   remainingInstallments?: number;

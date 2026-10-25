@@ -15,6 +15,7 @@ import type {
   CreateFinanceRecurringBillInput,
   CreateFinanceTransactionInput,
   ExportFinanceSpreadsheetResponse,
+  FinanceDebtPaymentItem,
   FinanceSpreadsheetDebtRow,
   FinanceSpreadsheetRow,
   FinanceSpreadsheetSheet,
@@ -25,6 +26,7 @@ import type {
   UpdateFinanceBudgetInput,
   UpdateFinanceCategoryInput,
   UpdateFinanceDebtInput,
+  UpdateFinanceDebtPaymentDateInput,
   UpdateFinanceRecurringBillInput,
   UpdateFinanceTransactionInput,
 } from '@health-tracker/shared';
@@ -481,11 +483,16 @@ export function shiftMonthYearString(monthYear: string, deltaMonths: number): st
 function enrichDebtRecord(
   debt: typeof financeDebts.$inferSelect,
   monthYear?: string,
-  paidTxInfo?: { latestTx?: typeof financeTransactions.$inferSelect; totalPaidInMonth?: number },
+  paidTxInfo?: {
+    latestTx?: typeof financeTransactions.$inferSelect;
+    totalPaidInMonth?: number;
+    allDebtTxs?: Array<typeof financeTransactions.$inferSelect>;
+  },
 ) {
   const isFree = debt.type === 'free';
-  const paidTx = paidTxInfo?.latestTx;
+  let paidTx = paidTxInfo?.latestTx;
   const totalPaidInMonth = paidTxInfo?.totalPaidInMonth;
+  const allDebtTxs = paidTxInfo?.allDebtTxs ?? (paidTx ? [paidTx] : []);
 
   let totalAmount: number;
   let amortizedAmount: number;
@@ -531,11 +538,26 @@ function enrichDebtRecord(
       if (idx >= 1 && idx <= debt.totalInstallments) {
         currentInstallmentInMonth = idx;
         isProjectedInMonth = true;
+        if (!paidTx && allDebtTxs.length > 0) {
+          const token = `Parcela ${idx}/${debt.totalInstallments}`;
+          paidTx = allDebtTxs.find((tx) => tx.description.includes(token));
+        }
         const isPaidByOffsetOrTx = Boolean(paidTx) || idx <= paidInstallments;
         statusInMonth = isPaidByOffsetOrTx ? 'paid' : 'pending';
       }
     }
   }
+
+  const payments: FinanceDebtPaymentItem[] = [...allDebtTxs]
+    .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate))
+    .map((tx) => ({
+      transactionId: tx.id,
+      amount: tx.amount,
+      paidAt: tx.transactionDate,
+      description: tx.description,
+      paymentMethod: tx.paymentMethod,
+      authorName: tx.authorName,
+    }));
 
   return {
     ...debt,
@@ -548,6 +570,7 @@ function enrichDebtRecord(
     paidAmountInMonth: totalPaidInMonth ?? (paidTx ? paidTx.amount : undefined),
     paidAtInMonth: paidTx ? paidTx.transactionDate : undefined,
     paidTransactionIdInMonth: paidTx ? paidTx.id : undefined,
+    payments,
     totalAmount,
     amortizedAmount,
     remainingBalance,
@@ -562,27 +585,36 @@ export async function listFinanceDebts(userId: string, monthYear?: string) {
     orderBy: [asc(financeDebts.dueDay), asc(financeDebts.createdAt)],
   });
 
-  if (!monthYear) {
-    return debts.map((d) => enrichDebtRecord(d));
+  if (debts.length === 0) {
+    return [];
   }
 
-  const paidTransactions = await listFinanceTransactions(userId, {
-    monthYear,
+  const allExpenseTxs = await listFinanceTransactions(userId, {
     type: 'expense',
   });
 
   const paidDebtMap = new Map<
     string,
-    { latestTx: (typeof paidTransactions)[0]; totalPaidInMonth: number }
+    {
+      latestTx?: (typeof allExpenseTxs)[0];
+      totalPaidInMonth: number;
+      allDebtTxs: typeof allExpenseTxs;
+    }
   >();
-  for (const tx of paidTransactions) {
-    if (tx.debtId) {
-      const prev = paidDebtMap.get(tx.debtId);
-      if (prev) {
-        prev.totalPaidInMonth += tx.amount;
-        prev.latestTx = tx;
-      } else {
-        paidDebtMap.set(tx.debtId, { latestTx: tx, totalPaidInMonth: tx.amount });
+
+  for (const tx of allExpenseTxs) {
+    if (!tx.debtId) continue;
+    let entry = paidDebtMap.get(tx.debtId);
+    if (!entry) {
+      entry = { latestTx: undefined, totalPaidInMonth: 0, allDebtTxs: [] };
+      paidDebtMap.set(tx.debtId, entry);
+    }
+    entry.allDebtTxs.push(tx);
+
+    if (monthYear && tx.transactionDate.startsWith(`${monthYear}-`)) {
+      entry.totalPaidInMonth += tx.amount;
+      if (!entry.latestTx || tx.transactionDate >= entry.latestTx.transactionDate) {
+        entry.latestTx = tx;
       }
     }
   }
@@ -778,8 +810,50 @@ export async function payFinanceDebtInstallment(
     debt: enrichDebtRecord(updatedDebt!, targetMonthYear, {
       latestTx: transaction,
       totalPaidInMonth: actualAmount,
+      allDebtTxs: [transaction],
     }),
     transaction,
+  };
+}
+
+export async function updateFinanceDebtPaymentDate(
+  userId: string,
+  debtId: string,
+  transactionId: string,
+  data: UpdateFinanceDebtPaymentDateInput,
+) {
+  const debt = await db.query.financeDebts.findFirst({
+    where: and(eq(financeDebts.id, debtId), eq(financeDebts.userId, userId)),
+  });
+
+  if (!debt) return null;
+
+  const existingTx = await db.query.financeTransactions.findFirst({
+    where: and(
+      eq(financeTransactions.id, transactionId),
+      eq(financeTransactions.userId, userId),
+      eq(financeTransactions.debtId, debtId),
+    ),
+  });
+
+  if (!existingTx) return null;
+
+  const nextTransactionDate = `${data.paidAt}T12:00:00.000Z`;
+
+  await db
+    .update(financeTransactions)
+    .set({
+      transactionDate: nextTransactionDate,
+    })
+    .where(eq(financeTransactions.id, transactionId));
+
+  const updatedTx = await db.query.financeTransactions.findFirst({
+    where: eq(financeTransactions.id, transactionId),
+  });
+
+  return {
+    debtId,
+    transaction: updatedTx!,
   };
 }
 

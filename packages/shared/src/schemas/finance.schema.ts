@@ -138,6 +138,34 @@ export const payFinanceDebtInstallmentSchema = z.object({
 
 export type PayFinanceDebtInstallmentInput = z.infer<typeof payFinanceDebtInstallmentSchema>;
 
+export const financeDebtPaymentItemSchema = z.object({
+  transactionId: z.string(),
+  amount: z.number().int(),
+  paidAt: z.string(),
+  description: z.string(),
+  paymentMethod: paymentMethodSchema,
+  authorName: z.string().nullable().optional(),
+});
+
+export type FinanceDebtPaymentItem = z.infer<typeof financeDebtPaymentItemSchema>;
+
+export const updateFinanceDebtPaymentDateSchema = z.object({
+  paidAt: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Data deve estar no formato YYYY-MM-DD')
+    .refine((val) => {
+      const now = new Date();
+      const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const utcToday = now.toISOString().slice(0, 10);
+      const maxAllowed = localToday > utcToday ? localToday : utcToday;
+      return val <= maxAllowed;
+    }, 'A data do pagamento não pode ser futura'),
+});
+
+export type UpdateFinanceDebtPaymentDateInput = z.infer<
+  typeof updateFinanceDebtPaymentDateSchema
+>;
+
 export const financeDebtSchema = createFinanceDebtSchema.extend({
   id: z.string().uuid(),
   userId: z.string().uuid(),
@@ -153,6 +181,7 @@ export const financeDebtSchema = createFinanceDebtSchema.extend({
   paidAmountInMonth: z.number().int().optional(),
   paidAtInMonth: z.string().optional(),
   paidTransactionIdInMonth: z.string().optional(),
+  payments: z.array(financeDebtPaymentItemSchema).optional(),
   amortizedAmount: z.number().int().optional(),
   remainingBalance: z.number().int().optional(),
   remainingInstallments: z.number().int().optional(),
@@ -252,5 +281,3 @@ export type ImportFinanceSpreadsheetResult = {
   updatedBudgets?: number;
   updatedDebts?: number;
 };
-
-

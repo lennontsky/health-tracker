@@ -8,6 +8,7 @@ import {
   payFinanceRecurringBillSchema,
   updateFinanceBudgetSchema,
   updateFinanceCategorySchema,
+  updateFinanceDebtPaymentDateSchema,
   updateFinanceDebtSchema,
   updateFinanceRecurringBillSchema,
   updateFinanceTransactionSchema,
@@ -37,12 +38,18 @@ import {
   saveFinanceBudget,
   updateFinanceCategory,
   updateFinanceDebt,
+  updateFinanceDebtPaymentDate,
   updateFinanceRecurringBill,
   updateFinanceTransaction,
 } from './finance.service.js';
 
 const idParamsSchema = z.object({
   id: z.string().uuid(),
+});
+
+const debtPaymentParamsSchema = z.object({
+  id: z.string().uuid(),
+  transactionId: z.string().uuid(),
 });
 
 const monthYearParamsSchema = z.object({
@@ -563,6 +570,45 @@ export const financeRoutes: FastifyPluginAsync = async (app) => {
       }
 
       return reply.code(200).send(result);
+    },
+  );
+
+  app.patch<{ Params: { id: string; transactionId: string } }>(
+    '/api/finance/debts/:id/payments/:transactionId',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Editar data de pagamento de uma parcela ou amortização já quitada',
+        params: toJsonSchema(debtPaymentParamsSchema),
+        body: toJsonSchema(updateFinanceDebtPaymentDateSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = debtPaymentParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid debt or transaction id parameter' });
+      }
+
+      const bodyParsed = updateFinanceDebtPaymentDateSchema.safeParse(request.body);
+      if (!bodyParsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid payment date data',
+          details: bodyParsed.error.flatten(),
+        });
+      }
+
+      const updated = await updateFinanceDebtPaymentDate(
+        request.userId,
+        paramParsed.data.id,
+        paramParsed.data.transactionId,
+        bodyParsed.data,
+      );
+
+      if (!updated) {
+        return reply.code(404).send({ error: 'Debt payment not found' });
+      }
+
+      return reply.code(200).send(updated);
     },
   );
 
