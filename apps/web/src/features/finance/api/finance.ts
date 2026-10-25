@@ -125,6 +125,13 @@ export async function payFinanceRecurringBill(
   return api.post(`/api/finance/recurring-bills/${id}/pay`, data);
 }
 
+export async function toggleSkipFinanceRecurringBill(
+  id: string,
+  data: { monthYear: string; skipped?: boolean },
+): Promise<{ recurringBillId: string; monthYear: string; skippedThisMonth: boolean }> {
+  return api.post(`/api/finance/recurring-bills/${id}/toggle-skip`, data);
+}
+
 // ==========================================
 // DÍVIDAS, EMPRÉSTIMOS E PARCELAMENTOS (Issue #129)
 // ==========================================

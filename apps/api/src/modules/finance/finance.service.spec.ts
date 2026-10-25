@@ -21,6 +21,7 @@ import {
   payFinanceDebtInstallment,
   payFinanceRecurringBill,
   saveFinanceBudget,
+  toggleSkipFinanceRecurringBill,
   updateFinanceCategory,
   updateFinanceDebt,
   updateFinanceDebtPaymentDate,
@@ -47,6 +48,10 @@ vi.mock('../../db/client.js', () => {
           findMany: vi.fn(),
           findFirst: vi.fn(),
         },
+        financeRecurringBillSkips: {
+          findMany: vi.fn().mockResolvedValue([]),
+          findFirst: vi.fn(),
+        },
         financeDebts: {
           findMany: vi.fn().mockResolvedValue([]),
           findFirst: vi.fn(),
@@ -71,6 +76,7 @@ describe('Finance Service', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(db.query.financeDebts.findMany).mockResolvedValue([]);
+    vi.mocked(db.query.financeRecurringBillSkips.findMany).mockResolvedValue([]);
   });
 
   describe('Categories', () => {
@@ -295,6 +301,67 @@ describe('Finance Service', () => {
       expect(result?.paidAmount).toBe(85000);
       expect(result?.transaction.id).toBe('tx-condominio');
     });
+
+    it('should toggle skip recurring bill (create skip record when active)', async () => {
+      vi.mocked(db.query.financeRecurringBills.findFirst).mockResolvedValueOnce({
+        id: 'bill-1',
+        userId,
+        title: 'Condomínio',
+      } as any);
+      vi.mocked(db.query.financeRecurringBillSkips.findFirst).mockResolvedValueOnce(undefined);
+
+      const result = await toggleSkipFinanceRecurringBill(userId, 'bill-1', '2026-10');
+
+      expect(db.insert).toHaveBeenCalled();
+      expect(result.skippedThisMonth).toBe(true);
+      expect(result.recurringBillId).toBe('bill-1');
+      expect(result.monthYear).toBe('2026-10');
+    });
+
+    it('should toggle skip recurring bill (delete skip record when already skipped)', async () => {
+      vi.mocked(db.query.financeRecurringBills.findFirst).mockResolvedValueOnce({
+        id: 'bill-1',
+        userId,
+        title: 'Condomínio',
+      } as any);
+      vi.mocked(db.query.financeRecurringBillSkips.findFirst).mockResolvedValueOnce({
+        id: 'skip-1',
+        userId,
+        recurringBillId: 'bill-1',
+        monthYear: '2026-10',
+      } as any);
+
+      const result = await toggleSkipFinanceRecurringBill(userId, 'bill-1', '2026-10');
+
+      expect(db.delete).toHaveBeenCalled();
+      expect(result.skippedThisMonth).toBe(false);
+      expect(result.recurringBillId).toBe('bill-1');
+    });
+
+    it('should throw error when toggling skip on nonexistent recurring bill', async () => {
+      vi.mocked(db.query.financeRecurringBills.findFirst).mockResolvedValueOnce(undefined);
+
+      await expect(
+        toggleSkipFinanceRecurringBill(userId, 'bill-none', '2026-10'),
+      ).rejects.toThrow('Conta fixa não encontrada');
+    });
+
+    it('should list recurring bills with skippedThisMonth flag populated from skips table', async () => {
+      const mockBills = [
+        { id: 'bill-1', title: 'Aluguel', expectedAmount: 250000, dueDay: 10, isActive: 1 },
+        { id: 'bill-2', title: 'Internet', expectedAmount: 12000, dueDay: 15, isActive: 1 },
+      ];
+      vi.mocked(db.query.financeRecurringBills.findMany).mockResolvedValueOnce(mockBills as any);
+      vi.mocked(db.query.financeRecurringBillSkips.findMany).mockResolvedValueOnce([
+        { id: 'skip-1', recurringBillId: 'bill-2', monthYear: '2026-10' },
+      ] as any);
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([] as any);
+
+      const result = await listFinanceRecurringBills(userId, '2026-10');
+      expect(result).toHaveLength(2);
+      expect(result[0].skippedThisMonth).toBe(false);
+      expect(result[1].skippedThisMonth).toBe(true);
+    });
   });
 
   describe('Budgets and Summary', () => {
@@ -378,6 +445,33 @@ describe('Finance Service', () => {
         'cat-1': 250000,
         'cat-2': 50000,
       });
+      expect(summary.pendingBillsCount).toBe(1);
+    });
+
+    it('should exclude skipped recurring bills from pendingBillsCount in summary', async () => {
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([] as any);
+      vi.mocked(db.query.financeBudgets.findFirst).mockResolvedValueOnce({
+        id: 'b-1',
+        userId,
+        familyId: 'fam-1',
+        monthYear: '2026-10',
+        totalIncomeTarget: 1000000,
+        categoryCaps: '{}',
+        createdAt: '2026-10-01',
+      } as any);
+
+      vi.mocked(db.query.financeRecurringBills.findMany).mockResolvedValueOnce([
+        { id: 'bill-1', title: 'Internet', expectedAmount: 12000, dueDay: 15, isActive: 1 },
+        { id: 'bill-2', title: 'Academia', expectedAmount: 10000, dueDay: 20, isActive: 1 },
+      ] as any);
+      vi.mocked(db.query.financeRecurringBillSkips.findMany).mockResolvedValueOnce([
+        { id: 'skip-1', recurringBillId: 'bill-2', monthYear: '2026-10' },
+      ] as any);
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([] as any);
+
+      const summary = await getFinanceSummary(userId, '2026-10');
+
+      // Only bill-1 is pending because bill-2 was skipped this month
       expect(summary.pendingBillsCount).toBe(1);
     });
   });

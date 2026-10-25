@@ -1,4 +1,4 @@
-﻿import {
+import {
   boolean,
   check,
   doublePrecision,
@@ -510,6 +510,26 @@ export const financeRecurringBills = pgTable('finance_recurring_bills', {
   createdAt: text('created_at').notNull(),
 });
 
+export const financeRecurringBillSkips = pgTable(
+  'finance_recurring_bill_skips',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    recurringBillId: uuid('recurring_bill_id')
+      .notNull()
+      .references(() => financeRecurringBills.id, { onDelete: 'cascade' }),
+    monthYear: text('month_year').notNull(),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    userIdIdx: index('finance_recurring_bill_skips_user_id_idx').on(table.userId),
+    billMonthIdx: index('finance_recurring_bill_skips_bill_month_idx').on(
+      table.recurringBillId,
+      table.monthYear,
+    ),
+  }),
+);
+
 export const financeDebts = pgTable('finance_debts', {
   id: uuid('id').primaryKey(),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -829,10 +849,19 @@ export const financeTransactionsRelations = relations(financeTransactions, ({ on
   category: one(financeCategories, { fields: [financeTransactions.categoryId], references: [financeCategories.id] }),
 }));
 
-export const financeRecurringBillsRelations = relations(financeRecurringBills, ({ one }) => ({
+export const financeRecurringBillsRelations = relations(financeRecurringBills, ({ one, many }) => ({
   user: one(users, { fields: [financeRecurringBills.userId], references: [users.id] }),
   family: one(families, { fields: [financeRecurringBills.familyId], references: [families.id] }),
   category: one(financeCategories, { fields: [financeRecurringBills.categoryId], references: [financeCategories.id] }),
+  skips: many(financeRecurringBillSkips),
+}));
+
+export const financeRecurringBillSkipsRelations = relations(financeRecurringBillSkips, ({ one }) => ({
+  user: one(users, { fields: [financeRecurringBillSkips.userId], references: [users.id] }),
+  recurringBill: one(financeRecurringBills, {
+    fields: [financeRecurringBillSkips.recurringBillId],
+    references: [financeRecurringBills.id],
+  }),
 }));
 
 export const financeDebtsRelations = relations(financeDebts, ({ one }) => ({

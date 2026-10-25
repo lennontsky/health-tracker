@@ -18,6 +18,7 @@ import {
   payFinanceDebtInstallment,
   payFinanceRecurringBill,
   saveFinanceBudget,
+  toggleSkipFinanceRecurringBill,
   updateFinanceDebt,
   updateFinanceDebtPaymentDate,
 } from '../api/finance';
@@ -499,7 +500,7 @@ export function useFinance(monthYear: string = '2026-10') {
   }, [plannedIncome, totalBudgetCaps]);
 
   const pendingBills = useMemo(() => {
-    return recurringBills.filter((b) => b.status === 'pending');
+    return recurringBills.filter((b) => b.status === 'pending' && !b.skippedThisMonth);
   }, [recurringBills]);
 
   const pendingBillsCount = useMemo(() => {
@@ -608,6 +609,15 @@ export function useFinance(monthYear: string = '2026-10') {
       queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
       queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
       queryClient.invalidateQueries({ queryKey: ['calendar'] });
+    },
+  });
+
+  const toggleSkipRecurringBillMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: { monthYear: string; skipped?: boolean } }) =>
+      toggleSkipFinanceRecurringBill(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['finance', 'recurring-bills'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
     },
   });
 
@@ -881,6 +891,31 @@ export function useFinance(monthYear: string = '2026-10') {
   function deleteRecurringBill(billId: string) {
     setLocalRecurringBills((prev) => prev.filter((b) => b.id !== billId));
     deleteRecurringBillMutation.mutate(billId);
+  }
+
+  function toggleSkipRecurringBill(billId: string) {
+    const bill = recurringBills.find((b) => b.id === billId);
+    const newSkipped = !bill?.skippedThisMonth;
+
+    setLocalRecurringBills((prev) =>
+      prev.map((b) => (b.id === billId ? { ...b, skippedThisMonth: newSkipped } : b)),
+    );
+
+    queryClient.setQueryData<FinanceRecurringBill[]>(
+      queryKeys.finance.recurringBills(monthYear),
+      (old) => {
+        if (!old) return old;
+        return old.map((b) => (b.id === billId ? { ...b, skippedThisMonth: newSkipped } : b));
+      },
+    );
+
+    toggleSkipRecurringBillMutation.mutate({
+      id: billId,
+      data: {
+        monthYear,
+        skipped: newSkipped,
+      },
+    });
   }
 
   function addDebt(data: {
@@ -1515,6 +1550,7 @@ export function useFinance(monthYear: string = '2026-10') {
     payRecurringBill,
     addRecurringBill,
     deleteRecurringBill,
+    toggleSkipRecurringBill,
     addDebt,
     updateDebt,
     deleteDebt,

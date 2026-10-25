@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, Clock } from 'lucide-react';
+import { CheckCircle2, Clock, MinusCircle } from 'lucide-react';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { Modal } from '../../../components/ui/Modal';
@@ -60,6 +60,7 @@ export function RecurringBillsList({
       <div className="space-y-2.5">
         {recurringBills.map((bill) => {
           const isPaid = bill.status === 'paid';
+          const isSkipped = !isPaid && !!bill.skippedThisMonth;
 
           return (
             <div
@@ -67,18 +68,31 @@ export function RecurringBillsList({
               className={`flex items-center justify-between rounded-lg border p-3 transition ${
                 isPaid
                   ? 'border-emerald-100 bg-emerald-50/30 dark:border-emerald-950/40 dark:bg-emerald-950/10'
-                  : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950'
+                  : isSkipped
+                    ? 'border-slate-200 bg-slate-50/60 dark:border-slate-800/80 dark:bg-slate-900/40 opacity-75'
+                    : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950'
               }`}
             >
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <span
+                    className={`text-sm font-semibold ${
+                      isSkipped
+                        ? 'text-slate-500 line-through dark:text-slate-400'
+                        : 'text-slate-900 dark:text-slate-100'
+                    }`}
+                  >
                     {bill.title}
                   </span>
                   {isPaid ? (
                     <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-300">
                       <CheckCircle2 className="h-3 w-3" />
                       Pago
+                    </span>
+                  ) : isSkipped ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-800 dark:text-slate-300">
+                      <MinusCircle className="h-3 w-3" />
+                      Nada para esse mês
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-300">
@@ -94,13 +108,15 @@ export function RecurringBillsList({
                   <span>
                     {isPaid && bill.paidAmount
                       ? `Valor pago: ${formatCentsToBRL(bill.paidAmount)}`
-                      : `Previsto: ${formatCentsToBRL(bill.expectedAmount)}`}
+                      : isSkipped
+                        ? 'Previsto: R$ 0,00'
+                        : `Previsto: ${formatCentsToBRL(bill.expectedAmount)}`}
                   </span>
                 </div>
               </div>
 
               <div>
-                {!isPaid && (
+                {!isPaid && !isSkipped && (
                   <Button
                     type="button"
                     variant="primary"

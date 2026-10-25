@@ -6,6 +6,7 @@ import {
   importFinanceSpreadsheetSchema,
   payFinanceDebtInstallmentSchema,
   payFinanceRecurringBillSchema,
+  toggleSkipFinanceRecurringBillSchema,
   updateFinanceBudgetSchema,
   updateFinanceCategorySchema,
   updateFinanceDebtPaymentDateSchema,
@@ -36,6 +37,7 @@ import {
   payFinanceDebtInstallment,
   payFinanceRecurringBill,
   saveFinanceBudget,
+  toggleSkipFinanceRecurringBill,
   updateFinanceCategory,
   updateFinanceDebt,
   updateFinanceDebtPaymentDate,
@@ -426,6 +428,47 @@ export const financeRoutes: FastifyPluginAsync = async (app) => {
       }
 
       return reply.code(200).send(result);
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/finance/recurring-bills/:id/toggle-skip',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Alternar status de pular conta fixa no mês (Nada para esse mês)',
+        params: toJsonSchema(idParamsSchema),
+        body: toJsonSchema(toggleSkipFinanceRecurringBillSchema),
+      },
+    },
+    async (request, reply) => {
+      const paramParsed = idParamsSchema.safeParse(request.params);
+      if (!paramParsed.success) {
+        return reply.code(400).send({ error: 'Invalid id parameter' });
+      }
+
+      const bodyParsed = toggleSkipFinanceRecurringBillSchema.safeParse(request.body);
+      if (!bodyParsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid skip data',
+          details: bodyParsed.error.flatten(),
+        });
+      }
+
+      try {
+        const result = await toggleSkipFinanceRecurringBill(
+          request.userId,
+          paramParsed.data.id,
+          bodyParsed.data.monthYear,
+          bodyParsed.data.skipped,
+        );
+        return reply.code(200).send(result);
+      } catch (err: any) {
+        if (err.message === 'Conta fixa não encontrada') {
+          return reply.code(404).send({ error: err.message });
+        }
+        throw err;
+      }
     },
   );
 

@@ -39,6 +39,7 @@ export type FinanceRecurringBill = {
   paidAt?: string;
   paidTransactionId?: string;
   isActive?: boolean;
+  skippedThisMonth?: boolean;
 };
 
 export type FinanceDebtType = 'installments' | 'free';

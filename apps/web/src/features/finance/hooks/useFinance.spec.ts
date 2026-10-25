@@ -345,4 +345,36 @@ describe('useFinance', () => {
     expect(result.current.transactions[0].description).toContain('Empréstimo Familiar - Amortização avulsa (Chico)');
     expect(result.current.transactions[0].amount).toBe(100000);
   });
+
+  it('deve desmarcar conta fixa no mês (toggleSkipRecurringBill) e excluí-la de contas pendentes', () => {
+    const { result } = renderHook(() => useFinance('2026-10'), { wrapper });
+
+    let billId = '';
+    act(() => {
+      const bill = result.current.addRecurringBill('Internet Fibra', 'cat-moradia', 15000, 10);
+      billId = bill.id;
+    });
+
+    expect(result.current.recurringBills.find((b) => b.id === billId)?.skippedThisMonth).toBeFalsy();
+    const initialPendingCount = result.current.pendingBillsCount;
+
+    // Desmarcar conta no mês
+    act(() => {
+      result.current.toggleSkipRecurringBill(billId);
+    });
+
+    const billSkipped = result.current.recurringBills.find((b) => b.id === billId);
+    expect(billSkipped?.skippedThisMonth).toBe(true);
+    // A conta desmarcada não deve ser contabilizada como pendente
+    expect(result.current.pendingBillsCount).toBe(initialPendingCount - 1);
+
+    // Re-marcar conta no mês
+    act(() => {
+      result.current.toggleSkipRecurringBill(billId);
+    });
+
+    const billReenabled = result.current.recurringBills.find((b) => b.id === billId);
+    expect(billReenabled?.skippedThisMonth).toBe(false);
+    expect(result.current.pendingBillsCount).toBe(initialPendingCount);
+  });
 });
