@@ -4,6 +4,11 @@ Todas as mudanças notáveis do **Health Tracker** são documentadas automaticam
 
 ---
 
+## [v1.2.1] - 2026-10-25
+
+### 🐛 Correções (Bug Fixes)
+- **web:** padronizar campo 'Quem pagou' com dropdown de membros da familia (#239) (`2bbd568`)
+
 ## [v1.2.0] - 2026-10-25
 
 ### ✨ Novidades (Features)
