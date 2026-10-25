@@ -4,6 +4,11 @@ Todas as mudanças notáveis do **Health Tracker** são documentadas automaticam
 
 ---
 
+## [v1.3.0] - 2026-10-25
+
+### ✨ Novidades (Features)
+- **finance:** permitir desmarcar conta fixa no mes no planejamento orcamentario (`98d823d`)
+
 ## [v1.2.1] - 2026-10-25
 
 ### 🐛 Correções (Bug Fixes)
