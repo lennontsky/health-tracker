@@ -1,5 +1,6 @@
 {
   "name": "health-tracker-monorepo",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "test": "vitest run --coverage",
@@ -28,6 +29,7 @@
     "staging:down": "docker compose -f docker-compose.staging.yml down",
     "staging:logs": "docker compose -f docker-compose.staging.yml logs -f",
     "staging:sync-data": "node scripts/staging-sync-data.mjs",
+    "release:changelog": "node scripts/generate-changelog.mjs",
     "db:etl": "pnpm --filter @health-tracker/api exec tsx src/db/etl/sqlite-to-postgres.ts"
   },
   "devDependencies": {

@@ -1,0 +1,48 @@
+name: Automated Release & Changelog
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Generate SemVer, CHANGELOG.md & GitHub Release
+    if: "!startsWith(github.event.head_commit.message, 'chore(release):')"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate SemVer & Update CHANGELOG.md
+        id: changelog
+        run: node scripts/generate-changelog.mjs
+
+      - name: Commit CHANGELOG.md, Tag & Create GitHub Release
+        if: steps.changelog.outputs.bumped == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEW_VERSION: ${{ steps.changelog.outputs.version }}
+          NEW_TAG: ${{ steps.changelog.outputs.tag }}
+          RELEASE_NOTES: ${{ steps.changelog.outputs.release_notes }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json CHANGELOG.md
+          git commit -m "chore(release): v${NEW_VERSION} [skip ci]"
+          git tag -a "${NEW_TAG}" -m "Release ${NEW_TAG}"
+          git push origin main --follow-tags
+          gh release create "${NEW_TAG}" --title "${NEW_TAG}" --notes "${RELEASE_NOTES}"

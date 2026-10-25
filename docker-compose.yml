@@ -18,6 +18,7 @@ services:
     environment:
       - PORT=4242
       - NODE_ENV=production
+      - APP_ENV=production
       - DATABASE_URL=postgresql://${POSTGRES_USER:-health}:${POSTGRES_PASSWORD:-health123}@postgres:5432/${POSTGRES_DB:-health_tracker}
       - UPLOADS_PATH=/app/apps/api/data/uploads
     depends_on:

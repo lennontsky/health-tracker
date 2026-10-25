@@ -1,23 +1,8 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-
-function loadEnv(envPath = path.resolve('.env')) {
-  if (!fs.existsSync(envPath)) return {};
-  const content = fs.readFileSync(envPath, 'utf8');
-  const vars = {};
-  for (const line of content.split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const eqIdx = trimmed.indexOf('=');
-    if (eqIdx > 0) {
-      const key = trimmed.slice(0, eqIdx).trim();
-      const val = trimmed.slice(eqIdx + 1).trim();
-      vars[key] = val;
-    }
-  }
-  return vars;
-}
+import { fileURLToPath } from 'node:url';
+import { findLatestFile, loadEnvFile, resolveProdDir } from './prod-backup-restore.mjs';
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -65,11 +50,72 @@ async function waitForPostgresReady(containerName, user, db, maxRetries = 20) {
   return false;
 }
 
+export function resolveBackupSearchDirs({
+  customProdDir = null,
+  envProdDir = process.env.HT_PROD_DIR,
+  mirrorDir = process.env.HT_BACKUP_MIRROR_DIR,
+} = {}) {
+  const prodDir = resolveProdDir(customProdDir, envProdDir);
+  const dirs = [
+    path.join(prodDir, 'data', 'backups'),
+    mirrorDir ? path.resolve(mirrorDir) : null,
+    path.resolve('data', 'backups'),
+    'C:\\Users\\clara\\dev\\pessoal\\prod\\health-tracker\\data\\backups',
+    '/c/Users/clara/dev/pessoal/prod/health-tracker/data/backups',
+  ].filter(Boolean);
+
+  return Array.from(new Set(dirs));
+}
+
+export function syncStagingUploads({
+  prodDir = resolveProdDir(),
+  stagingUploadsDir = path.resolve('data', 'staging', 'uploads'),
+  searchDirs = resolveBackupSearchDirs(),
+} = {}) {
+  fs.mkdirSync(stagingUploadsDir, { recursive: true });
+
+  const prodUploadsDir = path.join(prodDir, 'data', 'sqlite', 'uploads');
+  if (fs.existsSync(prodUploadsDir) && fs.readdirSync(prodUploadsDir).length > 0) {
+    console.log(`🖼️  Sincronizando fotos diretamente da produção (${prodUploadsDir}) ➜ ${stagingUploadsDir}...`);
+    fs.cpSync(prodUploadsDir, stagingUploadsDir, { recursive: true, force: true });
+    console.log('   ✅ Fotos e anexos sincronizados em homologação!');
+    return { source: 'directory', path: prodUploadsDir };
+  }
+
+  const latestUploadsArchive = findLatestFile(searchDirs, 'health-tracker-uploads-', '.tar.gz');
+  if (latestUploadsArchive && fs.existsSync(latestUploadsArchive)) {
+    console.log(`🖼️  Extraindo pacote de fotos ${latestUploadsArchive} para homologação...`);
+    const stagingParent = path.dirname(stagingUploadsDir);
+    fs.mkdirSync(stagingParent, { recursive: true });
+    try {
+      execSync(`tar -xzf "${latestUploadsArchive}" -C "${stagingParent}"`, {
+        stdio: 'ignore',
+      });
+      console.log('   ✅ Pacote de fotos restaurado em homologação!');
+      return { source: 'archive', path: latestUploadsArchive };
+    } catch (err) {
+      console.warn('   ⚠️ Não foi possível extrair pacote de fotos para homologação:', err?.message || err);
+    }
+  }
+
+  console.log('ℹ️  Nenhuma pasta ou pacote de uploads encontrado para sincronizar.');
+  return { source: 'none', path: null };
+}
+
 async function main() {
-  console.log('\n🔄 Health Tracker — Sincronizar Dados da Produção para Homologação');
+  console.log('\n🔄 Health Tracker — Sincronizar Dados e Fotos da Produção para Homologação');
   console.log('─────────────────────────────────────────────────────────────');
 
-  const env = loadEnv();
+  const env = loadEnvFile(path.resolve('.env'));
+  const customProdArg = process.argv.slice(2).find((a) => !a.startsWith('--')) || null;
+  const prodDir = resolveProdDir(customProdArg, process.env.HT_PROD_DIR || env.HT_PROD_DIR);
+  const mirrorDir = process.env.HT_BACKUP_MIRROR_DIR || env.HT_BACKUP_MIRROR_DIR || '';
+  const searchDirs = resolveBackupSearchDirs({
+    customProdDir: prodDir,
+    envProdDir: prodDir,
+    mirrorDir,
+  });
+
   const prodContainer = 'health_tracker_db';
   const stagingContainer = 'health_tracker_staging_db';
 
@@ -95,36 +141,14 @@ async function main() {
 
   if (!dumpData) {
     console.log('📁 Procurando backups existentes de produção...');
-    const searchDirs = [
-      path.resolve('data', 'backups'),
-      'C:\\Users\\clara\\dev\\pessoal\\prod\\health-tracker\\data\\backups',
-      '/c/Users/clara/dev/pessoal/prod/health-tracker/data/backups',
-    ];
+    const latestBackupPath = findLatestFile(searchDirs, 'health-tracker-', '.dump');
 
-    let latestBackup = null;
-    for (const dir of searchDirs) {
-      if (fs.existsSync(dir)) {
-        const files = fs
-          .readdirSync(dir)
-          .filter((f) => f.startsWith('health-tracker-') && f.endsWith('.dump'))
-          .map((f) => ({
-            path: path.join(dir, f),
-            mtimeMs: fs.statSync(path.join(dir, f)).mtimeMs,
-          }))
-          .sort((a, b) => b.mtimeMs - a.mtimeMs);
-
-        if (files.length > 0 && (!latestBackup || files[0].mtimeMs > latestBackup.mtimeMs)) {
-          latestBackup = files[0];
-        }
-      }
-    }
-
-    if (latestBackup) {
-      console.log(`   ✅ Utilizando último backup em arquivo: ${latestBackup.path}`);
-      dumpData = fs.readFileSync(latestBackup.path);
+    if (latestBackupPath) {
+      console.log(`   ✅ Utilizando último backup em arquivo: ${latestBackupPath}`);
+      dumpData = fs.readFileSync(latestBackupPath);
     } else {
       console.error('❌ Não foi possível obter dados da produção (container parado e nenhum backup .dump encontrado).');
-      console.error('💡 Inicie a produção (pnpm prod:up) ou execute pnpm staging:up para rodar homologação com banco limpo.');
+      console.error('💡 Dica: Defina HT_PROD_DIR ou HT_BACKUP_MIRROR_DIR, inicie a produção (pnpm prod:up) ou coloque um arquivo .dump em data/backups/.');
       process.exit(1);
     }
   }
@@ -158,22 +182,31 @@ async function main() {
       }
     );
     console.log('   ✅ Dados restaurados com sucesso em homologação!');
-  } catch (err) {
-    // pg_restore can exit with 1 on minor warnings (e.g. notices about non-existent objects on clean)
+  } catch {
     console.log('   ℹ️ Restauração concluída (avisos normais de objetos limpos processados).');
   }
 
-  // 4. Reiniciar a aplicação de homologação para aplicar migrações da branch atual se estiver rodando
+  // 4. Sincronizar fotos e anexos para data/staging/uploads
+  console.log('🖼️  4. Sincronizando fotos e mídias para homologação...');
+  syncStagingUploads({ prodDir, searchDirs });
+
+  // 5. Reiniciar a aplicação de homologação para aplicar migrações da branch atual se estiver rodando
   if (isContainerRunning('health_tracker_staging_app')) {
-    console.log('🔄 4. Reiniciando container da aplicação para aplicar migrações pendentes da branch...');
+    console.log('🔄 5. Reiniciando container da aplicação para aplicar migrações pendentes da branch...');
     execSync('docker compose -f docker-compose.staging.yml restart health-tracker', { stdio: 'inherit' });
   }
 
   console.log('\n🎉 Sincronização concluída com sucesso!');
-  console.log('💡 O ambiente de homologação agora possui uma cópia fiel dos dados de produção.\n');
+  console.log('💡 O ambiente de homologação agora possui uma cópia fiel do banco e das fotos de produção.\n');
 }
 
-main().catch((err) => {
-  console.error('❌ Falha na sincronização de dados:', err?.message || err);
-  process.exit(1);
-});
+const isDirectExecution =
+  process.argv[1] &&
+  fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+
+if (isDirectExecution) {
+  main().catch((err) => {
+    console.error('❌ Falha na sincronização de dados:', err?.message || err);
+    process.exit(1);
+  });
+}
