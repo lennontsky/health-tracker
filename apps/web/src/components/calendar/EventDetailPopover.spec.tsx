@@ -286,6 +286,11 @@ describe('EventDetailPopover', () => {
     // Botão de navegação para o financeiro
     expect(screen.getByRole('button', { name: /ver no módulo financeiro/i })).toBeTruthy();
 
+    // Seletor de pagador deve ser um dropdown (<select>) com os membros da família
+    const authorSelect = screen.getByTestId('bill-pay-author-select') as HTMLSelectElement;
+    expect(authorSelect.tagName).toBe('SELECT');
+    expect(authorSelect.value).toBe('Stella');
+
     // Confirmar quitação
     const payBtn = screen.getByRole('button', { name: /confirmar quitação/i });
     fireEvent.click(payBtn);

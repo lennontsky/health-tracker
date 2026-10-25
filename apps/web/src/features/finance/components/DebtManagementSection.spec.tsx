@@ -138,6 +138,10 @@ describe('DebtManagementSection', () => {
         categories={mockCategories}
         selectedMonthYear="2026-10"
         amortizationSchedule={[]}
+        familyMembers={[
+          { id: 'm-1', displayName: 'Stella' },
+          { id: 'm-2', displayName: 'Lennon' },
+        ]}
         onAddDebt={vi.fn()}
         onDeleteDebt={vi.fn()}
         onPayInstallment={onPayInstallment}
@@ -145,6 +149,9 @@ describe('DebtManagementSection', () => {
     );
 
     fireEvent.click(screen.getByTestId('pay-debt-btn-debt-1'));
+    const authorSelect = screen.getByTestId('pay-debt-author-select') as HTMLSelectElement;
+    expect(authorSelect.value).toBe('Stella');
+    fireEvent.change(authorSelect, { target: { value: 'Lennon' } });
     fireEvent.change(screen.getByTestId('pay-debt-date-input'), {
       target: { value: '2026-10-05' },
     });
@@ -153,7 +160,7 @@ describe('DebtManagementSection', () => {
     expect(onPayInstallment).toHaveBeenCalledWith(
       'debt-1',
       150000,
-      'Eu Zinho',
+      'Lennon',
       'pix',
       '2026-10-05',
     );
@@ -245,6 +252,7 @@ describe('DebtManagementSection', () => {
         categories={mockCategories}
         selectedMonthYear="2026-10"
         amortizationSchedule={[]}
+        familyMembers={[{ id: 'm-1', displayName: 'Stella' }]}
         onAddDebt={vi.fn()}
         onDeleteDebt={vi.fn()}
         onPayInstallment={onPayInstallment}
@@ -268,7 +276,7 @@ describe('DebtManagementSection', () => {
     expect(onPayInstallment).toHaveBeenCalledWith(
       'debt-free-1',
       75000,
-      'Eu Zinho',
+      'Stella',
       'pix',
       expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     );
