@@ -60,7 +60,7 @@ describe('ListCard', () => {
     expect(screen.queryByTestId('linked-event-badge')).toBeNull();
   });
 
-  it('deve renderizar a badge contextual quando a lista estiver vinculada a um evento', () => {
+  it('deve renderizar a badge contextual interativa quando a lista estiver vinculada a um evento', () => {
     const listWithEvent: ListResponse = {
       ...baseList,
       eventId: 'evt-praia-1',
@@ -73,18 +73,26 @@ describe('ListCard', () => {
       },
     };
 
+    const handleOpenEvent = vi.fn();
+
     render(
       <ListCard
         list={listWithEvent}
         onEdit={vi.fn()}
         onDelete={vi.fn()}
+        onOpenEvent={handleOpenEvent}
       />
     );
 
     const badge = screen.getByTestId('linked-event-badge');
     expect(badge).toBeTruthy();
+    expect(badge.tagName.toLowerCase()).toBe('button');
     expect(badge.textContent).toContain('Viagem de Praia');
     expect(badge.textContent).toContain('15/11/2026');
+
+    fireEvent.click(badge);
+    expect(handleOpenEvent).toHaveBeenCalledTimes(1);
+    expect(handleOpenEvent).toHaveBeenCalledWith('evt-praia-1');
   });
 
   it('deve alternar status do item ao clicar no botão de toggle', () => {

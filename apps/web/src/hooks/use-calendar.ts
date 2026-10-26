@@ -52,6 +52,14 @@ export function useEvents(filters?: { startDate?: string; endDate?: string }) {
   });
 }
 
+export function useEvent(id: string | null | undefined) {
+  return useQuery({
+    queryKey: queryKeys.eventDetail(id ?? ''),
+    queryFn: () => eventsApi.getById(id!),
+    enabled: Boolean(id),
+  });
+}
+
 export function useCreateEvent() {
   const queryClient = useQueryClient();
   const { activeSubjectId } = useSubject();
@@ -69,6 +77,7 @@ export function useCreateEvent() {
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['physical-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['lists'] });
     },
   });
 }
@@ -93,6 +102,7 @@ export function useUpdateEvent() {
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['physical-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['lists'] });
     },
   });
 }
@@ -114,6 +124,7 @@ export function useDeleteEvent() {
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });
       queryClient.invalidateQueries({ queryKey: ['physical-activities'] });
+      queryClient.invalidateQueries({ queryKey: ['lists'] });
     },
   });
 }
@@ -161,4 +172,3 @@ export function useRemoveActivityReaction() {
     },
   });
 }
-

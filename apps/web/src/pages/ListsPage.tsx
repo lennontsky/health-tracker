@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 
-import type { CreateListInput, ListResponse } from '@health-tracker/shared';
+import type { CreateListInput, ListResponse, CalendarFeedItem } from '@health-tracker/shared';
 import { Plus, ListCheck, Search, Archive } from 'lucide-react';
 import { ListCard } from '../features/lists/components/ListCard';
 import { ListFormModal } from '../features/lists/components/ListFormModal';
@@ -10,6 +10,10 @@ import {
   useUpdateList,
   useDeleteList,
 } from '../features/lists/hooks/useLists';
+import { useEvent } from '../hooks/use-calendar';
+import { EventDetailPopover } from '../components/calendar/EventDetailPopover';
+import { EventFormModal } from '../components/calendar/EventFormModal';
+import { calendarEventToFeedItem } from '../features/calendar/utils/event-adapter';
 
 export function ListsPage() {
   const [activeTab, setActiveTab] = useState<'active' | 'archived'>('active');
@@ -22,6 +26,34 @@ export function ListsPage() {
   const [editingList, setEditingList] = useState<ListResponse | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // Estados para visualização e edição do evento vinculado
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [editingEventItem, setEditingEventItem] = useState<CalendarFeedItem | null>(null);
+  const [isEventFormOpen, setIsEventFormOpen] = useState(false);
+
+  const { data: eventData } = useEvent(selectedEventId);
+
+  const activeListWithEvent = (lists ?? []).find(
+    (l) => (l.eventId || l.event?.id) === selectedEventId
+  );
+
+  const selectedEventFeedItem = useMemo<CalendarFeedItem | null>(() => {
+    if (eventData) {
+      return calendarEventToFeedItem(eventData);
+    }
+    if (activeListWithEvent?.event) {
+      return {
+        id: activeListWithEvent.event.id,
+        type: 'event',
+        title: activeListWithEvent.event.title,
+        startTime: activeListWithEvent.event.startTime,
+        endTime: activeListWithEvent.event.endTime,
+        isAllDay: Boolean(activeListWithEvent.event.isAllDay),
+      };
+    }
+    return null;
+  }, [eventData, activeListWithEvent]);
 
   const handleOpenCreateModal = () => {
     setEditingList(null);
@@ -53,6 +85,12 @@ export function ListsPage() {
     deleteList.mutate(deletingId, {
       onSuccess: () => setDeletingId(null),
     });
+  };
+
+  const handleEditEventFromDetail = (item: CalendarFeedItem) => {
+    setSelectedEventId(null);
+    setEditingEventItem(item);
+    setIsEventFormOpen(true);
   };
 
   const filteredLists = (lists ?? []).filter((l) =>
@@ -182,6 +220,7 @@ export function ListsPage() {
               list={list}
               onEdit={handleOpenEditModal}
               onDelete={(id) => setDeletingId(id)}
+              onOpenEvent={(eventId) => setSelectedEventId(eventId)}
             />
           ))}
         </div>
@@ -224,6 +263,24 @@ export function ListsPage() {
           </div>
         </div>
       )}
+
+      {/* Popover / Modal de detalhes do evento vinculado */}
+      <EventDetailPopover
+        item={selectedEventFeedItem}
+        open={Boolean(selectedEventId && selectedEventFeedItem)}
+        onClose={() => setSelectedEventId(null)}
+        onEditEvent={handleEditEventFromDetail}
+      />
+
+      {/* Modal para edição completa de evento se acionada a partir dos detalhes */}
+      <EventFormModal
+        open={isEventFormOpen}
+        onClose={() => {
+          setIsEventFormOpen(false);
+          setEditingEventItem(null);
+        }}
+        itemToEdit={editingEventItem}
+      />
     </div>
   );
 }
