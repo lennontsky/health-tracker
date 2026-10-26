@@ -4,6 +4,11 @@ Todas as mudanças notáveis do **Health Tracker** são documentadas automaticam
 
 ---
 
+## [v1.3.1] - 2026-10-26
+
+### 🐛 Correções (Bug Fixes)
+- **lists:** permitir abrir modal de detalhes do evento ao clicar na badge no card da lista (`6a71acc`)
+
 ## [v1.3.0] - 2026-10-25
 
 ### ✨ Novidades (Features)
