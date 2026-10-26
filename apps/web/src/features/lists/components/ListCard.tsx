@@ -29,9 +29,10 @@ interface ListCardProps {
   onEdit: (list: ListResponse) => void;
   onDelete: (listId: string) => void;
   onToggleArchive?: (list: ListResponse) => void;
+  onOpenEvent?: (eventId: string) => void;
 }
 
-export function ListCard({ list, onEdit, onDelete, onToggleArchive }: ListCardProps) {
+export function ListCard({ list, onEdit, onDelete, onToggleArchive, onOpenEvent }: ListCardProps) {
   const [newItemText, setNewItemText] = useState('');
   const [showNotes, setShowNotes] = useState(true);
 
@@ -110,16 +111,25 @@ export function ListCard({ list, onEdit, onDelete, onToggleArchive }: ListCardPr
               )}
 
               {list.event && (
-                <span
+                <button
+                  type="button"
                   data-testid="linked-event-badge"
-                  className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60"
-                  title={`Vinculado ao evento: ${list.event.title}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const targetId = list.eventId || list.event?.id;
+                    if (targetId && onOpenEvent) {
+                      onOpenEvent(targetId);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60 border border-indigo-200/60 dark:border-indigo-800/60 cursor-pointer transition focus:outline-none focus:ring-1 focus:ring-indigo-500 text-left"
+                  title={`Ver detalhes do evento: ${list.event.title}`}
+                  aria-label={`Ver detalhes do evento: ${list.event.title}`}
                 >
-                  <Calendar className="h-3 w-3" />
+                  <Calendar className="h-3 w-3 flex-shrink-0" />
                   <span className="max-w-[150px] truncate">{list.event.title}</span>
                   <span className="text-indigo-400 dark:text-indigo-500">·</span>
                   <span>{formatDate(list.event.startTime)}</span>
-                </span>
+                </button>
               )}
             </div>
           </div>

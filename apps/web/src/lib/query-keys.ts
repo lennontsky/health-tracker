@@ -21,6 +21,7 @@ export const queryKeys = {
   tags: ['tags'] as const,
   events: (filters?: { startDate?: string; endDate?: string; subjectId?: string }) =>
     ['events', filters ?? {}] as const,
+  eventDetail: (id: string) => ['events', 'detail', id] as const,
   calendar: (filters?: { startDate?: string; endDate?: string; subjectId?: string }) =>
     ['calendar', filters ?? {}] as const,
   lists: (subjectId?: string, archived: boolean = false) => ['lists', subjectId ?? 'all', { archived }] as const,
