@@ -3,7 +3,7 @@
 Este documento descreve detalhadamente como configurar a rede privada de acesso remoto via **Tailscale & MagicDNS**, como realizar rotinas de **backup do PostgreSQL + Uploads**, e como **migrar a aplicação** para um servidor local dedicado 24/7.
 
 > [!TIP]
-> **Migrando para um Servidor Doméstico 24/7?** Consulte o passo a passo completo e didático no [**Guia Mestre: Migração e Operação do Servidor Doméstico 24/7**](guides/home-server-migration.md).
+> **Migrando para um Servidor Doméstico 24/7?** Consulte o [**Plano Mestre & Dossiê do Homelab Xubuntu (`sistema-zinho`)**](guides/homelab-xubuntu-master-plan.md) (Linux + GTX 950 NVENC + Immich + Jellyfin + Vaultwarden + Home Assistant) ou o [**Guia de Migração e Operação 24/7**](guides/home-server-migration.md).
 
 ---
 
