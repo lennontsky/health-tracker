@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DEFAULT_WIN_PROD_DIR = 'C:\\Users\\clara\\dev\\pessoal\\prod\\health-tracker';
-const DEFAULT_POSIX_PROD_DIR = '/c/Users/clara/dev/pessoal/prod/health-tracker';
+const DEFAULT_POSIX_PROD_DIR = '/opt/health-tracker';
 
 const NON_INTERACTIVE_GIT_ENV = {
   ...process.env,

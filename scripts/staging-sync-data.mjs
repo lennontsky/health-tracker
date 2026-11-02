@@ -60,6 +60,8 @@ export function resolveBackupSearchDirs({
     path.join(prodDir, 'data', 'backups'),
     mirrorDir ? path.resolve(mirrorDir) : null,
     path.resolve('data', 'backups'),
+    '/opt/health-tracker/data/backups',
+    '/mnt/storage/backups/health-tracker',
     'C:\\Users\\clara\\dev\\pessoal\\prod\\health-tracker\\data\\backups',
     '/c/Users/clara/dev/pessoal/prod/health-tracker/data/backups',
   ].filter(Boolean);
