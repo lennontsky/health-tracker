@@ -9,7 +9,7 @@ import {
 } from './prod-backup-restore.mjs';
 
 const args = process.argv.slice(2);
-const isDryRun = args.includes('--dry-run');
+const isDryRun = args.includes('--dry-run') || process.env.IS_DRY_RUN === 'true';
 const customDirArg = args.find((a) => !a.startsWith('--'));
 
 export function buildGitEnv(baseEnv = process.env) {
@@ -35,7 +35,7 @@ export function buildGitEnv(baseEnv = process.env) {
 export const NON_INTERACTIVE_GIT_ENV = buildGitEnv(process.env);
 
 const DEFAULT_WIN_PROD_DIR = 'C:\\Users\\clara\\dev\\pessoal\\prod\\health-tracker';
-const DEFAULT_POSIX_PROD_DIR = '/c/Users/clara/dev/pessoal/prod/health-tracker';
+const DEFAULT_POSIX_PROD_DIR = '/opt/health-tracker';
 
 export function resolveProdDir(customArg = customDirArg, envDir = process.env.HT_PROD_DIR) {
   const trimmedEnv = envDir?.trim();

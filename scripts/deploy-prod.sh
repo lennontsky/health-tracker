@@ -26,6 +26,8 @@ if [ -n "${CUSTOM_DIR}" ]; then
   TARGET_DIR="$CUSTOM_DIR"
 elif [ -n "${HT_PROD_DIR:-}" ]; then
   TARGET_DIR="$HT_PROD_DIR"
+elif [ -d "/opt/health-tracker" ]; then
+  TARGET_DIR="/opt/health-tracker"
 elif [ -d "/c/Users/clara/dev/pessoal/prod/health-tracker" ]; then
   TARGET_DIR="/c/Users/clara/dev/pessoal/prod/health-tracker"
 else
