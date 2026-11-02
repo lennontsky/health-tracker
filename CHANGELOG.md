@@ -4,6 +4,11 @@ Todas as mudanças notáveis do **Health Tracker** são documentadas automaticam
 
 ---
 
+## [v1.3.2] - 2026-11-02
+
+### 🔧 Outras Alterações
+- **ci:** support native Linux self-hosted runner on /opt/health-tracker (#272) (`ddc227e`)
+
 ## [v1.3.1] - 2026-10-26
 
 ### 🐛 Correções (Bug Fixes)
