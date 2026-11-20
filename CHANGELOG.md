@@ -4,6 +4,11 @@ Todas as mudanças notáveis do **Health Tracker** são documentadas automaticam
 
 ---
 
+## [v1.4.1] - 2026-11-20
+
+### 🔧 Outras Alterações
+- remover upload de artefatos para eliminar cota de storage (`6303b81`)
+
 ## [v1.4.0] - 2026-11-20
 
 ### ✨ Novidades (Features)
