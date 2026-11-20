@@ -4,6 +4,14 @@ Todas as mudanças notáveis do **Health Tracker** são documentadas automaticam
 
 ---
 
+## [v1.4.0] - 2026-11-20
+
+### ✨ Novidades (Features)
+- **lists:** suporte a categorizacao e filtro por categorias (#275) (`abd5b60`)
+
+### ⚡ Melhorias & Refatorações
+- **ci:** migrar workflows para runner self-hosted (#277) (`3c6566e`)
+
 ## [v1.3.2] - 2026-11-02
 
 ### 🔧 Outras Alterações
