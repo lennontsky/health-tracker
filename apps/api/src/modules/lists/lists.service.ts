@@ -105,6 +105,7 @@ export async function listLists(
   return userLists.map((l) => ({
     id: l.id,
     userId: l.userId,
+    category: l.category ?? null,
     subjectId: l.subjectId,
     eventId: l.eventId ?? null,
     event: l.eventId ? (eventsById.get(l.eventId) ?? null) : null,
@@ -175,6 +176,7 @@ export async function getListById(
   return {
     id: foundList.id,
     userId: foundList.userId,
+    category: foundList.category ?? null,
     subjectId: foundList.subjectId,
     eventId: foundList.eventId ?? null,
     event: eventSummary,
@@ -194,6 +196,7 @@ export async function createList(userId: string, input: CreateListInput): Promis
   const now = new Date().toISOString();
   const subjectId = input.subjectId || userId;
   const eventId = input.eventId || null;
+  const category = input.category ? input.category.trim() : null;
 
   const isArchived = Boolean(input.isArchived);
   const isFeatured = isArchived ? false : Boolean(input.isFeatured);
@@ -205,6 +208,7 @@ export async function createList(userId: string, input: CreateListInput): Promis
   await db.insert(lists).values({
     id,
     userId,
+    category,
     subjectId,
     eventId,
     title: input.title,
@@ -243,6 +247,7 @@ export async function createList(userId: string, input: CreateListInput): Promis
   return {
     id,
     userId,
+    category,
     subjectId,
     eventId,
     event: eventSummary,
@@ -279,6 +284,9 @@ export async function updateList(
   };
 
   if (input.title !== undefined) updateData.title = input.title;
+  if (input.category !== undefined) {
+    updateData.category = input.category ? input.category.trim() : null;
+  }
   if (input.visibility !== undefined) updateData.visibility = input.visibility;
   if (input.notes !== undefined) updateData.notes = input.notes;
   if (input.isArchived !== undefined) {

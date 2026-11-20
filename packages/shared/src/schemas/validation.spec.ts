@@ -234,17 +234,38 @@ describe('Zod Schemas Validation', () => {
   });
 
   describe('List Schemas', () => {
-    it('should validate createListSchema with optional eventId', () => {
+    it('should validate createListSchema with optional eventId and category', () => {
       const validEventId = '00000000-0000-4000-a000-000000000001';
       const result = createListSchema.safeParse({
         title: 'Checklist da Viagem',
+        category: 'Viagem',
         eventId: validEventId,
       });
       expect(result.success).toBe(true);
       if (result.success) {
         expect(result.data.eventId).toBe(validEventId);
+        expect(result.data.category).toBe('Viagem');
         expect(result.data.visibility).toBe('personal');
       }
+    });
+
+    it('should accept null or undefined category in createListSchema', () => {
+      const result = createListSchema.safeParse({
+        title: 'Checklist Sem Categoria',
+        category: null,
+      });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.category).toBeNull();
+      }
+    });
+
+    it('should reject category exceeding 50 characters', () => {
+      const result = createListSchema.safeParse({
+        title: 'Checklist Categoria Longa',
+        category: 'A'.repeat(51),
+      });
+      expect(result.success).toBe(false);
     });
 
     it('should reject invalid UUID for eventId', () => {

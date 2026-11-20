@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { formatDate } from '../../../lib/date';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { getCategoryBadgeClass } from '../utils/categoryColors';
 import {
   useCreateListItem,
   useUpdateListItem,
@@ -78,10 +79,20 @@ export function ListCard({ list, onEdit, onDelete, onToggleArchive, onOpenEvent 
         {/* Header */}
         <div className="flex items-start justify-between gap-2 border-b pb-3 dark:border-gray-700">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-semibold text-base text-gray-900 dark:text-gray-100">
                 {list.title}
               </h3>
+              {list.category && (
+                <span
+                  data-testid="category-badge"
+                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${getCategoryBadgeClass(
+                    list.category
+                  )}`}
+                >
+                  {list.category}
+                </span>
+              )}
               {list.isFeatured && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950 dark:text-amber-300">
                   <Star className="h-3 w-3 fill-amber-400 text-amber-400" />

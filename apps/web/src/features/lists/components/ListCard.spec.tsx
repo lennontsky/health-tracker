@@ -58,6 +58,26 @@ describe('ListCard', () => {
     expect(screen.getByText('Lista de Compras')).toBeTruthy();
     expect(screen.getByText('Café')).toBeTruthy();
     expect(screen.queryByTestId('linked-event-badge')).toBeNull();
+    expect(screen.queryByTestId('category-badge')).toBeNull();
+  });
+
+  it('deve renderizar a tag de categoria quando a lista possuir categoria definida', () => {
+    const listWithCategory: ListResponse = {
+      ...baseList,
+      category: 'Supermercado',
+    };
+
+    render(
+      <ListCard
+        list={listWithCategory}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />
+    );
+
+    const categoryBadge = screen.getByTestId('category-badge');
+    expect(categoryBadge).toBeTruthy();
+    expect(categoryBadge.textContent).toBe('Supermercado');
   });
 
   it('deve renderizar a badge contextual interativa quando a lista estiver vinculada a um evento', () => {

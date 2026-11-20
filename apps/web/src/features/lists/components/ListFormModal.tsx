@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import type { CreateListInput, ListResponse, ListVisibility } from '@health-tracker/shared';
+import {
+  type CreateListInput,
+  type ListResponse,
+  type ListVisibility,
+  DEFAULT_LIST_CATEGORIES,
+} from '@health-tracker/shared';
 import { X, Lock, Globe, Star } from 'lucide-react';
 
 interface ListFormModalProps {
@@ -22,6 +27,7 @@ export function ListFormModal({
   initialTitle,
 }: ListFormModalProps) {
   const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('');
   const [visibility, setVisibility] = useState<ListVisibility>('personal');
   const [notes, setNotes] = useState('');
   const [isFeatured, setIsFeatured] = useState(false);
@@ -34,12 +40,14 @@ export function ListFormModal({
     setIsSubmittingLocal(false);
     if (initialData) {
       setTitle(initialData.title);
+      setCategory(initialData.category ?? '');
       setVisibility(initialData.visibility);
       setNotes(initialData.notes ?? '');
       setIsFeatured(initialData.isFeatured);
       setEventId(initialData.eventId ?? null);
     } else {
       setTitle(initialTitle || '');
+      setCategory('');
       setVisibility('personal');
       setNotes('');
       setIsFeatured(false);
@@ -58,6 +66,7 @@ export function ListFormModal({
     try {
       await onSubmit({
         title: title.trim(),
+        category: category.trim() || undefined,
         visibility,
         notes: notes.trim(),
         isFeatured,
@@ -107,6 +116,40 @@ export function ListFormModal({
               placeholder="Ex: Compras de Mercado, Mala de Viagem..."
               className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-gray-600 dark:bg-gray-700"
             />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1">
+              Categoria <span className="text-xs font-normal text-gray-500 dark:text-gray-400">(opcional)</span>
+            </label>
+            <input
+              type="text"
+              maxLength={50}
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              placeholder="Ex: Compras, Viagem, Saúde, Rotina..."
+              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-gray-600 dark:bg-gray-700"
+            />
+            <div className="mt-2 flex flex-wrap gap-1.5 items-center">
+              <span className="text-xs text-gray-500 dark:text-gray-400">Sugestões:</span>
+              {DEFAULT_LIST_CATEGORIES.map((sug) => {
+                const isSelected = category.trim().toLowerCase() === sug.toLowerCase();
+                return (
+                  <button
+                    key={sug}
+                    type="button"
+                    onClick={() => setCategory(isSelected ? '' : sug)}
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-medium border transition ${
+                      isSelected
+                        ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                        : 'border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+                    }`}
+                  >
+                    {sug}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div>

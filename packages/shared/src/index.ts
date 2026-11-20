@@ -686,11 +686,22 @@ export type CalendarFeedItem = {
 // Schemas e Tipos: Listas Personalizadas (RF10)
 // ---------------------------------------------------------------------------
 
+export const DEFAULT_LIST_CATEGORIES = [
+  'Compras',
+  'Saúde',
+  'Viagem',
+  'Pessoal',
+  'Rotina',
+  'Trabalho',
+] as const;
+export type DefaultListCategory = (typeof DEFAULT_LIST_CATEGORIES)[number];
+
 export const listVisibilitySchema = z.enum(['personal', 'public']);
 export type ListVisibility = z.infer<typeof listVisibilitySchema>;
 
 export const createListSchema = z.object({
   title: z.string().min(1, 'Título é obrigatório').max(200),
+  category: z.string().max(50, 'Categoria deve ter no máximo 50 caracteres').trim().optional().nullable(),
   subjectId: z.string().uuid().optional().nullable(),
   eventId: z.string().uuid().optional().nullable(),
   visibility: listVisibilitySchema.default('personal'),
@@ -742,6 +753,7 @@ export interface ListEventSummary {
 export interface ListResponse {
   id: string;
   userId: string;
+  category?: string | null;
   subjectId?: string | null;
   eventId?: string | null;
   event?: ListEventSummary | null;

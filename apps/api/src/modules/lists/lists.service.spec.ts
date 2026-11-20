@@ -139,6 +139,22 @@ describe('Lists Service', () => {
     expect(result?.title).toBe('Mercado');
   });
 
+  it('should create a new list with category', async () => {
+    const input = {
+      title: 'Mala de Férias',
+      category: 'Viagem',
+      visibility: 'personal' as const,
+      notes: 'Roupas de banho',
+      isFeatured: false,
+    };
+    const result = await createList(mockUserId, input);
+
+    expect(result.title).toBe('Mala de Férias');
+    expect(result.category).toBe('Viagem');
+    expect(result.userId).toBe(mockUserId);
+    expect(db.insert).toHaveBeenCalled();
+  });
+
   it('should create a new list with eventId', async () => {
     const input = {
       title: 'Mala da Viagem',
