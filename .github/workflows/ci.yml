@@ -11,7 +11,7 @@ on:
 jobs:
   test:
     name: Run Unit Tests
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     services:
       postgres:
@@ -64,3 +64,4 @@ jobs:
         with:
           name: coverage-report
           path: coverage/
+          retention-days: 1
