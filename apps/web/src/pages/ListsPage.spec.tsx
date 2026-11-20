@@ -175,4 +175,63 @@ describe('ListsPage', () => {
 
     expect(screen.queryByTestId('mock-event-form-modal')).toBeNull();
   });
+
+  it('deve filtrar as listas ao clicar nos chips de categoria', () => {
+    const listWithCatA: ListResponse = {
+      ...mockListWithEvent,
+      id: 'list-cat-a',
+      title: 'Lista de Viagem',
+      category: 'Viagem',
+    };
+    const listWithCatB: ListResponse = {
+      ...mockListWithEvent,
+      id: 'list-cat-b',
+      title: 'Lista de Supermercado',
+      category: 'Compras',
+    };
+    const listUncategorized: ListResponse = {
+      ...mockListWithEvent,
+      id: 'list-no-cat',
+      title: 'Ideias Aleatórias',
+      category: null,
+    };
+
+    mockUseLists.mockReturnValue({
+      data: [listWithCatA, listWithCatB, listUncategorized],
+      isLoading: false,
+    });
+
+    render(<ListsPage />);
+
+    expect(screen.getByText('Lista de Viagem')).toBeTruthy();
+    expect(screen.getByText('Lista de Supermercado')).toBeTruthy();
+    expect(screen.getByText('Ideias Aleatórias')).toBeTruthy();
+
+    const categoryBar = screen.getByTestId('category-filter-bar');
+    expect(categoryBar).toBeTruthy();
+
+    // Filtrar por Compras
+    const comprasChip = screen.getByRole('button', { name: 'Compras' });
+    fireEvent.click(comprasChip);
+
+    expect(screen.queryByText('Lista de Viagem')).toBeNull();
+    expect(screen.getByText('Lista de Supermercado')).toBeTruthy();
+    expect(screen.queryByText('Ideias Aleatórias')).toBeNull();
+
+    // Filtrar por Sem categoria
+    const uncategorizedChip = screen.getByRole('button', { name: 'Sem categoria' });
+    fireEvent.click(uncategorizedChip);
+
+    expect(screen.queryByText('Lista de Viagem')).toBeNull();
+    expect(screen.queryByText('Lista de Supermercado')).toBeNull();
+    expect(screen.getByText('Ideias Aleatórias')).toBeTruthy();
+
+    // Voltar para Todas
+    const todasChip = screen.getByRole('button', { name: 'Todas' });
+    fireEvent.click(todasChip);
+
+    expect(screen.getByText('Lista de Viagem')).toBeTruthy();
+    expect(screen.getByText('Lista de Supermercado')).toBeTruthy();
+    expect(screen.getByText('Ideias Aleatórias')).toBeTruthy();
+  });
 });

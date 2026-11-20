@@ -25,6 +25,7 @@ export function ListsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingList, setEditingList] = useState<ListResponse | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Estados para visualização e edição do evento vinculado
@@ -93,10 +94,36 @@ export function ListsPage() {
     setIsEventFormOpen(true);
   };
 
-  const filteredLists = (lists ?? []).filter((l) =>
-    l.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    l.notes.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const availableCategories = useMemo(() => {
+    const categoriesSet = new Set<string>();
+    let hasUncategorized = false;
+
+    for (const list of lists ?? []) {
+      if (list.category && list.category.trim()) {
+        categoriesSet.add(list.category.trim());
+      } else {
+        hasUncategorized = true;
+      }
+    }
+
+    return {
+      categories: Array.from(categoriesSet).sort((a, b) => a.localeCompare(b)),
+      hasUncategorized,
+    };
+  }, [lists]);
+
+  const filteredLists = useMemo(() => {
+    return (lists ?? []).filter((l) => {
+      const matchesSearch =
+        l.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        l.notes.toLowerCase().includes(searchTerm.toLowerCase());
+      if (!matchesSearch) return false;
+
+      if (selectedCategory === 'all') return true;
+      if (selectedCategory === 'uncategorized') return !l.category || !l.category.trim();
+      return l.category?.trim().toLowerCase() === selectedCategory.toLowerCase();
+    });
+  }, [lists, searchTerm, selectedCategory]);
 
   return (
     <div className="space-y-6 pb-12">
@@ -126,7 +153,10 @@ export function ListsPage() {
       <div className="flex border-b border-gray-200 dark:border-gray-700">
         <button
           type="button"
-          onClick={() => setActiveTab('active')}
+          onClick={() => {
+            setActiveTab('active');
+            setSelectedCategory('all');
+          }}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
             activeTab === 'active'
               ? 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
@@ -138,7 +168,10 @@ export function ListsPage() {
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab('archived')}
+          onClick={() => {
+            setActiveTab('archived');
+            setSelectedCategory('all');
+          }}
           className={`flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
             activeTab === 'archived'
               ? 'border-emerald-600 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
@@ -150,16 +183,69 @@ export function ListsPage() {
         </button>
       </div>
 
-      {/* Filter / Search Bar */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Buscar listas por título ou anotações..."
-          className="w-full rounded-xl border border-gray-200 bg-white pl-9 pr-4 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
-        />
+      {/* Filter / Search Bar & Category Chips */}
+      <div className="space-y-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Buscar listas por título ou anotações..."
+            className="w-full rounded-xl border border-gray-200 bg-white pl-9 pr-4 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
+          />
+        </div>
+
+        {/* Category Filter Chips */}
+        {(availableCategories.categories.length > 0 || availableCategories.hasUncategorized) && (
+          <div className="flex flex-wrap items-center gap-2 pt-1" data-testid="category-filter-bar">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory('all')}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                selectedCategory === 'all'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+              }`}
+            >
+              Todas
+            </button>
+
+            {availableCategories.categories.map((cat) => {
+              const isSelected = selectedCategory.toLowerCase() === cat.toLowerCase();
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(isSelected ? 'all' : cat)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium border transition ${
+                    isSelected
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 font-semibold shadow-sm'
+                      : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700'
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+
+            {availableCategories.hasUncategorized && (
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedCategory(selectedCategory === 'uncategorized' ? 'all' : 'uncategorized')
+                }
+                className={`rounded-full px-3 py-1 text-xs font-medium border transition ${
+                  selectedCategory === 'uncategorized'
+                    ? 'border-emerald-600 bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 font-semibold shadow-sm'
+                    : 'border-dashed border-gray-300 bg-white text-gray-500 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700'
+                }`}
+              >
+                Sem categoria
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Loading state */}
@@ -183,7 +269,7 @@ export function ListsPage() {
             <ListCheck className="h-12 w-12 text-gray-300 dark:text-gray-600 mb-3" />
           )}
           <h3 className="text-base font-semibold text-gray-700 dark:text-gray-300">
-            {searchTerm
+            {searchTerm || selectedCategory !== 'all'
               ? activeTab === 'archived'
                 ? 'Nenhuma lista arquivada encontrada'
                 : 'Nenhuma lista encontrada'
@@ -192,13 +278,13 @@ export function ListsPage() {
                 : 'Nenhuma lista criada'}
           </h3>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 max-w-sm">
-            {searchTerm
-              ? 'Tente ajustar os termos de busca.'
+            {searchTerm || selectedCategory !== 'all'
+              ? 'Tente ajustar os termos de busca ou o filtro por categoria.'
               : activeTab === 'archived'
                 ? 'Listas concluídas ou passadas arquivadas aparecerão aqui.'
                 : 'Crie sua primeira lista de tarefas, mala de viagem ou notas com checklist.'}
           </p>
-          {!searchTerm && activeTab === 'active' && (
+          {!searchTerm && selectedCategory === 'all' && activeTab === 'active' && (
             <button
               type="button"
               onClick={handleOpenCreateModal}

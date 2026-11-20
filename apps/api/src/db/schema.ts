@@ -419,6 +419,7 @@ export const lists = pgTable(
     subjectId: uuid('subject_id'),
     eventId: uuid('event_id').references(() => events.id, { onDelete: 'set null' }),
     title: text('title').notNull(),
+    category: text('category'),
     visibility: text('visibility', { enum: ['personal', 'public'] }).notNull().default('personal'),
     notes: text('notes').notNull().default(''),
     isFeatured: boolean('is_featured').notNull().default(false),
