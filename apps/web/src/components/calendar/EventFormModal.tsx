@@ -304,7 +304,7 @@ export function EventFormModal({
       } else {
         const res = await createEventMutation.mutateAsync(payload as any);
         const createdEvent = (res as any)?.event ?? res;
-        if (!duplicateItem && createdEvent?.id) {
+        if (!duplicateItem && !isExerciseTag && createdEvent?.id) {
           setSuggestedEvent({
             id: createdEvent.id,
             title: createdEvent.title || title.trim(),
