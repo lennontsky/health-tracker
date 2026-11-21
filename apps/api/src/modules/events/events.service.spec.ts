@@ -245,4 +245,94 @@ describe('Events Service', () => {
     expect(result.event.emoji).toBe('💊');
     expect(db.insert).toHaveBeenCalled();
   });
+
+  it('deve compartilhar fotos e atividades entre todos os membros da mesma família (familyId) mantendo o autor de cada postagem', async () => {
+    vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({
+      id: 'user-1',
+      familyId: 'fam-1',
+      name: 'Clara',
+      avatarUrl: '/uploads/avatars/clara.jpg',
+    } as any);
+
+    vi.mocked(db.query.users.findMany).mockResolvedValueOnce([
+      {
+        id: 'user-1',
+        familyId: 'fam-1',
+        name: 'Clara',
+        avatarUrl: '/uploads/avatars/clara.jpg',
+      },
+      {
+        id: 'user-2',
+        familyId: 'fam-1',
+        name: 'Lennon',
+        avatarUrl: '/uploads/avatars/lennon.jpg',
+      },
+    ] as any);
+
+    vi.mocked(db.query.events.findMany).mockResolvedValueOnce([
+      {
+        id: 'ev-clara',
+        userId: 'user-1',
+        familyId: 'fam-1',
+        subjectId: null,
+        title: 'Pilates',
+        startTime: '2026-10-20T09:00:00.000Z',
+        endTime: '2026-10-20T10:00:00.000Z',
+        activityCategoryId: 'pilates',
+        photoUrl: '/uploads/events/clara-pilates.jpg',
+        isAllDay: false,
+        isRecurring: false,
+        createdAt: '2026-10-20T09:00:00.000Z',
+        tag: { id: 'tag-ex', name: 'Exercício' },
+        reactions: [],
+      },
+      {
+        id: 'ev-lennon',
+        userId: 'user-1',
+        familyId: 'fam-1',
+        subjectId: 'user-2',
+        title: 'Musculação',
+        startTime: '2026-10-20T11:00:00.000Z',
+        endTime: '2026-10-20T12:00:00.000Z',
+        activityCategoryId: 'gym',
+        photoUrl: '/uploads/events/lennon-gym.jpg',
+        isAllDay: false,
+        isRecurring: false,
+        createdAt: '2026-10-20T11:00:00.000Z',
+        tag: { id: 'tag-ex', name: 'Exercício' },
+        reactions: [],
+      },
+      {
+        id: 'ev-other-family',
+        userId: 'user-99',
+        familyId: 'fam-other',
+        subjectId: null,
+        title: 'Corrida Externa',
+        startTime: '2026-10-20T13:00:00.000Z',
+        endTime: '2026-10-20T14:00:00.000Z',
+        activityCategoryId: 'running',
+        photoUrl: '/uploads/events/other.jpg',
+        isAllDay: false,
+        isRecurring: false,
+        createdAt: '2026-10-20T13:00:00.000Z',
+        tag: { id: 'tag-ex', name: 'Exercício' },
+        reactions: [],
+      },
+    ] as any);
+
+    // Mesmo quando outro membro (user-2) está selecionado no perfil ativo, o feed retorna todas as postagens da família fam-1
+    const feed = await getPhysicalActivitiesFeed('user-1', 'user-2');
+
+    expect(feed).toHaveLength(2);
+    expect(feed[0].id).toBe('ev-lennon');
+    expect(feed[0].subjectName).toBe('Lennon');
+    expect(feed[0].subjectAvatarUrl).toBe('/uploads/avatars/lennon.jpg');
+    expect(feed[0].photoUrl).toBe('/uploads/events/lennon-gym.jpg');
+
+    expect(feed[1].id).toBe('ev-clara');
+    expect(feed[1].userName).toBe('Clara');
+    expect(feed[1].userAvatarUrl).toBe('/uploads/avatars/clara.jpg');
+    expect(feed[1].subjectName).toBeNull();
+    expect(feed[1].photoUrl).toBe('/uploads/events/clara-pilates.jpg');
+  });
 });

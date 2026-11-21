@@ -411,14 +411,15 @@ export async function removeEventReaction(
 
 export async function getPhysicalActivitiesFeed(
   userId: string,
-  subjectId?: string,
+  _subjectId?: string,
 ): Promise<PolaroidActivityPost[]> {
-  const { familyUsers, familyDeps } = await getFamilyDirectory(userId);
+  const { familyId, familyUsers, familyDeps } = await getFamilyDirectory(userId);
   const familyUserIds = familyUsers.map((u) => u.id);
+  const familyDepIds = familyDeps.map((d) => d.id);
   const userMap = new Map(familyUsers.map((u) => [u.id, u]));
   const depMap = new Map(familyDeps.map((d) => [d.id, d]));
 
-  // Busca todos os eventos onde a tag Ã© "ExercÃ­cio" (ou activityCategoryId nÃ£o nulo)
+  // Busca todos os eventos onde a tag é "Exercício" (ou activityCategoryId não nulo)
   const allEvents = await db.query.events.findMany({
     with: {
       tag: true,
@@ -431,15 +432,18 @@ export async function getPhysicalActivitiesFeed(
     orderBy: [asc(events.startTime)],
   });
 
-  // Filtra eventos que pertencem ao usuÃ¡rio/famÃ­lia e sÃ£o de exercÃ­cio
+  // Filtra eventos que pertencem ao escopo familiar (familyId, membros ou dependentes) e são de exercício
   const filteredEvents = allEvents.filter((ev) => {
-    const isFromFamily =
+    const matchesFamilyId = Boolean(familyId && ev.familyId && ev.familyId === familyId);
+    const matchesFamilyUser =
       familyUserIds.length > 0 ? familyUserIds.includes(ev.userId) : ev.userId === userId;
-    if (!isFromFamily) return false;
+    const matchesFamilySubject = Boolean(
+      ev.subjectId &&
+        (familyUserIds.includes(ev.subjectId) || familyDepIds.includes(ev.subjectId)),
+    );
 
-    if (subjectId && ev.subjectId !== subjectId) {
-      return false;
-    }
+    const isFromFamily = matchesFamilyId || matchesFamilyUser || matchesFamilySubject;
+    if (!isFromFamily) return false;
 
     const tagName = ev.tag?.name
       ?.trim()
@@ -450,10 +454,10 @@ export async function getPhysicalActivitiesFeed(
     return isExercise;
   });
 
-  // Mapeia para PolaroidActivityPost
+  // Mapeia para PolaroidActivityPost preservando o autor real da postagem
   const posts: PolaroidActivityPost[] = filteredEvents.map((ev) => {
-    const user = userMap.get(ev.userId);
-    const subject = ev.subjectId ? (depMap.get(ev.subjectId) || userMap.get(ev.subjectId)) : null;
+    const user = userMap.get(ev.createdByUserId || ev.userId) || userMap.get(ev.userId);
+    const subject = ev.subjectId ? (userMap.get(ev.subjectId) || depMap.get(ev.subjectId)) : null;
 
     const catObj = ev.activityCategoryId
       ? EXERCISE_CATEGORIES.find((c) => c.id === ev.activityCategoryId)

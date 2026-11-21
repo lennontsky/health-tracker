@@ -136,10 +136,9 @@ export function useUploadEventPhoto() {
 }
 
 export function usePhysicalActivitiesFeed() {
-  const { activeSubjectId } = useSubject();
   return useQuery({
-    queryKey: queryKeys.physicalActivities.feed(activeSubjectId),
-    queryFn: () => physicalActivitiesApi.getFeed(activeSubjectId),
+    queryKey: queryKeys.physicalActivities.feed(),
+    queryFn: () => physicalActivitiesApi.getFeed(),
   });
 }
 

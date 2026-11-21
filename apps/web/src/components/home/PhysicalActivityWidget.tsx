@@ -269,7 +269,7 @@ export function PhysicalActivityWidget({
                         <div className="flex items-center gap-2">
                           <UserAvatar
                             name={post.subjectName || post.userName}
-                            avatarUrl={post.subjectAvatarUrl || post.userAvatarUrl}
+                            avatarUrl={post.subjectName ? post.subjectAvatarUrl : post.userAvatarUrl}
                             size="sm"
                             className="h-6 w-6 ring-1 ring-orange-200 dark:ring-orange-900"
                           />
