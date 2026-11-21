@@ -7,6 +7,7 @@ dist/
 *.db-shm
 *.dump
 *.tar.gz
+*-backup-*.json
 data/
 uploads/
 apps/api/data/
