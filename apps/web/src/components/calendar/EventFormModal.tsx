@@ -582,7 +582,13 @@ export function EventFormModal({
               </label>
               <select
                 value={activityCategoryId}
-                onChange={(e) => setActivityCategoryId(e.target.value)}
+                onChange={(e) => {
+                  const newCategoryId = e.target.value;
+                  setActivityCategoryId(newCategoryId);
+                  const newCategoryLabel =
+                    EXERCISE_CATEGORIES.find((c) => c.id === newCategoryId)?.label || 'Exercício';
+                  setTitle(newCategoryLabel);
+                }}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 data-testid="exercise-category-select"
               >

@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import fs from 'node:fs';
 import {
   listEvents,
   createEvent,
+  updateEvent,
+  deleteEvent,
   addEventReaction,
   removeEventReaction,
   getPhysicalActivitiesFeed,
-  getWeeklyPhysicalActivityFrequency,
 } from './events.service.js';
 import { db } from '../../db/client.js';
 import * as tagsService from '../tags/tags.service.js';
@@ -22,8 +24,8 @@ vi.mock('../../db/client.js', () => {
           findMany: vi.fn().mockResolvedValue([]),
         },
         events: {
-          findMany: vi.fn().mockResolvedValue([{ id: 'ev-1', title: 'ReuniÃ£o' }]),
-          findFirst: vi.fn().mockResolvedValue({ id: 'ev-1', title: 'ReuniÃ£o' }),
+          findMany: vi.fn().mockResolvedValue([{ id: 'ev-1', title: 'Reunião' }]),
+          findFirst: vi.fn().mockResolvedValue({ id: 'ev-1', title: 'Reunião' }),
         },
         eventReactions: {
           findFirst: vi.fn().mockResolvedValue(null),
@@ -31,6 +33,8 @@ vi.mock('../../db/client.js', () => {
       },
       insert: vi.fn().mockReturnThis(),
       values: vi.fn().mockReturnThis(),
+      update: vi.fn().mockReturnThis(),
+      set: vi.fn().mockReturnThis(),
       delete: vi.fn().mockReturnThis(),
       where: vi.fn().mockReturnThis(),
       returning: vi.fn().mockReturnValue([{ id: 'mock-id' }]),
@@ -244,5 +248,58 @@ describe('Events Service', () => {
     expect(result.event.title).toBe('Tomar antibiótico');
     expect(result.event.emoji).toBe('💊');
     expect(db.insert).toHaveBeenCalled();
+  });
+
+  it('deve remover foto antiga do disco ao atualizar ou excluir evento com photoUrl', async () => {
+    const unlinkSpy = vi.spyOn(fs.promises, 'unlink').mockResolvedValue(undefined);
+
+    vi.mocked(db.query.events.findFirst)
+      .mockResolvedValueOnce({
+        id: 'ev-photo-1',
+        userId: 'user-1',
+        title: 'Pilates',
+        photoUrl: '/uploads/events/old-photo.jpg',
+        startTime: '2026-10-20T09:00:00.000Z',
+        endTime: '2026-10-20T10:00:00.000Z',
+        isRecurring: false,
+        recurrenceRule: null,
+      } as any)
+      .mockResolvedValueOnce({
+        id: 'ev-photo-1',
+        userId: 'user-1',
+        title: 'Musculação',
+        photoUrl: '/uploads/events/new-photo.jpg',
+        startTime: '2026-10-20T09:00:00.000Z',
+        endTime: '2026-10-20T10:00:00.000Z',
+        isRecurring: false,
+        recurrenceRule: null,
+      } as any);
+
+    await updateEvent('user-1', 'ev-photo-1', {
+      title: 'Musculação',
+      activityCategoryId: 'musculacao',
+      photoUrl: '/uploads/events/new-photo.jpg',
+    });
+
+    expect(unlinkSpy).toHaveBeenCalledTimes(1);
+    expect(unlinkSpy.mock.calls[0][0]).toContain('old-photo.jpg');
+
+    vi.mocked(db.query.events.findFirst).mockResolvedValueOnce({
+      id: 'ev-photo-1',
+      userId: 'user-1',
+      title: 'Musculação',
+      photoUrl: '/uploads/events/new-photo.jpg',
+      startTime: '2026-10-20T09:00:00.000Z',
+      endTime: '2026-10-20T10:00:00.000Z',
+      isRecurring: false,
+      recurrenceRule: null,
+    } as any);
+
+    const deleted = await deleteEvent('user-1', 'ev-photo-1');
+    expect(deleted).toEqual({ id: 'ev-photo-1' });
+    expect(unlinkSpy).toHaveBeenCalledTimes(2);
+    expect(unlinkSpy.mock.calls[1][0]).toContain('new-photo.jpg');
+
+    unlinkSpy.mockRestore();
   });
 });

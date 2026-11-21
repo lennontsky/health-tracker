@@ -22,7 +22,7 @@ type PhysicalActivityWidgetProps = {
   onOpenRetroactiveRegister?: (dateStr: string) => void;
   onOpenNewActivity?: () => void;
   onEditActivity?: (post: PolaroidActivityPost) => void;
-  onDeleteActivity?: (post: PolaroidActivityPost) => void;
+  onDeleteActivity?: (post: PolaroidActivityPost) => void | Promise<void>;
 };
 
 export function PhysicalActivityWidget({
@@ -37,6 +37,8 @@ export function PhysicalActivityWidget({
   const removeReactionMutation = useRemoveActivityReaction();
 
   const [hoveredPostId, setHoveredPostId] = useState<string | null>(null);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handleToggleReaction = (post: PolaroidActivityPost, emoji: string) => {
     const existing = post.reactions.find((r) => r.emoji === emoji);
@@ -246,7 +248,7 @@ export function PhysicalActivityWidget({
                             {onDeleteActivity && (
                               <button
                                 type="button"
-                                onClick={() => onDeleteActivity(post)}
+                                onClick={() => setConfirmingDeleteId(post.id)}
                                 title="Excluir atividade"
                                 aria-label="Excluir atividade"
                                 className="rounded-md p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
@@ -256,6 +258,47 @@ export function PhysicalActivityWidget({
                             )}
                           </div>
                         </div>
+
+                        {confirmingDeleteId === post.id && onDeleteActivity && (
+                          <div
+                            data-testid={`delete-confirm-panel-${post.id}`}
+                            className="mt-2 rounded-lg border border-red-200 bg-red-50/90 p-2.5 text-xs dark:border-red-900/60 dark:bg-red-950/50"
+                          >
+                            <p className="font-semibold text-red-800 dark:text-red-200">
+                              Excluir esta atividade?
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-red-600 dark:text-red-300">
+                              Remove o evento do calendário, a foto e as reações do mural.
+                            </p>
+                            <div className="mt-2 flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                disabled={deletingId === post.id}
+                                onClick={() => setConfirmingDeleteId(null)}
+                                className="rounded-md px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-white/80 dark:text-slate-300 dark:hover:bg-slate-800"
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deletingId === post.id}
+                                aria-label="Confirmar exclusão"
+                                onClick={async () => {
+                                  setDeletingId(post.id);
+                                  try {
+                                    await onDeleteActivity(post);
+                                  } finally {
+                                    setDeletingId(null);
+                                    setConfirmingDeleteId(null);
+                                  }
+                                }}
+                                className="rounded-md bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:opacity-50"
+                              >
+                                {deletingId === post.id ? 'Excluindo...' : 'Confirmar exclusão'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
 
                         {post.description && (
                           <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 line-clamp-2">

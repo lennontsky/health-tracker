@@ -179,7 +179,7 @@ describe('PhysicalActivityWidget', () => {
     expect(onEditActivity).toHaveBeenCalledWith(mockPost);
   });
 
-  it('deve disparar onDeleteActivity ao clicar no botão de excluir do card polaroid', () => {
+  it('deve exibir painel de confirmação ao clicar em excluir e disparar onDeleteActivity apenas após confirmar', () => {
     const mockPost = {
       id: 'event-1',
       eventId: 'event-1',
@@ -210,6 +210,20 @@ describe('PhysicalActivityWidget', () => {
 
     const deleteBtn = screen.getByRole('button', { name: 'Excluir atividade' });
     fireEvent.click(deleteBtn);
+
+    // Painel de confirmação deve aparecer antes de excluir
+    expect(screen.getByTestId('delete-confirm-panel-event-1')).toBeTruthy();
+    expect(onDeleteActivity).not.toHaveBeenCalled();
+
+    // Testa cancelamento
+    const cancelBtn = screen.getByRole('button', { name: 'Cancelar' });
+    fireEvent.click(cancelBtn);
+    expect(screen.queryByTestId('delete-confirm-panel-event-1')).toBeNull();
+
+    // Reabre e confirma exclusão
+    fireEvent.click(deleteBtn);
+    const confirmBtn = screen.getByRole('button', { name: 'Confirmar exclusão' });
+    fireEvent.click(confirmBtn);
 
     expect(onDeleteActivity).toHaveBeenCalledWith(mockPost);
   });

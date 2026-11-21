@@ -379,21 +379,25 @@ export function HomePage() {
                           type: 'event',
                           title: post.title,
                           description: post.description || null,
+                          location: post.location || null,
                           startTime: post.startTime,
                           endTime: post.endTime,
                           isAllDay: post.isAllDay,
                           tagId: exerciseTag?.id || null,
                           tag: exerciseTag || null,
+                          subjectId: post.subjectId || null,
                           activityCategoryId: post.activityCategoryId || null,
                           durationMinutes: post.durationMinutes || null,
                           photoUrl: post.photoUrl || null,
                           isRecurring: post.isRecurring,
+                          recurrence: post.recurrence || null,
                           originalItem: {
                             id: post.eventId,
                             userId: post.userId,
+                            subjectId: post.subjectId || null,
                             title: post.title,
                             description: post.description || null,
-                            location: null,
+                            location: post.location || null,
                             startTime: post.startTime,
                             endTime: post.endTime,
                             isAllDay: post.isAllDay,
@@ -401,18 +405,18 @@ export function HomePage() {
                             activityCategoryId: post.activityCategoryId || null,
                             durationMinutes: post.durationMinutes || null,
                             photoUrl: post.photoUrl || null,
+                            isRecurring: post.isRecurring,
+                            recurrence: post.recurrence || null,
                             createdAt: post.createdAt,
                           },
                         });
                         setActiveModal('physicalActivity');
                       }}
                       onDeleteActivity={async (post: PolaroidActivityPost) => {
-                        if (confirm(`Deseja realmente excluir o treino "${post.title}"?`)) {
-                          try {
-                            await deleteEventMutation.mutateAsync(post.eventId);
-                          } catch (err) {
-                            console.error('Falha ao excluir treino:', err);
-                          }
+                        try {
+                          await deleteEventMutation.mutateAsync(post.eventId);
+                        } catch (err) {
+                          console.error('Falha ao excluir treino:', err);
                         }
                       }}
                     />
