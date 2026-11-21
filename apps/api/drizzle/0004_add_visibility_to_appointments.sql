@@ -1,0 +1,2 @@
+ALTER TABLE "appointments" ADD COLUMN "visibility" text DEFAULT 'personal' NOT NULL;--> statement-breakpoint
+ALTER TABLE "appointments" ADD CONSTRAINT "appointments_visibility_valid" CHECK ("appointments"."visibility" IN ('personal', 'public'));

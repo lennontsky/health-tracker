@@ -208,4 +208,39 @@ describe('AppointmentFormModal', () => {
     expect(customBtn.className).toContain('bg-indigo-600');
     expect(screen.getByLabelText(/Data e hora de término/i)).not.toBeNull();
   });
+
+  it('deve iniciar com visibilidade Pessoal por padrão e permitir alterar para Pública', async () => {
+    renderComponent({ open: true, onClose: mockOnClose });
+
+    const personalBtn = screen.getByRole('button', { name: /Pessoal/i });
+    const publicBtn = screen.getByRole('button', { name: /Pública/i });
+
+    expect(personalBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(publicBtn.getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(publicBtn);
+
+    expect(personalBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(publicBtn.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.change(screen.getByLabelText(/Especialidade/i), {
+      target: { value: 'Pediatria' },
+    });
+    fireEvent.change(screen.getByLabelText(/Profissional/i), {
+      target: { value: 'Dr. Lucas' },
+    });
+
+    const submitBtn = screen.getByRole('button', { name: /Salvar/i });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(mockMutateAsyncCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          specialty: 'Pediatria',
+          professionalName: 'Dr. Lucas',
+          visibility: 'public',
+        }),
+      );
+    });
+  });
 });

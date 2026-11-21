@@ -1,12 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AppointmentInput, AppointmentStatus, RecurrenceScope } from '@health-tracker/shared';
+import {
+  DEFAULT_USER_ID,
+  type AppointmentInput,
+  type AppointmentStatus,
+  type RecurrenceScope,
+} from '@health-tracker/shared';
 import { appointmentsApi } from '../../../api';
 import { queryKeys } from '../../../lib/query-keys';
 import { useSubject } from '../../../contexts/SubjectContext';
 
 export function useAppointments(status?: AppointmentStatus, subjectIdOverride?: string) {
   const { activeSubjectId } = useSubject();
-  const effectiveSubjectId = subjectIdOverride ?? activeSubjectId;
+  const effectiveSubjectId = subjectIdOverride ?? (activeSubjectId || DEFAULT_USER_ID);
   return useQuery({
     queryKey: queryKeys.appointments(status, effectiveSubjectId),
     queryFn: () => appointmentsApi.list(status, effectiveSubjectId),
@@ -35,7 +40,7 @@ export function useCreateAppointment() {
     mutationFn: (input: AppointmentInput) =>
       appointmentsApi.create({
         ...input,
-        subjectId: input.subjectId ?? activeSubjectId,
+        subjectId: input.subjectId ?? (activeSubjectId || DEFAULT_USER_ID),
       }),
     onSuccess: () => invalidateAppointments(queryClient),
   });

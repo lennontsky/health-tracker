@@ -2,6 +2,7 @@ import { and, asc, eq, gte, isNotNull, lte, or } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { appointments, events, financeRecurringBills, financeTransactions } from '../../db/schema.js';
 import type { CalendarFeedItem } from '@health-tracker/shared';
+import { buildAppointmentVisibilityCondition } from '../appointments/appointments.service.js';
 
 const COLOR_NAME_TO_HEX: Record<string, string> = {
   indigo: '#6366f1',
@@ -578,9 +579,14 @@ export async function getCalendarFeed(
     recurringApptConditions.push(eq(appointments.subjectId, filters.subjectId));
   }
 
-  const whereApptCondition = or(
-    and(...nonRecurringApptConditions),
-    and(...recurringApptConditions)
+  const apptVisibility = buildAppointmentVisibilityCondition(userId, filters.subjectId);
+
+  const whereApptCondition = and(
+    apptVisibility,
+    or(
+      and(...nonRecurringApptConditions),
+      and(...recurringApptConditions)
+    ),
   );
 
   const [eventsList, appointmentsList, recurringBillsList, paidTxs] = await Promise.all([
