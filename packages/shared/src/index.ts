@@ -826,6 +826,7 @@ export interface PolaroidActivityPost {
   subjectAvatarUrl?: string | null;
   title: string;
   description?: string | null;
+  location?: string | null;
   activityCategoryId?: string | null;
   activityCategoryLabel?: string | null;
   durationMinutes?: number | null;
@@ -834,6 +835,7 @@ export interface PolaroidActivityPost {
   endTime: string;
   isAllDay: boolean;
   isRecurring: boolean;
+  recurrence?: RecurrenceRule | null;
   createdAt: string;
   reactions: ActivityReactionItem[];
 }

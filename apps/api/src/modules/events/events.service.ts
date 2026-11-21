@@ -48,6 +48,18 @@ export async function uploadEventPhoto(photo: { buffer: Buffer; filename: string
   return { photoUrl: `/uploads/events/${fileName}` };
 }
 
+export async function deleteEventPhotoFile(photoUrl: string | null | undefined): Promise<void> {
+  if (!photoUrl || !photoUrl.startsWith('/uploads/events/')) return;
+  const fileName = photoUrl.replace('/uploads/events/', '');
+  if (!fileName) return;
+  const filePath = join(eventUploadsDir, fileName);
+  try {
+    await fs.promises.unlink(filePath);
+  } catch {
+    // Arquivo pode já não existir no disco; ignora silenciosamente
+  }
+}
+
 async function getUserFamilyId(userId: string) {
   const currentUser = await db.query.users.findFirst({
     where: eq(users.id, userId),
@@ -226,6 +238,9 @@ export async function updateEvent(userId: string, id: string, data: UpdateEventI
   }
   if (data.photoUrl !== undefined) {
     updateValues.photoUrl = data.photoUrl;
+    if (existing.photoUrl && data.photoUrl !== existing.photoUrl) {
+      await deleteEventPhotoFile(existing.photoUrl);
+    }
   }
   if (data.emoji !== undefined) {
     updateValues.emoji = data.emoji;
@@ -260,6 +275,9 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
   const masterId = existing.recurringEventId || existing.id;
 
   if (scope === 'all' || !scope) {
+    if (existing.photoUrl) {
+      await deleteEventPhotoFile(existing.photoUrl);
+    }
     await db
       .update(lists)
       .set({ isArchived: true, isFeatured: false })
@@ -274,8 +292,11 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
     const fromDateStr = from.slice(0, 10);
     const masterDateStr = existing.startTime.slice(0, 10);
 
-    // Se excluindo da data inicial do master ou antes, exclui toda a sÃ©rie
+    // Se excluindo da data inicial do master ou antes, exclui toda a série
     if (fromDateStr <= masterDateStr) {
+      if (existing.photoUrl) {
+        await deleteEventPhotoFile(existing.photoUrl);
+      }
       await db
         .update(lists)
         .set({ isArchived: true, isFeatured: false })
@@ -473,6 +494,15 @@ export async function getPhysicalActivitiesFeed(
       createdAt: r.createdAt,
     }));
 
+    let parsedRecurrence = null;
+    if (ev.recurrenceRule) {
+      try {
+        parsedRecurrence = JSON.parse(ev.recurrenceRule);
+      } catch {
+        parsedRecurrence = null;
+      }
+    }
+
     return {
       id: ev.id,
       eventId: ev.id,
@@ -484,6 +514,7 @@ export async function getPhysicalActivitiesFeed(
       subjectAvatarUrl: (subject as any)?.avatarUrl || null,
       title: ev.title,
       description: ev.description || null,
+      location: ev.location || null,
       activityCategoryId: ev.activityCategoryId || null,
       activityCategoryLabel: catObj?.label || ev.activityCategoryId || null,
       durationMinutes: ev.durationMinutes || null,
@@ -492,6 +523,7 @@ export async function getPhysicalActivitiesFeed(
       endTime: ev.endTime,
       isAllDay: Boolean(ev.isAllDay),
       isRecurring: Boolean(ev.isRecurring),
+      recurrence: parsedRecurrence,
       createdAt: ev.createdAt,
       reactions: formattedReactions,
     };
