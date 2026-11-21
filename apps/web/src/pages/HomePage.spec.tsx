@@ -263,4 +263,24 @@ describe('HomePage - Atalhos Rápidos Personalizáveis', () => {
       expect(badge.textContent).toBe('Planejado');
     });
   });
+
+  describe('Personalização de Blocos da Home', () => {
+    it('deve renderizar o botão Personalizar Home', () => {
+      renderComponent();
+
+      const btns = screen.getAllByLabelText('Personalizar blocos da Home');
+      expect(btns.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('deve abrir o modal de personalização da tela inicial ao clicar no botão', () => {
+      renderComponent();
+
+      const btns = screen.getAllByLabelText('Personalizar blocos da Home');
+      fireEvent.click(btns[0]);
+
+      expect(screen.getByText('Personalizar Tela Inicial')).toBeTruthy();
+      expect(screen.getAllByText('Medicamentos do Dia').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('Cardápio de Hoje').length).toBeGreaterThanOrEqual(1);
+    });
+  });
 });

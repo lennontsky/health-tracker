@@ -10,6 +10,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { relations, sql } from 'drizzle-orm';
+import type { HomeWidgetConfig } from '@health-tracker/shared';
 
 // ----------------------------------------------------------------------
 // TABELAS NATIVAS POSTGRESQL (35 TABELAS)
@@ -900,3 +901,29 @@ export const mealPlansRelations = relations(mealPlans, ({ one }) => ({
   recipe: one(recipes, { fields: [mealPlans.recipeId], references: [recipes.id] }),
   meal: one(meals, { fields: [mealPlans.mealId], references: [meals.id] }),
 }));
+
+export const userPreferences = pgTable(
+  'user_preferences',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    subjectId: uuid('subject_id'),
+    homeWidgets: jsonb('home_widgets')
+      .$type<HomeWidgetConfig[]>()
+      .notNull(),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => ({
+    userIdIdx: index('user_preferences_user_id_idx').on(table.userId),
+    subjectIdIdx: index('user_preferences_subject_id_idx').on(table.subjectId),
+    userSubjectIdx: index('user_preferences_user_subject_idx').on(table.userId, table.subjectId),
+  }),
+);
+
+export const userPreferencesRelations = relations(userPreferences, ({ one }) => ({
+  user: one(users, { fields: [userPreferences.userId], references: [users.id] }),
+}));
+
