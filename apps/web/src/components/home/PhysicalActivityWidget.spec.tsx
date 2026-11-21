@@ -290,4 +290,67 @@ describe('PhysicalActivityWidget', () => {
     expect(claraAvatarImg.getAttribute('src')).toBe('/uploads/avatars/clara.jpg');
     expect(screen.queryByAltText('Lennon')).toBeNull();
   });
+
+  it('deve renderizar layout Polaroid sem foto com proporção aspect-[4/3] e permitir navegar entre semanas indicando dias esperados (scheduled)', () => {
+    const postWithoutPhoto = {
+      id: 'event-no-photo',
+      eventId: 'event-no-photo',
+      userId: 'user-1',
+      userName: 'Clara',
+      title: 'Musculação',
+      activityCategoryLabel: 'Musculação',
+      durationMinutes: 45,
+      photoUrl: null,
+      startTime: '2026-10-12T10:00:00.000Z',
+      endTime: '2026-10-12T10:45:00.000Z',
+      isAllDay: false,
+      isRecurring: false,
+      createdAt: '2026-10-12T09:00:00.000Z',
+      reactions: [],
+    };
+
+    vi.mocked(calendarHooks.usePhysicalActivitiesFeed).mockReturnValue({
+      data: [postWithoutPhoto],
+      isLoading: false,
+    } as any);
+
+    vi.mocked(calendarHooks.useWeeklyPhysicalActivityFrequency).mockReturnValue({
+      data: {
+        weekNumber: 42,
+        weekLabel: 'Semana 42',
+        startDate: '2026-10-11',
+        endDate: '2026-10-17',
+        days: [
+          { date: '2026-10-11', dayOfWeek: 0, dayLabel: 'D', status: 'none' },
+          { date: '2026-10-12', dayOfWeek: 1, dayLabel: 'S', status: 'completed', eventTitle: 'Musculação' },
+          { date: '2026-10-14', dayOfWeek: 3, dayLabel: 'Q', status: 'scheduled', eventTitle: 'Pilates' },
+        ],
+      },
+      isLoading: false,
+    } as any);
+
+    renderWidget();
+
+    // Verifica placeholder Polaroid sem foto com aspect-[4/3] e badge de duração
+    const placeholder = screen.getByTestId('polaroid-placeholder-event-no-photo');
+    expect(placeholder).toBeTruthy();
+    expect(placeholder.className).toContain('aspect-[4/3]');
+    expect(screen.getByText('45 min')).toBeTruthy();
+
+    // Verifica indicador de dia esperado (scheduled) com estilo distinto
+    const scheduledDay = screen.getByLabelText('Dia Q - scheduled');
+    expect(scheduledDay).toBeTruthy();
+    expect(scheduledDay.getAttribute('title')).toContain('Exercício esperado (Pilates)');
+
+    // Navega para semana anterior e próxima semana
+    const prevWeekBtn = screen.getByRole('button', { name: 'Semana anterior' });
+    fireEvent.click(prevWeekBtn);
+    expect(calendarHooks.useWeeklyPhysicalActivityFrequency).toHaveBeenLastCalledWith(
+      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    );
+
+    const nextWeekBtn = screen.getByRole('button', { name: 'Próxima semana' });
+    fireEvent.click(nextWeekBtn);
+    expect(calendarHooks.useWeeklyPhysicalActivityFrequency).toHaveBeenLastCalledWith(undefined);
+  });
 });

@@ -8,6 +8,7 @@ import {
   addEventReaction,
   removeEventReaction,
   getPhysicalActivitiesFeed,
+  getWeeklyPhysicalActivityFrequency,
 } from './events.service.js';
 import { db } from '../../db/client.js';
 import * as tagsService from '../tags/tags.service.js';
@@ -391,5 +392,59 @@ describe('Events Service', () => {
     expect(unlinkSpy.mock.calls[1][0]).toContain('new-photo.jpg');
 
     unlinkSpy.mockRestore();
+  });
+
+  it('deve calcular frequência semanal com recorrências, diferenciando dias concluídos, perdidos e planejados', async () => {
+    const recurringRule = JSON.stringify({
+      frequency: 'weekly',
+      interval: 1,
+      daysOfWeek: [1, 3, 5], // Segunda, Quarta, Sexta
+      endType: 'never',
+    });
+
+    // 1ª chamada a findMany (dentro de getPhysicalActivitiesFeed)
+    // 2ª chamada a findMany (dentro de getWeeklyPhysicalActivityFrequency para recurringExerciseEvents)
+    vi.mocked(db.query.events.findMany)
+      .mockResolvedValueOnce([
+        {
+          id: 'ev-completed-mon',
+          userId: 'user-1',
+          title: 'Pilates',
+          startTime: '2026-10-05T10:00:00.000Z', // Segunda-feira (passado)
+          endTime: '2026-10-05T11:00:00.000Z',
+          activityCategoryId: 'pilates',
+          isAllDay: false,
+          isRecurring: false,
+          createdAt: '2026-10-05T09:00:00.000Z',
+          tag: { id: 'tag-ex', name: 'Exercício' },
+          reactions: [],
+        },
+      ] as any)
+      .mockResolvedValueOnce([
+        {
+          id: 'ev-rec-1',
+          userId: 'user-1',
+          title: 'Pilates Recorrente',
+          startTime: '2026-10-01T10:00:00.000Z',
+          endTime: '2026-10-01T11:00:00.000Z',
+          activityCategoryId: 'pilates',
+          isAllDay: false,
+          isRecurring: true,
+          recurrenceRule: recurringRule,
+          createdAt: '2026-10-01T09:00:00.000Z',
+          tag: { id: 'tag-ex', name: 'Exercício' },
+        },
+      ] as any);
+
+    const freq = await getWeeklyPhysicalActivityFrequency('user-1', '2026-10-07');
+
+    expect(freq.days).toHaveLength(7);
+    // Domingo (0) -> none
+    expect(freq.days[0].status).toBe('none');
+    // Segunda (1) -> completed (ev-completed-mon registrado em 2026-10-05)
+    expect(freq.days[1].status).toBe('completed');
+    // Quarta (3) e Sexta (5) de uma semana passada sem registro concluído -> missed
+    expect(freq.days[3].status).toBe('missed');
+    expect(freq.days[5].status).toBe('missed');
   });
 });

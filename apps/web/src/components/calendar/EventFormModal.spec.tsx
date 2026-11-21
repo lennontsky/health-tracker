@@ -190,11 +190,12 @@ describe('EventFormModal', () => {
     expect(screen.queryByTestId('exercise-fields-container')).toBeNull();
   });
 
-  it('deve enviar activityCategoryId, duração calculada e photoUrl ao salvar evento com tag "Exercício"', async () => {
+  it('deve enviar activityCategoryId, duração calculada e photoUrl ao salvar evento com tag "Exercício" e fechar imediatamente sem abrir sugestão de lista', async () => {
+    const onClose = vi.fn();
     render(
       <EventFormModal
         open={true}
-        onClose={vi.fn()}
+        onClose={onClose}
         initialStartTime="2026-10-15T08:00:00.000Z"
         initialEndTime="2026-10-15T09:00:00.000Z"
       />
@@ -203,6 +204,9 @@ describe('EventFormModal', () => {
     // Seleciona a tag Exercício
     const exerciseTagBtn = screen.getByRole('button', { name: /exercício/i });
     fireEvent.click(exerciseTagBtn);
+
+    // Verifica que o campo de título fica oculto quando a tag é Exercício
+    expect(screen.queryByPlaceholderText(/treino, reunião/i)).toBeNull();
 
     // Simula upload de foto
     const fileInput = screen.getByTestId('exercise-photo-input');
@@ -219,7 +223,11 @@ describe('EventFormModal', () => {
 
     await waitFor(() => {
       expect(mockCreateEvent).toHaveBeenCalledTimes(1);
+      expect(onClose).toHaveBeenCalledTimes(1);
     });
+
+    // Não deve exibir o prompt "Evento Agendado! Deseja criar uma lista..." para exercícios
+    expect(screen.queryByText('Evento Agendado!')).toBeNull();
 
     const payload = mockCreateEvent.mock.calls[0][0];
     expect(payload.title).toBe('Pilates');
