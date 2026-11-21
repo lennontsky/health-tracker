@@ -4,7 +4,7 @@ import {
   calculateAppointmentEndTime,
 } from '@health-tracker/shared';
 
-import { and, asc, desc, eq, inArray, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { unlink, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { db } from '../../db/client.js';
@@ -71,20 +71,31 @@ export async function listSpecialties(userId: string) {
   return allSpecialties;
 }
 
+export function buildAppointmentVisibilityCondition(userId: string, subjectId?: string) {
+  const activeSubject = subjectId || userId;
+  return or(
+    eq(appointments.visibility, 'public'),
+    and(
+      eq(appointments.visibility, 'personal'),
+      or(
+        eq(appointments.subjectId, activeSubject),
+        and(isNull(appointments.subjectId), eq(sql`${activeSubject}`, userId)),
+      ),
+    ),
+  );
+}
+
 export async function listAppointments(userId: string, status?: string, subjectId?: string) {
-  const conditions = [eq(appointments.userId, userId)];
+  const conditions = [
+    eq(appointments.userId, userId),
+    buildAppointmentVisibilityCondition(userId, subjectId),
+  ];
   if (status) {
     if (status === 'scheduled') {
       conditions.push(inArray(appointments.status, ['scheduled', 'draft']));
     } else {
       conditions.push(eq(appointments.status, status as any));
     }
-  }
-  if (subjectId) {
-    conditions.push(eq(appointments.subjectId, subjectId));
-  }
-  if (subjectId) {
-    conditions.push(eq(appointments.subjectId, subjectId));
   }
 
   const appointmentList = await db.query.appointments.findMany({
@@ -142,13 +153,14 @@ export async function createAppointment(userId: string, data: any) {
       .values({
         id: crypto.randomUUID(),
         userId,
-        subjectId: rest.subjectId ?? null,
+        subjectId: rest.subjectId ?? userId,
         tagId: defaultTagId,
         specialty: rest.specialty,
         professionalName: rest.professionalName,
         appointmentAt: appointmentAtIso,
         endTime: endTimeIso,
         status: rest.status,
+        visibility: rest.visibility ?? 'personal',
         preNotes: rest.preNotes ?? null,
         postNotes: rest.postNotes ?? null,
         returnDate: returnDate ? new Date(returnDate).toISOString() : null,
@@ -172,13 +184,14 @@ export async function createAppointment(userId: string, data: any) {
         .values({
           id: crypto.randomUUID(),
           userId,
-          subjectId: rest.subjectId ?? null,
+          subjectId: rest.subjectId ?? userId,
           tagId: rest.tagId ?? null,
           specialty: rest.specialty,
           professionalName: rest.professionalName,
           appointmentAt: returnAppointmentAtIso,
           endTime: returnEndTimeIso,
           status: 'scheduled',
+          visibility: rest.visibility ?? 'personal',
           preNotes: null,
           postNotes: null,
           returnDate: null,
@@ -242,6 +255,7 @@ export async function updateAppointment(userId: string, appointmentId: string, d
               : null
             : undefined,
         status: rest.status,
+        visibility: rest.visibility !== undefined ? rest.visibility : undefined,
         preNotes: rest.preNotes,
         postNotes: rest.postNotes,
         recurrenceRule: recurrenceRuleVal,
@@ -274,6 +288,7 @@ export async function updateAppointment(userId: string, appointmentId: string, d
           professionalName: rest.professionalName ?? current.professionalName,
           appointmentAt: new Date(returnDate).toISOString(),
           status: 'scheduled',
+          visibility: rest.visibility ?? current.visibility ?? 'personal',
           preNotes: null,
           postNotes: null,
           returnDate: null,
@@ -306,7 +321,7 @@ export async function updateAppointment(userId: string, appointmentId: string, d
   };
 }
 
-export async function getAppointment(userId: string, appointmentId: string) {
+export async function getAppointment(userId: string, appointmentId: string, subjectId?: string) {
   const cleanId = appointmentId.replace(/_occ_\d+$/, '');
   const [appointment] = await db
     .select()
@@ -315,6 +330,7 @@ export async function getAppointment(userId: string, appointmentId: string) {
       and(
         eq(appointments.id, cleanId),
         eq(appointments.userId, userId),
+        ...(subjectId ? [buildAppointmentVisibilityCondition(userId, subjectId)] : []),
       ),
     )
     .limit(1);

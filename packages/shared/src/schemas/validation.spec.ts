@@ -294,6 +294,28 @@ describe('Zod Schemas Validation', () => {
       };
       const parsed = appointmentSchema.safeParse(validWithRecurrence);
       expect(parsed.success).toBe(true);
+      if (parsed.success) {
+        expect(parsed.data.visibility).toBe('personal');
+      }
+    });
+
+    it('should accept visibility public or personal and reject invalid values', () => {
+      const base = {
+        specialty: 'Cardiologia',
+        professionalName: 'Dr. João',
+        appointmentAt: '2026-11-01T10:00:00Z',
+      };
+
+      const pub = appointmentSchema.safeParse({ ...base, visibility: 'public' });
+      expect(pub.success).toBe(true);
+      if (pub.success) expect(pub.data.visibility).toBe('public');
+
+      const priv = appointmentSchema.safeParse({ ...base, visibility: 'personal' });
+      expect(priv.success).toBe(true);
+      if (priv.success) expect(priv.data.visibility).toBe('personal');
+
+      const invalid = appointmentSchema.safeParse({ ...base, visibility: 'secret' });
+      expect(invalid.success).toBe(false);
     });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createAppointment, listSpecialties } from './appointments.service.js';
+import { createAppointment, listAppointments, listSpecialties } from './appointments.service.js';
 import { db } from '../../db/client.js';
 
 vi.mock('../../db/client.js', () => {
@@ -15,6 +15,11 @@ vi.mock('../../db/client.js', () => {
       select: vi.fn().mockReturnThis(),
       from: vi.fn().mockReturnThis(),
       where: vi.fn().mockResolvedValue([{ specialty: 'Cardiologia' }]),
+      query: {
+        appointments: {
+          findMany: vi.fn().mockResolvedValue([]),
+        },
+      },
       transaction: vi.fn((cb) => cb(mockTx)),
     },
   };
@@ -86,5 +91,66 @@ describe('Appointments Service', () => {
     expect(result.appointment.isRecurring).toBe(true);
     expect(result.appointment.recurrenceRule).toBe(JSON.stringify(recurrence));
     expect(insertedVal.isRecurring).toBe(true);
+  });
+
+  it('should default visibility to personal and subjectId to userId when omitted', async () => {
+    let insertedVal: any = null;
+    const mockTx = {
+      insert: vi.fn().mockReturnThis(),
+      values: vi.fn().mockImplementation((val) => {
+        insertedVal = val;
+        return {
+          returning: () => [val],
+        };
+      }),
+    };
+
+    vi.mocked(db.transaction).mockImplementationOnce((cb: any) => cb(mockTx));
+
+    const result = await createAppointment('user-123', {
+      specialty: 'Dermatologia',
+      professionalName: 'Dra. Clara',
+      appointmentAt: '2026-10-10T09:00:00.000Z',
+    });
+
+    expect(result.appointment.visibility).toBe('personal');
+    expect(result.appointment.subjectId).toBe('user-123');
+    expect(insertedVal.visibility).toBe('personal');
+  });
+
+  it('should persist explicit public visibility on appointment and returnAppointment', async () => {
+    const insertedVals: any[] = [];
+    const mockTx = {
+      insert: vi.fn().mockReturnThis(),
+      values: vi.fn().mockImplementation((val) => {
+        insertedVals.push(val);
+        return {
+          returning: () => [val],
+        };
+      }),
+    };
+
+    vi.mocked(db.transaction).mockImplementationOnce((cb: any) => cb(mockTx));
+
+    const result = await createAppointment('user-123', {
+      subjectId: 'member-2',
+      specialty: 'Pediatria',
+      professionalName: 'Dr. Lucas',
+      appointmentAt: '2026-10-12T10:00:00.000Z',
+      returnDate: '2026-11-12T10:00:00.000Z',
+      visibility: 'public',
+    });
+
+    expect(result.appointment.visibility).toBe('public');
+    expect(result.appointment.subjectId).toBe('member-2');
+    expect(result.returnAppointment?.visibility).toBe('public');
+    expect(insertedVals[0].visibility).toBe('public');
+    expect(insertedVals[1].visibility).toBe('public');
+  });
+
+  it('should query appointments with visibility condition when listing', async () => {
+    vi.mocked(db.query.appointments.findMany).mockResolvedValueOnce([]);
+    await listAppointments('user-123', 'scheduled', 'member-2');
+    expect(db.query.appointments.findMany).toHaveBeenCalledTimes(1);
   });
 });

@@ -12,6 +12,7 @@ import {
   symptoms,
   substanceLogs,
 } from '../../db/schema.js';
+import { buildAppointmentVisibilityCondition } from '../appointments/appointments.service.js';
 
 export async function getDashboardData(userId: string, startISO: string, endISO: string, subjectId?: string) {
   const subCond = (col: any) => (subjectId ? eq(col, subjectId) : undefined);
@@ -156,6 +157,7 @@ export async function getDashboardData(userId: string, startISO: string, endISO:
             ),
           ),
           subCond(appointments.subjectId),
+          buildAppointmentVisibilityCondition(userId, subjectId),
         ),
       )
       .orderBy(asc(appointments.appointmentAt))

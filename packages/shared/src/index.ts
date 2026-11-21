@@ -1,4 +1,4 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 import { recipeUnitSchema } from './schemas/recipe.schema.js';
 
 export * from './schemas/family.schema.js';
@@ -208,6 +208,9 @@ export const appointmentStatusSchema = z.enum([
   'draft',
 ]);
 
+export const appointmentVisibilitySchema = z.enum(['personal', 'public']);
+export type AppointmentVisibility = z.infer<typeof appointmentVisibilitySchema>;
+
 export const attachmentCategorySchema = z.enum([
   'prescription',
   'certificate',
@@ -250,6 +253,7 @@ export const baseAppointmentSchema = z.object({
   appointmentAt: z.string().datetime(),
   endTime: z.string().datetime().optional().nullable(),
   status: appointmentStatusSchema.default('scheduled'),
+  visibility: appointmentVisibilitySchema.default('personal'),
   preNotes: z.string().optional(),
   postNotes: z.string().optional(),
   returnDate: z.string().datetime().optional(),
@@ -281,7 +285,7 @@ export const updateAppointmentSchema = baseAppointmentSchema.partial().refine(
   },
 );
 
-export type AppointmentInput = z.infer<typeof appointmentSchema>;
+export type AppointmentInput = z.input<typeof appointmentSchema>;
 export type UpdateAppointmentInput = z.infer<typeof updateAppointmentSchema>;
 export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
 
@@ -504,6 +508,7 @@ export type Appointment = {
   appointmentAt: string;
   endTime?: string | null;
   status: AppointmentStatus;
+  visibility?: AppointmentVisibility;
   preNotes: string | null;
   postNotes: string | null;
   returnDate: string | null;

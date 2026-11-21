@@ -22,6 +22,7 @@ import {
 } from '@health-tracker/shared';
 import { resolveDayBounds } from '../../lib/date-utils.js';
 import { getFamilyDirectory } from '../family/family.service.js';
+import { buildAppointmentVisibilityCondition } from '../appointments/appointments.service.js';
 
 export { resolveDayBounds };
 
@@ -216,6 +217,7 @@ export async function getDailySummary(
             ),
           ),
           subCond(appointments.subjectId),
+          buildAppointmentVisibilityCondition(userId, subjectId),
         ),
       )
       .orderBy(asc(appointments.appointmentAt))
