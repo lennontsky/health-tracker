@@ -34,41 +34,35 @@ Todas as issues do Backlog, Refine, Ready e em execução são categorizadas pel
 ```mermaid
 flowchart TD
     subgraph OndasEntregues["~~Ondas Anteriores & PostgreSQL (Concluídas ✅)~~"]
-        O1_10["~~Ondas 1 a 10: Quick Wins, Medicamentos, Dashboard, Ciclo de Vida, Fotos, Ciclo Menstrual, Rotina/Hábitos, Mural Base, Meal Planner e Migração PostgreSQL (#240)~~"]
+        O1_11["~~Ondas 1 a 11: Quick Wins, Medicamentos, Dashboard, Ciclo de Vida, Fotos, Ciclo Menstrual, Rotina/Hábitos, Mural Base, Meal Planner, PostgreSQL (#240) e Finanças & Quick Wins (#237, #239, #213, #236, #238, #241)~~"]
     end
 
-    subgraph Onda11["Onda 11: Finanças & Quick Wins Operacionais (Ativa 🚀)"]
-        O11_1["#237 Data de Pagamento na Parcela (Ready P0)"]
-        O11_2["#239 Dropdown Quem Pagou Familiar (Ready P0)"]
-        O11_3["#213 Abrir Modal Evento via Badge (Ready P0)"]
-        O11_4["~~#236 Sync Main no develop-issue (Merged ✅)~~"]
-        O11_5["~~#238 Editar Data de Parcela Paga (Merged ✅)~~"]
-        O11_6["#241 Desmarcar Conta Fixa no Mês (Refine P1)"]
-    end
-
-    subgraph Onda12["Onda 12: Mural Familiar Essencial & Correções Visuais (Próxima 📸)"]
-        O12_1["#221 Compartilhar Fotos no Mural Familiar (Backlog P1)"]
-        O12_2["#222 Edição e Exclusão no Mural (Backlog P1)"]
-        O12_3["#223 Visualizador Semanal & Layout sem Foto (Backlog P2)"]
-        O12_4["#167 Filtro de Membro em Listas e Consultas (Backlog P2)"]
+    subgraph Onda12["Onda 12: Mural Familiar Essencial & Correções Visuais (Ativa 🚀)"]
+        O12_1["#167 Filtro de Membro em Listas e Consultas (In Progress 🔄)"]
+        O12_2["#221 Compartilhar Fotos no Mural Familiar (Backlog P1)"]
+        O12_3["#222 Edição e Exclusão no Mural (Backlog P1)"]
+        O12_4["#223 Visualizador Semanal & Layout sem Foto (Backlog P2)"]
     end
 
     subgraph Onda13["Onda 13: Backlog Estratégico & Expansões Futuras 📅"]
-        O13_1["#156 Tag Exercício & Categorias (Backlog P2)"]
-        O13_2["#159 Reações Customizadas & #160 Aba Atividade Física (Backlog P2)"]
-        O13_3["#162 UX Apenas Meus no Widget (Backlog P2)"]
-        O13_4["#18 Textarea DS & #27 DateRangePicker DS (Backlog P2)"]
-        O13_5["#99 Recorrência RRULE & #214 Visibilidade Agenda (Backlog P2)"]
-        O13_6["#25 Sintomas x Substâncias & #14 Catálogo Mídias (Backlog P2)"]
+        O13_1["#269 Popover no Seletor de Emojis de Tags (Ready P1)"]
+        O13_2["#273 Fix Sintoma de Dependente (Backlog P1)"]
+        O13_3["#156 Tag Exercício & Categorias (Backlog P2)"]
+        O13_4["#159 Reações & #160 Aba Atividade Física (Backlog P2)"]
+        O13_5["#162 UX Apenas Meus no Widget (Backlog P2)"]
+        O13_6["#18 Textarea DS & #27 DateRangePicker DS (Backlog P2)"]
+        O13_7["#99 Recorrência RRULE & #214 Visibilidade Agenda (Backlog P2)"]
+        O13_8["#270 Balanço PJ em Finanças (Backlog P2)"]
+        O13_9["#25 Sintomas x Substâncias & #14 Catálogo Mídias (Backlog P2)"]
     end
 
-    OndasEntregues --> Onda11 --> Onda12 --> Onda13
+    OndasEntregues --> Onda12 --> Onda13
 ```
 
 ---
 
-### ~~Ondas 1 a 10 & Épica PostgreSQL (Concluídas ✅)~~
-> **Histórico:** Módulos fundamentais consolidados e migração de banco de dados concluída em produção.
+### ~~Ondas 1 a 11 & Épica PostgreSQL (Concluídas ✅)~~
+> **Histórico:** Módulos fundamentais consolidados, migração de banco de dados e refinamentos financeiros concluídos em produção.
 
 - **Onda 1:** Slider linear de humor ([#108](https://github.com/lennontsky/health-tracker/issues/108)) e Duplicação no Calendário ([#94](https://github.com/lennontsky/health-tracker/issues/94)).
 - **Onda 2:** Visão familiar de medicamentos na API ([#112](https://github.com/lennontsky/health-tracker/issues/112)) e Web/Widget ([#113](https://github.com/lennontsky/health-tracker/issues/113)).
@@ -80,48 +74,31 @@ flowchart TD
 - **Onda 9 (Recorrência Base & Contas):** Recorrência em consultas ([#101](https://github.com/lennontsky/health-tracker/issues/101)) e Contas fixas na agenda ([#128](https://github.com/lennontsky/health-tracker/issues/128)).
 - **Onda 10 (Alimentação & Listas):** Meal Planner semanal ([#218](https://github.com/lennontsky/health-tracker/issues/218)), Arquivamento de listas ([#170](https://github.com/lennontsky/health-tracker/issues/170)), Tags em refeições ([#10](https://github.com/lennontsky/health-tracker/issues/10)) e Consumo fracionado/receitas ([#4](https://github.com/lennontsky/health-tracker/issues/4)).
 - **Épica #240:** Migração completa da infraestrutura de dados de SQLite para PostgreSQL 17 ([#242](https://github.com/lennontsky/health-tracker/issues/242), [#243](https://github.com/lennontsky/health-tracker/issues/243), [#244](https://github.com/lennontsky/health-tracker/issues/244), [#245](https://github.com/lennontsky/health-tracker/issues/245)).
+- **Onda 11 (Finanças & Quick Wins Operacionais):**
+  - ~~**[#237](https://github.com/lennontsky/health-tracker/issues/237)** Adicionar data de pagamento no modal de quitar parcela (PR [#265](https://github.com/lennontsky/health-tracker/pull/265))~~
+  - ~~**[#239](https://github.com/lennontsky/health-tracker/issues/239)** Padronizar campo 'Quem pagou' com dropdown familiar (PR [#266](https://github.com/lennontsky/health-tracker/pull/266))~~
+  - ~~**[#213](https://github.com/lennontsky/health-tracker/issues/213)** Abrir detalhes do evento ao clicar na badge no card da lista (PR [#268](https://github.com/lennontsky/health-tracker/pull/268))~~
+  - ~~**[#236](https://github.com/lennontsky/health-tracker/issues/236)** Sync com a main no develop-issue (PR [#250](https://github.com/lennontsky/health-tracker/pull/250))~~
+  - ~~**[#238](https://github.com/lennontsky/health-tracker/issues/238)** Editar data de pagamento de parcelas quitadas (PR [#254](https://github.com/lennontsky/health-tracker/pull/254))~~
+  - ~~**[#241](https://github.com/lennontsky/health-tracker/issues/241)** Desmarcar conta fixa no mês no planejamento orçamentário (PR [#267](https://github.com/lennontsky/health-tracker/pull/267))~~
 
 ---
 
-### Onda 11: Finanças & Quick Wins Operacionais (Ativa 🚀)
-> **Objetivo:** Refinamentos de alta precisão no novo módulo financeiro, consistência de membros da família em formulários e melhoria de DX nos workflows de PR.
+### Onda 12: Mural Familiar Essencial & Correções Visuais (Ativa 🚀)
+> **Objetivo:** Garantir que o mural social da família funcione com fotos compartilhadas entre membros, permita manutenção de postagens e resolva vazamento de privacidade contextual.
 
-1. **[#237](https://github.com/lennontsky/health-tracker/issues/237)** `Adicionar data de pagamento no modal de quitar parcela de empréstimo`
-   - **Status:** `Ready` | **Prioridade:** `P0` | **Tamanho:** `S` | **Tags:** `feature: finance`, `enhancement`
-   - **Escopo:** Campo opcional de data ao quitar parcela para evitar que despesas fiquem sempre presas ao timestamp do dia corrente.
-2. **[#239](https://github.com/lennontsky/health-tracker/issues/239)** `fix(web): padronizar campo 'Quem pagou' com dropdown de membros da família (Quitar Parcela e Calendário)`
-   - **Status:** `Ready` | **Prioridade:** `P0` | **Tamanho:** `S` | **Tags:** `feature: finance`, `bug`
-   - **Escopo:** Substituir input de texto livre com valor hardcoded por dropdown oficial dos membros da família cadastrados.
-3. **[#213](https://github.com/lennontsky/health-tracker/issues/213)** `fix(lists): permitir abrir modal de detalhes do evento ao clicar na badge no card da lista`
-   - **Status:** `Ready` | **Prioridade:** `P0` | **Tamanho:** `S` | **Tags:** `feature: calendar`, `feature: lists`, `bug`
-   - **Escopo:** Tornar interativa a badge de compromisso vinculado nos cards de listas personalizadas.
-4. ~~**[#236](https://github.com/lennontsky/health-tracker/issues/236)** `Adicionar etapa de sincronização com a main (fetch + rebase + resolução de conflitos) na skill develop-issue`~~
-   - **Status:** `Concluído` (PR [#250](https://github.com/lennontsky/health-tracker/pull/250)) | **Tamanho:** `S` | **Tags:** `enhancement`
-   - **Escopo:** Integrada sincronização e resolução assistida de conflitos locais com a `main` antes da criação de PRs.
-5. ~~**[#238](https://github.com/lennontsky/health-tracker/issues/238)** `Permitir editar data de pagamento de parcelas já quitadas`~~
-   - **Status:** `Concluído` (PR [#254](https://github.com/lennontsky/health-tracker/pull/254)) | **Tamanho:** `S` | **Tags:** `feature: finance`, `enhancement`
-   - **Escopo:** Sincronização de edição de data entre a parcela quitada, a despesa vinculada e o extrato financeiro.
-6. **[#241](https://github.com/lennontsky/health-tracker/issues/241)** `Permitir desmarcar conta fixa no mês (Nada para esse mês) no Planejamento Orçamentário`
-   - **Status:** `Refine` | **Prioridade:** `P1` | **Tamanho:** `M` | **Tags:** `feature: finance`, `enhancement`
-   - **Escopo:** Permitir ignorar ou isentar contas fixas específicas em determinados meses sem afetar o compromisso recorrente global.
-
----
-
-### Onda 12: Mural Familiar Essencial & Correções Visuais (Próxima Prioridade 📸)
-> **Objetivo:** Garantir que o mural social da família funcione com fotos compartilhadas entre membros e permita manutenção de postagens.
-
-1. **[#221](https://github.com/lennontsky/health-tracker/issues/221)** `feat(mural): compartilhar fotos e atividades no mural entre membros da família`
+1. **[#167](https://github.com/lennontsky/health-tracker/issues/167)** `fix(privacy): vazamento de listas pessoais entre membros da familia e suporte a visibilidade em consultas`
+   - **Status:** `In progress` 🔄 (Branch `fix/issue-167/privacy-visibility-lists-appointments`) | **Prioridade:** `P2` | **Tamanho:** `M` | **Tags:** `bug`, `feature: family`
+   - **Escopo:** Correção no filtro de perfil ativo para exibição de listas e consultas médicas no frontend.
+2. **[#221](https://github.com/lennontsky/health-tracker/issues/221)** `feat(mural): compartilhar fotos e atividades no mural entre membros da família`
    - **Status:** `Backlog` | **Prioridade:** `P1` | **Tamanho:** `S` | **Tags:** `feature: home`, `feature: family`, `enhancement`
    - **Escopo:** Ajustar escopo dos endpoints e widgets para exibir postagens e fotos de todos os perfis da mesma família.
-2. **[#222](https://github.com/lennontsky/health-tracker/issues/222)** `feat(mural): acoes de edicao e exclusao de atividades fisicas e eventos no mural`
+3. **[#222](https://github.com/lennontsky/health-tracker/issues/222)** `feat(mural): acoes de edicao e exclusao de atividades fisicas e eventos no mural`
    - **Status:** `Backlog` | **Prioridade:** `P1` | **Tamanho:** `S` | **Tags:** `feature: home`, `feature: family`, `enhancement`
    - **Escopo:** Ações diretas de edição e exclusão de fotos e atividades postadas pelo autor no widget da Home.
-3. **[#223](https://github.com/lennontsky/health-tracker/issues/223)** `feat(mural): melhorias no visualizador semanal com recorrencias e layout polaroid sem foto`
+4. **[#223](https://github.com/lennontsky/health-tracker/issues/223)** `feat(mural): melhorias no visualizador semanal com recorrencias e layout polaroid sem foto`
    - **Status:** `Backlog` | **Prioridade:** `P2` | **Tamanho:** `S` | **Tags:** `feature: home`, `enhancement`
    - **Escopo:** Manter proporção estética de Polaroid mesmo para atividades sem foto e refinar visualizador semanal.
-4. **[#167](https://github.com/lennontsky/health-tracker/issues/167)** `fix(privacy): vazamento de listas pessoais entre membros da familia e suporte a visibilidade em consultas`
-   - **Status:** `Backlog` | **Prioridade:** `P2` | **Tamanho:** `M` | **Tags:** `bug`, `feature: family`
-   - **Escopo:** Correção no filtro de perfil ativo para exibição de listas e consultas médicas no frontend.
 
 ---
 
