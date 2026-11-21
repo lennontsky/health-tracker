@@ -13,3 +13,4 @@ export * from '../features/integrations/api/integrations';
 export * from '../features/biometrics/api/biometrics';
 export * from '../features/recipes/api/recipes';
 export * from '../features/meals/api/meal-plans';
+export * from '../features/dashboard/api/user-preferences';

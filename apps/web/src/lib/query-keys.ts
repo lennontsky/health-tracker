@@ -57,4 +57,6 @@ export const queryKeys = {
     budget: (monthYear: string) => ['finance', 'budget', monthYear] as const,
     summary: (monthYear: string) => ['finance', 'summary', monthYear] as const,
   },
+  userHomePreferences: (subjectId?: string) =>
+    ['user-preferences', 'home', subjectId ?? 'default'] as const,
 };
