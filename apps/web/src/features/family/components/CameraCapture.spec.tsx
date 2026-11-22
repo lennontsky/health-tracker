@@ -73,4 +73,27 @@ describe('CameraCapture', () => {
     expect(mockOnClose).toHaveBeenCalledTimes(1);
     expect(mockStop).toHaveBeenCalled();
   });
+
+  it('suporta defaultFacingMode environment e shape rounded mantendo compatibilidade', async () => {
+    render(
+      <CameraCapture
+        onCapture={mockOnCapture}
+        onClose={mockOnClose}
+        defaultFacingMode="environment"
+        shape="rounded"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(mockGetUserMedia).toHaveBeenCalledWith(
+        expect.objectContaining({
+          video: expect.objectContaining({ facingMode: 'environment' }),
+        }),
+      );
+    });
+
+    const frame = screen.getByTestId('camera-preview-frame');
+    expect(frame.className).toContain('rounded-2xl');
+    expect(frame.className).not.toContain('rounded-full');
+  });
 });

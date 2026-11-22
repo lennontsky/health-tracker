@@ -5,14 +5,21 @@ import { Button } from '../../../components/ui/Button';
 type CameraCaptureProps = {
   onCapture: (file: File) => void;
   onClose: () => void;
+  defaultFacingMode?: 'user' | 'environment';
+  shape?: 'circle' | 'rounded';
 };
 
-export function CameraCapture({ onCapture, onClose }: CameraCaptureProps) {
+export function CameraCapture({
+  onCapture,
+  onClose,
+  defaultFacingMode = 'user',
+  shape = 'circle',
+}: CameraCaptureProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
+  const [facingMode, setFacingMode] = useState<'user' | 'environment'>(defaultFacingMode);
 
   useEffect(() => {
     let isCancelled = false;
@@ -161,7 +168,12 @@ export function CameraCapture({ onCapture, onClose }: CameraCaptureProps) {
         </div>
       ) : (
         <>
-          <div className="relative aspect-square w-48 sm:w-56 overflow-hidden rounded-full border-4 border-indigo-500/40 bg-black shadow-lg">
+          <div
+            data-testid="camera-preview-frame"
+            className={`relative aspect-square w-48 sm:w-56 overflow-hidden border-4 border-indigo-500/40 bg-black shadow-lg ${
+              shape === 'rounded' ? 'rounded-2xl' : 'rounded-full'
+            }`}
+          >
             {isLoading && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-xs text-slate-300">
                 Iniciando câmera...
