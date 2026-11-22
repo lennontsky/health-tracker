@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import {
+  createBusinessWithdrawal,
   createFinanceCategory,
   createFinanceDebt,
   createFinanceRecurringBill,
@@ -24,6 +25,7 @@ import {
 } from '../api/finance';
 import type {
   ExportFinanceSpreadsheetResponse,
+  FinanceScope,
   FinanceSpreadsheetDebtRow,
   FinanceSpreadsheetRow,
   FinanceSpreadsheetSheet,
@@ -32,6 +34,7 @@ import type {
 } from '@health-tracker/shared';
 import {
   INITIAL_BUDGET_CAPS,
+  INITIAL_BUSINESS_CATEGORIES,
   INITIAL_CATEGORIES,
   INITIAL_DEBTS,
   INITIAL_RECURRING_BILLS,
@@ -183,7 +186,7 @@ function enrichDebtForMonth(
   };
 }
 
-export function useFinance(monthYear: string = '2026-10') {
+export function useFinance(monthYear: string = '2026-10', scope: FinanceScope = 'personal') {
   const queryClient = useQueryClient();
 
   // Limpeza de chaves legadas de versões anteriores
@@ -210,28 +213,39 @@ export function useFinance(monthYear: string = '2026-10') {
   // ==========================================
 
   const categoriesQuery = useQuery({
-    queryKey: queryKeys.finance.categories,
-    queryFn: fetchFinanceCategories,
+    queryKey: queryKeys.finance.categoriesByScope(scope),
+    queryFn: () => fetchFinanceCategories(scope),
   });
 
+  const personalCategoriesQuery = useQuery({
+    queryKey: queryKeys.finance.categoriesByScope('personal'),
+    queryFn: () => fetchFinanceCategories('personal'),
+    enabled: scope === 'business',
+  });
+
+  const txFilters = scope === 'personal' ? { monthYear } : { monthYear, scope };
+
   const transactionsQuery = useQuery({
-    queryKey: queryKeys.finance.transactions({ monthYear }),
-    queryFn: () => fetchFinanceTransactions({ monthYear }),
+    queryKey: queryKeys.finance.transactions(txFilters),
+    queryFn: () => fetchFinanceTransactions(txFilters),
   });
 
   const recurringBillsQuery = useQuery({
     queryKey: queryKeys.finance.recurringBills(monthYear),
     queryFn: () => fetchFinanceRecurringBills(monthYear),
+    enabled: scope === 'personal',
   });
 
   const debtsQuery = useQuery({
     queryKey: queryKeys.finance.debts(monthYear),
     queryFn: () => fetchFinanceDebts(monthYear),
+    enabled: scope === 'personal',
   });
 
   const budgetQuery = useQuery({
     queryKey: queryKeys.finance.budget(monthYear),
     queryFn: () => fetchFinanceBudget(monthYear),
+    enabled: scope === 'personal',
   });
 
   // ==========================================
@@ -239,24 +253,29 @@ export function useFinance(monthYear: string = '2026-10') {
   // ==========================================
 
   const [localCategories, setLocalCategories] = useState<FinanceCategory[]>(() => {
+    const defaultAll = [...INITIAL_CATEGORIES, ...INITIAL_BUSINESS_CATEGORIES];
     const saved = localStorage.getItem(STORAGE_KEY_CATEGORIES);
-    if (!saved) return INITIAL_CATEGORIES;
+    if (!saved) return defaultAll;
     try {
       const parsed: FinanceCategory[] = JSON.parse(saved);
-      const hasIncome = parsed.some((c) => c.type === 'income');
-      if (!hasIncome) {
-        const normalized = parsed.map((c) => ({
-          ...c,
-          type: c.type || ('expense' as const),
-        }));
+      let next: FinanceCategory[] = parsed.map((c) => ({
+        ...c,
+        type: c.type || ('expense' as const),
+        scope: c.scope || ('personal' as const),
+      }));
+      const hasPersonalIncome = next.some((c) => c.scope === 'personal' && c.type === 'income');
+      if (!hasPersonalIncome) {
         const incomeDefaults = INITIAL_CATEGORIES.filter((c) => c.type === 'income');
-        const merged = [...normalized, ...incomeDefaults];
-        localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(merged));
-        return merged;
+        next = [...next, ...incomeDefaults];
       }
-      return parsed;
+      const hasBusiness = next.some((c) => c.scope === 'business');
+      if (!hasBusiness) {
+        next = [...next, ...INITIAL_BUSINESS_CATEGORIES];
+      }
+      localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(next));
+      return next;
     } catch {
-      return INITIAL_CATEGORIES;
+      return defaultAll;
     }
   });
 
@@ -269,6 +288,7 @@ export function useFinance(monthYear: string = '2026-10') {
         if (tx.type === 'income') {
           return {
             ...tx,
+            scope: tx.scope || 'personal',
             author: undefined,
             authorName: undefined,
             subjectId: undefined,
@@ -279,7 +299,10 @@ export function useFinance(monthYear: string = '2026-10') {
                 : tx.categoryId,
           };
         }
-        return tx;
+        return {
+          ...tx,
+          scope: tx.scope || 'personal',
+        };
       });
     } catch {
       return INITIAL_TRANSACTIONS;
@@ -340,8 +363,20 @@ export function useFinance(monthYear: string = '2026-10') {
     if (categoriesQuery.data && categoriesQuery.data.length > 0) {
       return categoriesQuery.data;
     }
-    return localCategories;
-  }, [categoriesQuery.data, localCategories]);
+    return localCategories.filter((c) => (c.scope || 'personal') === scope);
+  }, [categoriesQuery.data, localCategories, scope]);
+
+  const personalIncomeCategories: FinanceCategory[] = useMemo(() => {
+    if (scope === 'personal') {
+      return categories.filter((cat) => cat.type === 'income');
+    }
+    if (personalCategoriesQuery.data && personalCategoriesQuery.data.length > 0) {
+      return personalCategoriesQuery.data.filter((cat) => cat.type === 'income');
+    }
+    return localCategories.filter(
+      (cat) => (cat.scope || 'personal') === 'personal' && cat.type === 'income',
+    );
+  }, [scope, categories, personalCategoriesQuery.data, localCategories]);
 
   const expenseCategories: FinanceCategory[] = useMemo(() => {
     return categories.filter((cat) => (cat.type || 'expense') === 'expense');
@@ -353,10 +388,17 @@ export function useFinance(monthYear: string = '2026-10') {
 
   const transactions: FinanceTransaction[] = useMemo(() => {
     const localForMonth = localTransactions.filter(
-      (tx) => !tx.transactionDate || tx.transactionDate.slice(0, 7) === monthYear,
+      (tx) =>
+        (tx.scope || 'personal') === scope &&
+        (!tx.transactionDate || tx.transactionDate.slice(0, 7) === monthYear),
     );
     if (transactionsQuery.data && !transactionsQuery.isError) {
       const apiTxIds = new Set(transactionsQuery.data.map((tx) => tx.id));
+      const apiLinkedIds = new Set(
+        transactionsQuery.data
+          .map((tx) => tx.linkedTransactionId)
+          .filter((id): id is string => Boolean(id)),
+      );
       const apiBillIds = new Set(
         transactionsQuery.data
           .map((tx) => tx.recurringBillId)
@@ -369,6 +411,7 @@ export function useFinance(monthYear: string = '2026-10') {
       );
       const localOnly = localForMonth.filter((tx) => {
         if (apiTxIds.has(tx.id)) return false;
+        if (tx.linkedTransactionId && apiLinkedIds.has(tx.linkedTransactionId)) return false;
         if (tx.recurringBillId && apiBillIds.has(tx.recurringBillId)) return false;
         if (tx.debtId && apiDebtIds.has(tx.debtId)) return false;
         return true;
@@ -376,7 +419,7 @@ export function useFinance(monthYear: string = '2026-10') {
       return [...localOnly, ...transactionsQuery.data];
     }
     return localForMonth;
-  }, [transactionsQuery.data, transactionsQuery.isError, localTransactions, monthYear]);
+  }, [transactionsQuery.data, transactionsQuery.isError, localTransactions, monthYear, scope]);
 
   const recurringBills: FinanceRecurringBill[] = useMemo(() => {
     if (recurringBillsQuery.data && !recurringBillsQuery.isError) {
@@ -511,15 +554,19 @@ export function useFinance(monthYear: string = '2026-10') {
     return pendingBills.reduce((sum, b) => sum + b.expectedAmount, 0);
   }, [pendingBills]);
 
-  const { totalIncome, totalExpenses, cashFlowBalance } = useMemo(() => {
+  const { totalIncome, totalExpenses, cashFlowBalance, totalWithdrawals } = useMemo(() => {
     let income = 0;
     let expense = 0;
+    let withdrawals = 0;
 
     for (const tx of transactions) {
       if (tx.type === 'income') {
         income += tx.amount;
       } else {
         expense += tx.amount;
+        if (tx.linkedTransactionId || tx.categoryId === 'cat-pj-retirada') {
+          withdrawals += tx.amount;
+        }
       }
     }
 
@@ -527,14 +574,20 @@ export function useFinance(monthYear: string = '2026-10') {
       totalIncome: income,
       totalExpenses: expense,
       cashFlowBalance: income - expense,
+      totalWithdrawals: withdrawals,
     };
   }, [transactions]);
 
-  // Saldo Disponível: Renda Prevista (ou receitas realizadas) - Despesas realizadas - Contas a vencer - Parcelas de dívidas pendentes no mês
+  // Saldo Disponível:
+  // - No escopo PJ (business): Fluxo de caixa direto (Entradas - Saídas)
+  // - No escopo PF (personal): Renda Prevista (ou receitas realizadas) - Despesas realizadas - Contas a vencer - Parcelas de dívidas pendentes no mês
   const balance = useMemo(() => {
+    if (scope === 'business') {
+      return cashFlowBalance;
+    }
     const effectiveIncome = Math.max(plannedIncome, totalIncome);
     return effectiveIncome - totalExpenses - pendingBillsAmount - pendingDebtsAmount;
-  }, [plannedIncome, totalIncome, totalExpenses, pendingBillsAmount, pendingDebtsAmount]);
+  }, [scope, cashFlowBalance, plannedIncome, totalIncome, totalExpenses, pendingBillsAmount, pendingDebtsAmount]);
 
   const categoryExpenses = useMemo(() => {
     const map: Record<string, number> = {};
@@ -558,6 +611,28 @@ export function useFinance(monthYear: string = '2026-10') {
     },
   });
 
+  const withdrawToPersonalMutation = useMutation({
+    mutationFn: createBusinessWithdrawal,
+    onSuccess: (result) => {
+      setLocalTransactions((prev) =>
+        prev.filter((tx) => !tx.id.startsWith('tx-withdraw-opt-')),
+      );
+      if (result?.businessTransaction && result?.personalTransaction) {
+        setLocalTransactions((prev) => [
+          result.businessTransaction,
+          result.personalTransaction,
+          ...prev.filter(
+            (tx) =>
+              tx.id !== result.businessTransaction.id &&
+              tx.id !== result.personalTransaction.id,
+          ),
+        ]);
+      }
+      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'summary'] });
+    },
+  });
+
   const deleteTransactionMutation = useMutation({
     mutationFn: deleteFinanceTransaction,
     onSuccess: () => {
@@ -569,7 +644,7 @@ export function useFinance(monthYear: string = '2026-10') {
   const addCategoryMutation = useMutation({
     mutationFn: createFinanceCategory,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.finance.categories });
+      queryClient.invalidateQueries({ queryKey: ['finance', 'categories'] });
     },
   });
 
@@ -701,10 +776,13 @@ export function useFinance(monthYear: string = '2026-10') {
     subjectName?: string;
     subjectId?: string;
     transactionDate?: string;
+    scope?: FinanceScope;
   }) {
+    const targetScope = data.scope || scope;
     const newTx: FinanceTransaction = {
       id: `tx-${Date.now()}`,
       type: data.type,
+      scope: targetScope,
       amount: data.amount,
       description: data.description,
       categoryId: data.categoryId,
@@ -720,8 +798,9 @@ export function useFinance(monthYear: string = '2026-10') {
     setLocalTransactions((prev) => [newTx, ...prev]);
 
     // Atualiza optimisticamente o cache do React Query
+    const cacheFilters = targetScope === 'personal' ? { monthYear } : { monthYear, scope: targetScope };
     queryClient.setQueryData<FinanceTransaction[]>(
-      queryKeys.finance.transactions({ monthYear }),
+      queryKeys.finance.transactions(cacheFilters),
       (old) => [newTx, ...(old || [])],
     );
 
@@ -730,6 +809,7 @@ export function useFinance(monthYear: string = '2026-10') {
     if (isUuid) {
       addTransactionMutation.mutate({
         type: data.type,
+        scope: targetScope,
         amount: data.amount,
         description: data.description,
         categoryId: data.categoryId,
@@ -743,8 +823,116 @@ export function useFinance(monthYear: string = '2026-10') {
     return newTx;
   }
 
+  function withdrawToPersonal(data: {
+    amount: number;
+    description?: string;
+    paymentMethod?: PaymentMethod;
+    transactionDate?: string;
+    businessCategoryId?: string;
+    personalCategoryId?: string;
+  }) {
+    const now = new Date().toISOString();
+    const txDate = data.transactionDate || now;
+    const description = (data.description || 'Retirada / Pró-labore').trim();
+    const paymentMethod = data.paymentMethod || 'pix';
+
+    const defaultBizCat =
+      categories.find(
+        (c) =>
+          (c.type || 'expense') === 'expense' &&
+          c.name.toLowerCase().includes('retirada'),
+      ) ||
+      localCategories.find(
+        (c) =>
+          c.scope === 'business' &&
+          (c.type || 'expense') === 'expense' &&
+          c.name.toLowerCase().includes('retirada'),
+      );
+    const resolvedBizCategoryId = data.businessCategoryId || defaultBizCat?.id || 'cat-pj-retirada';
+
+    const defaultPersCat =
+      personalIncomeCategories.find((c) => c.name.toLowerCase().includes('salário')) ||
+      personalIncomeCategories[0];
+    const resolvedPersCategoryId = data.personalCategoryId || defaultPersCat?.id || 'cat-salario';
+
+    const ts = Date.now();
+    const businessTxId = `tx-withdraw-opt-pj-${ts}`;
+    const personalTxId = `tx-withdraw-opt-pf-${ts}`;
+
+    const businessTx: FinanceTransaction = {
+      id: businessTxId,
+      type: 'expense',
+      scope: 'business',
+      linkedTransactionId: personalTxId,
+      amount: data.amount,
+      description,
+      categoryId: resolvedBizCategoryId,
+      paymentMethod,
+      transactionDate: txDate,
+      createdAt: now,
+    };
+
+    const personalTx: FinanceTransaction = {
+      id: personalTxId,
+      type: 'income',
+      scope: 'personal',
+      linkedTransactionId: businessTxId,
+      amount: data.amount,
+      description,
+      categoryId: resolvedPersCategoryId,
+      paymentMethod,
+      transactionDate: txDate,
+      createdAt: now,
+    };
+
+    setLocalTransactions((prev) => [businessTx, personalTx, ...prev]);
+
+    queryClient.setQueryData<FinanceTransaction[]>(
+      queryKeys.finance.transactions({ monthYear, scope: 'business' }),
+      (old) => [businessTx, ...(old || [])],
+    );
+    queryClient.setQueryData<FinanceTransaction[]>(
+      queryKeys.finance.transactions({ monthYear }),
+      (old) => [personalTx, ...(old || [])],
+    );
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    withdrawToPersonalMutation.mutate({
+      amount: data.amount,
+      description,
+      paymentMethod,
+      transactionDate: txDate,
+      ...(uuidRegex.test(resolvedBizCategoryId) ? { businessCategoryId: resolvedBizCategoryId } : {}),
+      ...(uuidRegex.test(resolvedPersCategoryId) ? { personalCategoryId: resolvedPersCategoryId } : {}),
+    });
+
+    return {
+      businessTransaction: businessTx,
+      personalTransaction: personalTx,
+    };
+  }
+
   function deleteTransaction(id: string) {
-    setLocalTransactions((prev) => prev.filter((tx) => tx.id !== id));
+    const targetTx =
+      transactions.find((tx) => tx.id === id) ||
+      localTransactions.find((tx) => tx.id === id);
+    const linkedId = targetTx?.linkedTransactionId;
+    const shouldKeep = (tx: FinanceTransaction) =>
+      tx.id !== id &&
+      tx.linkedTransactionId !== id &&
+      (!linkedId || tx.id !== linkedId);
+
+    setLocalTransactions((prev) => prev.filter(shouldKeep));
+
+    queryClient.setQueryData<FinanceTransaction[]>(
+      queryKeys.finance.transactions({ monthYear }),
+      (old) => (old ? old.filter(shouldKeep) : old),
+    );
+    queryClient.setQueryData<FinanceTransaction[]>(
+      queryKeys.finance.transactions({ monthYear, scope: 'business' }),
+      (old) => (old ? old.filter(shouldKeep) : old),
+    );
+
     deleteTransactionMutation.mutate(id);
   }
 
@@ -753,6 +941,7 @@ export function useFinance(monthYear: string = '2026-10') {
     color: string = 'indigo',
     icon: string = 'Tag',
     type: TransactionType = 'expense',
+    targetScope: FinanceScope = scope,
   ) {
     const slug = name
       .toLowerCase()
@@ -765,6 +954,7 @@ export function useFinance(monthYear: string = '2026-10') {
       color,
       icon,
       type,
+      scope: targetScope,
       isDefault: false,
     };
 
@@ -774,6 +964,7 @@ export function useFinance(monthYear: string = '2026-10') {
       color,
       icon,
       type,
+      scope: targetScope,
       isDefault: false,
     });
 
@@ -1175,7 +1366,7 @@ export function useFinance(monthYear: string = '2026-10') {
   }
 
   function resetToDefaults() {
-    setLocalCategories(INITIAL_CATEGORIES);
+    setLocalCategories([...INITIAL_CATEGORIES, ...INITIAL_BUSINESS_CATEGORIES]);
     setLocalTransactions(INITIAL_TRANSACTIONS);
     setLocalRecurringBills(INITIAL_RECURRING_BILLS);
     setLocalDebts(INITIAL_DEBTS);
@@ -1209,6 +1400,7 @@ export function useFinance(monthYear: string = '2026-10') {
     sheetsMap.set(monthYear, []);
 
     for (const tx of localTransactions) {
+      if ((tx.scope || 'personal') !== 'personal') continue;
       const m = (tx.transactionDate || `${monthYear}-01`).slice(0, 7);
       if (!/^\d{4}-\d{2}$/.test(m)) continue;
       if (!sheetsMap.has(m)) {
@@ -1508,9 +1700,11 @@ export function useFinance(monthYear: string = '2026-10') {
   }
 
   return {
+    scope,
     categories,
     expenseCategories,
     incomeCategories,
+    personalIncomeCategories,
     transactions,
     recurringBills,
     debts,
@@ -1524,6 +1718,7 @@ export function useFinance(monthYear: string = '2026-10') {
     plannedSavings,
     totalIncome,
     totalExpenses,
+    totalWithdrawals,
     balance,
     cashFlowBalance,
     pendingBillsCount,
@@ -1542,6 +1737,7 @@ export function useFinance(monthYear: string = '2026-10') {
       debtsQuery.isError &&
       budgetQuery.isError,
     addTransaction,
+    withdrawToPersonal,
     deleteTransaction,
     addCategory,
     updateBudgetCap,

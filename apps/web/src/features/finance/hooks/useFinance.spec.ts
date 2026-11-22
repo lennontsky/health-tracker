@@ -377,4 +377,78 @@ describe('useFinance', () => {
     expect(billReenabled?.skippedThisMonth).toBe(false);
     expect(result.current.pendingBillsCount).toBe(initialPendingCount);
   });
+
+  it('deve isolar lançamentos PJ do escopo PF e registrar retirada PJ -> PF vinculada (Issue #270)', () => {
+    const { result, rerender } = renderHook(
+      ({ scope }: { scope: 'personal' | 'business' }) => useFinance('2026-10', scope),
+      {
+        wrapper,
+        initialProps: { scope: 'business' as 'personal' | 'business' },
+      },
+    );
+
+    // No escopo PJ deve listar categorias da empresa
+    expect(result.current.categories.some((c) => c.name === 'Faturamento')).toBe(true);
+    expect(result.current.categories.some((c) => c.name === 'Impostos')).toBe(true);
+    expect(result.current.categories.some((c) => c.name === 'Retirada / Pró-labore')).toBe(true);
+
+    // Lança faturamento e imposto na PJ
+    act(() => {
+      result.current.addTransaction({
+        type: 'income',
+        amount: 2000000, // R$ 20.000,00
+        description: 'NF Consultoria',
+        categoryId: 'cat-pj-faturamento',
+        author: '',
+        paymentMethod: 'pix',
+      });
+      result.current.addTransaction({
+        type: 'expense',
+        amount: 120000, // R$ 1.200,00
+        description: 'DAS Simples',
+        categoryId: 'cat-pj-impostos',
+        author: '',
+        paymentMethod: 'pix',
+      });
+    });
+
+    expect(result.current.totalIncome).toBe(2000000);
+    expect(result.current.totalExpenses).toBe(120000);
+    expect(result.current.balance).toBe(1880000);
+
+    // Realiza retirada PJ -> PF de R$ 10.000,00
+    let withdrawalPair: ReturnType<typeof result.current.withdrawToPersonal> | undefined;
+    act(() => {
+      withdrawalPair = result.current.withdrawToPersonal({
+        amount: 1000000,
+        description: 'Pró-labore Outubro',
+        paymentMethod: 'pix',
+      });
+    });
+
+    expect(withdrawalPair?.businessTransaction.linkedTransactionId).toBe(
+      withdrawalPair?.personalTransaction.id,
+    );
+    expect(result.current.totalExpenses).toBe(1120000); // 120k + 1.000k
+    expect(result.current.totalWithdrawals).toBe(1000000);
+    expect(result.current.balance).toBe(880000);
+
+    // Ao alternar para o escopo PF, apenas a retirada de R$ 10.000,00 aparece como receita (faturamento e DAS não entram)
+    rerender({ scope: 'personal' });
+    expect(result.current.totalIncome).toBe(1000000);
+    expect(result.current.totalExpenses).toBe(0);
+    expect(result.current.transactions).toHaveLength(1);
+    expect(result.current.transactions[0].description).toBe('Pró-labore Outubro');
+
+    // Excluir a retirada na PF deve remover também a saída vinculada na PJ
+    const pfTxId = result.current.transactions[0].id;
+    act(() => {
+      result.current.deleteTransaction(pfTxId);
+    });
+    expect(result.current.transactions).toHaveLength(0);
+
+    rerender({ scope: 'business' });
+    expect(result.current.totalWithdrawals).toBe(0);
+    expect(result.current.totalExpenses).toBe(120000);
+  });
 });

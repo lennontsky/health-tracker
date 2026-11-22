@@ -246,6 +246,7 @@ export const financeCategoryBackupItemSchema = z.object({
   color: z.string().default('indigo'),
   icon: z.string().default('Tag'),
   type: z.enum(['expense', 'income']).or(z.string()).default('expense'),
+  scope: z.enum(['personal', 'business']).or(z.string()).default('personal'),
   isDefault: booleanField.default(false),
   createdAt: z.string(),
 });
@@ -258,6 +259,8 @@ export const financeTransactionBackupItemSchema = z.object({
   subjectId: z.string().nullable().optional(),
   categoryId: z.string().nullable().optional(),
   type: z.enum(['expense', 'income']).or(z.string()).default('expense'),
+  scope: z.enum(['personal', 'business']).or(z.string()).default('personal'),
+  linkedTransactionId: z.string().nullable().optional(),
   amount: z.number(),
   description: z.string(),
   paymentMethod: z.enum(['pix', 'credit_card', 'debit_card', 'meal_voucher', 'cash']).or(z.string()),

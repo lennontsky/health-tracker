@@ -14,6 +14,10 @@ export const transactionTypeSchema = z.enum(['expense', 'income']);
 
 export type TransactionType = z.infer<typeof transactionTypeSchema>;
 
+export const financeScopeSchema = z.enum(['personal', 'business']);
+
+export type FinanceScope = z.infer<typeof financeScopeSchema>;
+
 // Categorias
 export const createFinanceCategorySchema = z.object({
   name: z.string().min(1, 'Nome da categoria é obrigatório'),
@@ -21,9 +25,10 @@ export const createFinanceCategorySchema = z.object({
   icon: z.string().default('Tag'),
   type: transactionTypeSchema.default('expense'),
   isDefault: z.boolean().default(false),
+  scope: financeScopeSchema.default('personal'),
 });
 
-export type CreateFinanceCategoryInput = z.infer<typeof createFinanceCategorySchema>;
+export type CreateFinanceCategoryInput = z.input<typeof createFinanceCategorySchema>;
 
 export const updateFinanceCategorySchema = createFinanceCategorySchema.partial();
 
@@ -33,6 +38,7 @@ export const financeCategorySchema = createFinanceCategorySchema.extend({
   id: z.string().uuid(),
   userId: z.string().uuid(),
   familyId: z.string().uuid().nullable().optional(),
+  scope: financeScopeSchema.default('personal'),
   createdAt: z.string(),
 });
 
@@ -41,6 +47,7 @@ export type FinanceCategory = z.infer<typeof financeCategorySchema>;
 // Transações (Despesas e Receitas)
 export const createFinanceTransactionSchema = z.object({
   type: transactionTypeSchema.default('expense'),
+  scope: financeScopeSchema.default('personal'),
   amount: z.number().int().min(1, 'O valor deve ser positivo e em centavos'),
   description: z.string().min(1, 'Descrição é obrigatória'),
   categoryId: z.string().uuid('ID da categoria inválido'),
@@ -52,7 +59,7 @@ export const createFinanceTransactionSchema = z.object({
   debtId: z.string().uuid().optional(),
 });
 
-export type CreateFinanceTransactionInput = z.infer<typeof createFinanceTransactionSchema>;
+export type CreateFinanceTransactionInput = z.input<typeof createFinanceTransactionSchema>;
 
 export const updateFinanceTransactionSchema = createFinanceTransactionSchema.partial();
 
@@ -63,11 +70,25 @@ export const financeTransactionSchema = createFinanceTransactionSchema.extend({
   userId: z.string().uuid(),
   familyId: z.string().uuid().nullable().optional(),
   createdByUserId: z.string().uuid().nullable().optional(),
+  scope: financeScopeSchema.default('personal'),
+  linkedTransactionId: z.string().uuid().nullable().optional(),
   transactionDate: z.string(),
   createdAt: z.string(),
 });
 
 export type FinanceTransaction = z.infer<typeof financeTransactionSchema>;
+
+// Retirada PJ -> PF (Transação Vinculada)
+export const createBusinessWithdrawalSchema = z.object({
+  amount: z.number().int().min(1, 'O valor deve ser positivo e em centavos'),
+  description: z.string().min(1, 'Descrição é obrigatória').default('Retirada / Pró-labore'),
+  paymentMethod: paymentMethodSchema.default('pix'),
+  transactionDate: z.string().optional(),
+  businessCategoryId: z.string().uuid('ID da categoria PJ inválido').optional(),
+  personalCategoryId: z.string().uuid('ID da categoria PF inválido').optional(),
+});
+
+export type CreateBusinessWithdrawalInput = z.input<typeof createBusinessWithdrawalSchema>;
 
 // Contas Fixas Recorrentes
 export const createFinanceRecurringBillSchema = z.object({

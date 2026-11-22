@@ -1,6 +1,11 @@
-import type { PaymentMethod, TransactionType } from '@health-tracker/shared';
+import type {
+  CreateBusinessWithdrawalInput,
+  FinanceScope,
+  PaymentMethod,
+  TransactionType,
+} from '@health-tracker/shared';
 
-export type { PaymentMethod, TransactionType };
+export type { CreateBusinessWithdrawalInput, FinanceScope, PaymentMethod, TransactionType };
 
 export type FinanceCategory = {
   id: string;
@@ -8,12 +13,15 @@ export type FinanceCategory = {
   color: string;
   icon: string;
   type?: TransactionType;
+  scope?: FinanceScope;
   isDefault?: boolean;
 };
 
 export type FinanceTransaction = {
   id: string;
   type: TransactionType;
+  scope?: FinanceScope;
+  linkedTransactionId?: string | null;
   amount: number; // Em centavos
   description: string;
   categoryId: string;

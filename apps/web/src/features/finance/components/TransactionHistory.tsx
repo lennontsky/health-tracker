@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Trash2 } from 'lucide-react';
 import { Card } from '../../../components/ui/Card';
-import type { FinanceCategory, FinanceTransaction } from '../types';
+import type { FinanceCategory, FinanceScope, FinanceTransaction } from '../types';
 import { formatCentsToBRL } from '../utils/currency';
 
 type TransactionHistoryProps = {
@@ -9,6 +9,7 @@ type TransactionHistoryProps = {
   categories: FinanceCategory[];
   familyMembers?: { id: string; name: string }[];
   familyDependents?: { id: string; name: string; type: 'child' | 'pet' }[];
+  scope?: FinanceScope;
   onDeleteTransaction: (id: string) => void;
 };
 
@@ -17,6 +18,7 @@ export function TransactionHistory({
   categories,
   familyMembers = [],
   familyDependents = [],
+  scope = 'personal',
   onDeleteTransaction,
 }: TransactionHistoryProps) {
   const [filterAuthor, setFilterAuthor] = useState<string>('all');
@@ -24,13 +26,16 @@ export function TransactionHistory({
 
   const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
 
-  // Extrai lista dinâmica de autores disponíveis combinando membros cadastrados e lançamentos existentes
-  const availableAuthors = Array.from(
-    new Set([
-      ...familyMembers.map((m) => m.name),
-      ...transactions.map((tx) => tx.author || tx.authorName).filter(Boolean),
-    ]),
-  ).filter(Boolean) as string[];
+  // Extrai lista dinâmica de autores disponíveis combinando membros cadastrados e lançamentos existentes (apenas no escopo PF)
+  const availableAuthors =
+    scope === 'business'
+      ? []
+      : (Array.from(
+          new Set([
+            ...familyMembers.map((m) => m.name),
+            ...transactions.map((tx) => tx.author || tx.authorName).filter(Boolean),
+          ]),
+        ).filter(Boolean) as string[]);
 
   const filtered = transactions.filter((tx) => {
     const author = tx.author || tx.authorName;
@@ -153,10 +158,19 @@ export function TransactionHistory({
                 className="group flex items-center justify-between py-2.5 transition hover:bg-slate-50/50 dark:hover:bg-slate-950/30"
               >
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                       {tx.description}
                     </span>
+                    {tx.linkedTransactionId && (
+                      <span
+                        data-testid="linked-withdrawal-badge"
+                        className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                      >
+                        <ArrowRightLeft className="h-2.5 w-2.5" />
+                        <span>Retirada PJ ↔ PF</span>
+                      </span>
+                    )}
                     {isExpense && subjectDisplay && (
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         {subjectDisplay}

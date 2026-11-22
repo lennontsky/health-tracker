@@ -1,8 +1,10 @@
 import {
+  createBusinessWithdrawalSchema,
   createFinanceCategorySchema,
   createFinanceDebtSchema,
   createFinanceRecurringBillSchema,
   createFinanceTransactionSchema,
+  financeScopeSchema,
   importFinanceSpreadsheetSchema,
   payFinanceDebtInstallmentSchema,
   payFinanceRecurringBillSchema,
@@ -18,6 +20,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { toJsonSchema } from '../../lib/swagger-schema.js';
 import {
+  createBusinessWithdrawal,
   createFinanceCategory,
   createFinanceDebt,
   createFinanceRecurringBill,
@@ -64,10 +67,15 @@ const transactionQuerySchema = z.object({
   authorName: z.string().optional(),
   categoryId: z.string().uuid().optional(),
   subjectId: z.string().uuid().optional(),
+  scope: financeScopeSchema.optional(),
 });
 
 const recurringBillsQuerySchema = z.object({
   monthYear: z.string().regex(/^\d{4}-\d{2}$/).optional(),
+});
+
+const summaryQuerySchema = z.object({
+  scope: financeScopeSchema.optional(),
 });
 
 export const financeRoutes: FastifyPluginAsync = async (app) => {
@@ -77,6 +85,7 @@ export const financeRoutes: FastifyPluginAsync = async (app) => {
 
   const categoryQuerySchema = z.object({
     type: z.enum(['expense', 'income']).optional(),
+    scope: financeScopeSchema.optional(),
   });
 
   app.get<{ Querystring: z.infer<typeof categoryQuerySchema> }>(
@@ -92,6 +101,7 @@ export const financeRoutes: FastifyPluginAsync = async (app) => {
       return listFinanceCategories(
         request.userId,
         queryParsed.success ? queryParsed.data.type : undefined,
+        queryParsed.success && queryParsed.data.scope ? queryParsed.data.scope : 'personal',
       );
     },
   );
@@ -713,10 +723,40 @@ export const financeRoutes: FastifyPluginAsync = async (app) => {
   );
 
   // ==========================================
+  // RETIRADA PJ -> PF (TRANSAÇÃO VINCULADA)
+  // ==========================================
+
+  app.post(
+    '/api/finance/business/withdrawals',
+    {
+      schema: {
+        tags: ['finance'],
+        summary: 'Registrar retirada da PJ para a PF (cria saída na PJ e receita na PF vinculadas)',
+        body: toJsonSchema(createBusinessWithdrawalSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsed = createBusinessWithdrawalSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.code(400).send({
+          error: 'Invalid withdrawal data',
+          details: parsed.error.flatten(),
+        });
+      }
+
+      const result = await createBusinessWithdrawal(request.userId, parsed.data);
+      return reply.code(201).send(result);
+    },
+  );
+
+  // ==========================================
   // RESUMO CONSOLIDADO
   // ==========================================
 
-  app.get<{ Params: { monthYear: string } }>(
+  app.get<{
+    Params: { monthYear: string };
+    Querystring: z.infer<typeof summaryQuerySchema>;
+  }>(
     '/api/finance/summary/:monthYear',
     {
       schema: {
@@ -731,7 +771,11 @@ export const financeRoutes: FastifyPluginAsync = async (app) => {
         return reply.code(400).send({ error: 'Invalid monthYear parameter (expected YYYY-MM)' });
       }
 
-      return getFinanceSummary(request.userId, paramParsed.data.monthYear);
+      const queryParsed = summaryQuerySchema.safeParse(request.query);
+      const scope =
+        queryParsed.success && queryParsed.data.scope ? queryParsed.data.scope : 'personal';
+
+      return getFinanceSummary(request.userId, paramParsed.data.monthYear, scope);
     },
   );
 

@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { payFinanceDebtInstallmentSchema } from '@health-tracker/shared';
+import {
+  createBusinessWithdrawalSchema,
+  payFinanceDebtInstallmentSchema,
+} from '@health-tracker/shared';
 import { db } from '../../db/client.js';
 import {
+  createBusinessWithdrawal,
   createFinanceCategory,
   createFinanceDebt,
   createFinanceRecurringBill,
@@ -1101,6 +1105,163 @@ describe('Finance Service', () => {
       expect(payResult?.transaction.transactionDate).toBe('2026-10-03T12:00:00.000Z');
       expect(payResult?.debt.paidAtInMonth).toBe('2026-10-03T12:00:00.000Z');
       expect(payResult?.debt.payments?.[0].paidAt).toBe('2026-10-03T12:00:00.000Z');
+    });
+  });
+
+  describe('Business Finance (PJ) & Linked Withdrawals (Issue #270)', () => {
+    it('should seed and list business categories isolated from personal categories', async () => {
+      vi.mocked(db.query.financeCategories.findMany)
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([
+          {
+            id: 'cat-pj-fat',
+            name: 'Faturamento',
+            color: 'emerald',
+            icon: 'TrendingUp',
+            type: 'income',
+            scope: 'business',
+            isDefault: true,
+          },
+          {
+            id: 'cat-pj-imp',
+            name: 'Impostos',
+            color: 'rose',
+            icon: 'Receipt',
+            type: 'expense',
+            scope: 'business',
+            isDefault: true,
+          },
+          {
+            id: 'cat-pj-ret',
+            name: 'Retirada / Pró-labore',
+            color: 'purple',
+            icon: 'ArrowRightLeft',
+            type: 'expense',
+            scope: 'business',
+            isDefault: true,
+          },
+        ] as any);
+      vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({ id: userId, familyId: 'fam-1' } as any);
+
+      const businessCats = await listFinanceCategories(userId, undefined, 'business');
+      expect(db.insert).toHaveBeenCalled();
+      expect(businessCats).toHaveLength(3);
+      expect(businessCats.every((c: any) => c.scope === 'business')).toBe(true);
+    });
+
+    it('should isolate business transactions from personal summary and calculate business summary accurately', async () => {
+      vi.mocked(db.query.financeTransactions.findMany).mockResolvedValueOnce([
+        {
+          id: 'tx-pj-1',
+          type: 'income',
+          scope: 'business',
+          amount: 2500000,
+          categoryId: 'cat-pj-fat',
+          description: 'Nota Fiscal Consultoria',
+        },
+        {
+          id: 'tx-pj-2',
+          type: 'expense',
+          scope: 'business',
+          amount: 150000,
+          categoryId: 'cat-pj-imp',
+          description: 'DAS Simples Nacional',
+        },
+        {
+          id: 'tx-pj-3',
+          type: 'expense',
+          scope: 'business',
+          amount: 1200000,
+          categoryId: 'cat-pj-ret',
+          linkedTransactionId: 'tx-pf-ret-1',
+          description: 'Retirada / Pró-labore',
+        },
+      ] as any);
+
+      const pjSummary = await getFinanceSummary(userId, '2026-10', 'business');
+      expect(pjSummary.scope).toBe('business');
+      expect(pjSummary.totalIncome).toBe(2500000);
+      expect(pjSummary.totalExpenses).toBe(1350000);
+      expect(pjSummary.balance).toBe(1150000);
+      expect(pjSummary.plannedIncome).toBe(0);
+      expect(pjSummary.pendingBillsCount).toBe(0);
+      expect(pjSummary.categoryExpenses).toEqual({
+        'cat-pj-imp': 150000,
+        'cat-pj-ret': 1200000,
+      });
+    });
+
+    it('should create atomic linked business withdrawal (PJ expense + PF income)', async () => {
+      const parsedInput = createBusinessWithdrawalSchema.parse({
+        amount: 1200000,
+        description: 'Retirada Outubro',
+        paymentMethod: 'pix',
+        businessCategoryId: '00000000-0000-0000-0000-000000000010',
+        personalCategoryId: '00000000-0000-0000-0000-000000000020',
+      });
+
+      vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({ id: userId, familyId: 'fam-1' } as any);
+      vi.mocked(db.query.financeTransactions.findFirst)
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(undefined);
+
+      const result = await createBusinessWithdrawal(userId, parsedInput);
+
+      expect(db.insert).toHaveBeenCalledTimes(2);
+      expect(result.businessTransaction.scope).toBe('business');
+      expect(result.businessTransaction.type).toBe('expense');
+      expect(result.businessTransaction.amount).toBe(1200000);
+      expect(result.personalTransaction.scope).toBe('personal');
+      expect(result.personalTransaction.type).toBe('income');
+      expect(result.personalTransaction.amount).toBe(1200000);
+      expect(result.businessTransaction.linkedTransactionId).toBe(result.personalTransaction.id);
+      expect(result.personalTransaction.linkedTransactionId).toBe(result.businessTransaction.id);
+    });
+
+    it('should cascade update and delete across linked transactions (PJ <-> PF)', async () => {
+      vi.mocked(db.query.financeTransactions.findFirst)
+        .mockResolvedValueOnce({
+          id: 'tx-pj-withdraw',
+          userId,
+          scope: 'business',
+          type: 'expense',
+          amount: 1000000,
+          description: 'Retirada',
+          paymentMethod: 'pix',
+          linkedTransactionId: 'tx-pf-income',
+          transactionDate: '2026-10-10T12:00:00.000Z',
+        } as any)
+        .mockResolvedValueOnce({
+          id: 'tx-pj-withdraw',
+          userId,
+          scope: 'business',
+          type: 'expense',
+          amount: 1400000,
+          description: 'Retirada Ajustada',
+          paymentMethod: 'pix',
+          linkedTransactionId: 'tx-pf-income',
+          transactionDate: '2026-10-10T12:00:00.000Z',
+        } as any);
+
+      const updated = await updateFinanceTransaction(userId, 'tx-pj-withdraw', {
+        amount: 1400000,
+        description: 'Retirada Ajustada',
+      });
+
+      expect(updated?.amount).toBe(1400000);
+      // Deve atualizar a transação principal e a transação vinculada
+      expect(db.update).toHaveBeenCalledTimes(2);
+
+      vi.mocked(db.query.financeTransactions.findFirst).mockResolvedValueOnce({
+        id: 'tx-pj-withdraw',
+        userId,
+        linkedTransactionId: 'tx-pf-income',
+      } as any);
+
+      const deleted = await deleteFinanceTransaction(userId, 'tx-pj-withdraw');
+      expect(deleted).toBe(true);
+      // Deve excluir a transação principal e a transação vinculada
+      expect(db.delete).toHaveBeenCalledTimes(2);
     });
   });
 });
