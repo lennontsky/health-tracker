@@ -305,8 +305,11 @@ export async function performCutoverIfNeeded(prodDir) {
 }
 
 export async function waitForHealthCheck(maxSeconds = 45) {
+  const prodPort = process.env.PROD_PORT || '4242';
+  const portSuffix = prodPort === '80' ? '' : `:${prodPort}`;
+
   if (isDryRun) {
-    console.log('   [dry-run] Aguardaria health check em http://127.0.0.1/api/health (status: ok)');
+    console.log(`   [dry-run] Aguardaria health check em http://127.0.0.1${portSuffix}/api/health (status: ok)`);
     return true;
   }
 
@@ -314,8 +317,8 @@ export async function waitForHealthCheck(maxSeconds = 45) {
   const startTime = Date.now();
   const maxMs = maxSeconds * 1000;
   const healthUrls = [
-    'http://127.0.0.1/api/health',
-    'http://localhost/api/health',
+    `http://127.0.0.1${portSuffix}/api/health`,
+    `http://localhost${portSuffix}/api/health`,
   ];
 
   let lastError = null;

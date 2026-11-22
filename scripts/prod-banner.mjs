@@ -20,14 +20,16 @@ const wifiIp =
   )?.ip ?? ips[0]?.ip ?? '192.168.x.x';
 
 const localHostname = hostname().toLowerCase();
+const prodPort = process.env.PROD_PORT || "4242";
+const portSuffix = prodPort === "80" ? "" : `:${prodPort}`;
 
 console.log('\n  ╭─────────────────────────────────────────────────────────────╮');
 console.log('  │  🐳 \x1b[1m\x1b[32mHEALTH TRACKER - PRODUÇÃO LOCAL INICIADA\x1b[0m            │');
 console.log('  ├─────────────────────────────────────────────────────────────┤');
-console.log(`  │  📱 \x1b[1mNo Celular (Mesmo Wi-Fi):\x1b[0m   \x1b[33mhttp://${wifiIp}/\x1b[0m`);
-console.log(`  │  🔗 \x1b[1mNo Celular (Via mDNS):\x1b[0m      \x1b[35mhttp://${localHostname}.local/\x1b[0m`);
-console.log('  │  💻 \x1b[1mNo Computador (Desktop):\x1b[0m    \x1b[32mhttp://localhost/\x1b[0m');
-console.log(`  │  💓 \x1b[90mHealth Check da API:\x1b[0m        \x1b[90mhttp://${wifiIp}/api/health\x1b[0m`);
+console.log(`  │  📱 \x1b[1mNo Celular (Mesmo Wi-Fi):\x1b[0m   \x1b[33mhttp://${wifiIp}${portSuffix}/\x1b[0m`);
+console.log(`  │  🔗 \x1b[1mNo Celular (Via mDNS):\x1b[0m      \x1b[35mhttp://${localHostname}.local${portSuffix}/\x1b[0m`);
+console.log('  │  💻 \x1b[1mNo Computador (Desktop):\x1b[0m    \x1b[32mhttp://localhost${portSuffix}/\x1b[0m');
+console.log(`  │  💓 \x1b[90mHealth Check da API:\x1b[0m        \x1b[90mhttp://${wifiIp}${portSuffix}/api/health\x1b[0m`);
 console.log('  │                                                             │');
 console.log('  │  📖 \x1b[90mPara ver os logs do Docker, digite:\x1b[0m                     │');
 console.log('  │     \x1b[90mdocker compose logs -f\x1b[0m                                  │');
