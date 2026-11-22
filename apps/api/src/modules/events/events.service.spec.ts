@@ -54,13 +54,13 @@ describe('Events Service', () => {
     vi.clearAllMocks();
   });
 
-  it('deve listar eventos do usuÃ¡rio', async () => {
+  it('deve listar eventos do usuário', async () => {
     const result = await listEvents('user-1');
-    expect(result).toEqual([{ id: 'ev-1', title: 'ReuniÃ£o' }]);
+    expect(result).toEqual([{ id: 'ev-1', title: 'Reunião' }]);
     expect(db.query.events.findMany).toHaveBeenCalled();
   });
 
-  it('deve criar um evento comum quando a tag nÃ£o for SaÃºde', async () => {
+  it('deve criar um evento comum quando a tag não for Saúde', async () => {
     vi.mocked(tagsService.getTagById).mockResolvedValueOnce({
       id: 'tag-work',
       userId: 'user-1',
