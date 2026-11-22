@@ -213,4 +213,67 @@ describe('PhysicalActivityWidget', () => {
 
     expect(onDeleteActivity).toHaveBeenCalledWith(mockPost);
   });
+
+  it('deve exibir postagens de diferentes membros da família mantendo nome e avatar corretos de cada autor', () => {
+    const familyPosts = [
+      {
+        id: 'event-clara',
+        eventId: 'event-clara',
+        userId: 'user-1',
+        userName: 'Clara',
+        userAvatarUrl: '/uploads/avatars/clara.jpg',
+        subjectId: null,
+        subjectName: null,
+        subjectAvatarUrl: null,
+        title: 'Pilates',
+        activityCategoryLabel: 'Pilates',
+        photoUrl: '/uploads/events/clara-pilates.jpg',
+        startTime: '2026-10-10T10:00:00.000Z',
+        endTime: '2026-10-10T11:00:00.000Z',
+        isAllDay: false,
+        isRecurring: false,
+        createdAt: '2026-10-10T09:00:00.000Z',
+        reactions: [],
+      },
+      {
+        id: 'event-lennon',
+        eventId: 'event-lennon',
+        userId: 'user-1',
+        userName: 'Clara',
+        userAvatarUrl: '/uploads/avatars/clara.jpg',
+        subjectId: 'user-2',
+        subjectName: 'Lennon',
+        subjectAvatarUrl: null,
+        title: 'Musculação',
+        activityCategoryLabel: 'Musculação',
+        photoUrl: '/uploads/events/lennon-gym.jpg',
+        startTime: '2026-10-10T12:00:00.000Z',
+        endTime: '2026-10-10T13:00:00.000Z',
+        isAllDay: false,
+        isRecurring: false,
+        createdAt: '2026-10-10T11:00:00.000Z',
+        reactions: [],
+      },
+    ];
+
+    vi.mocked(calendarHooks.usePhysicalActivitiesFeed).mockReturnValue({
+      data: familyPosts,
+      isLoading: false,
+    } as any);
+
+    vi.mocked(calendarHooks.useWeeklyPhysicalActivityFrequency).mockReturnValue({
+      data: null,
+      isLoading: false,
+    } as any);
+
+    renderWidget();
+
+    expect(screen.getByText('Clara')).toBeTruthy();
+    expect(screen.getByText('Lennon')).toBeTruthy();
+
+    // O avatar da Clara deve usar sua foto, mas o do Lennon (sem foto própria) não deve herdar a foto da Clara
+    const claraAvatarImg = screen.getByAltText('Clara') as HTMLImageElement;
+    expect(claraAvatarImg.getAttribute('src')).toBe('/uploads/avatars/clara.jpg');
+    expect(screen.queryByAltText('Lennon')).toBeNull();
+  });
 });
