@@ -11,12 +11,14 @@ import {
   users,
 } from '../../db/schema.js';
 import type {
+  CreateBusinessWithdrawalInput,
   CreateFinanceCategoryInput,
   CreateFinanceDebtInput,
   CreateFinanceRecurringBillInput,
   CreateFinanceTransactionInput,
   ExportFinanceSpreadsheetResponse,
   FinanceDebtPaymentItem,
+  FinanceScope,
   FinanceSpreadsheetDebtRow,
   FinanceSpreadsheetRow,
   FinanceSpreadsheetSheet,
@@ -51,6 +53,18 @@ export const DEFAULT_FINANCE_CATEGORIES = [
   { name: 'Outros (Receita)', color: 'purple', icon: 'PlusCircle', type: 'income' as const, isDefault: true },
 ];
 
+export const DEFAULT_BUSINESS_FINANCE_CATEGORIES = [
+  // Receitas PJ (Issue #270)
+  { name: 'Faturamento', color: 'emerald', icon: 'TrendingUp', type: 'income' as const, isDefault: true },
+
+  // Despesas PJ (Issue #270)
+  { name: 'Impostos', color: 'rose', icon: 'Receipt', type: 'expense' as const, isDefault: true },
+  { name: 'Encargos', color: 'amber', icon: 'FileText', type: 'expense' as const, isDefault: true },
+  { name: 'Contador', color: 'indigo', icon: 'Calculator', type: 'expense' as const, isDefault: true },
+  { name: 'Despesas operacionais', color: 'sky', icon: 'Briefcase', type: 'expense' as const, isDefault: true },
+  { name: 'Retirada / Pró-labore', color: 'purple', icon: 'ArrowRightLeft', type: 'expense' as const, isDefault: true },
+];
+
 async function getUserFamilyId(userId: string) {
   const currentUser = await db.query.users.findFirst({
     where: eq(users.id, userId),
@@ -62,13 +76,23 @@ async function getUserFamilyId(userId: string) {
 // CATEGORIAS
 // ==========================================
 
-export async function listFinanceCategories(userId: string, filterType?: 'expense' | 'income') {
+export async function listFinanceCategories(
+  userId: string,
+  filterType?: 'expense' | 'income',
+  scope: FinanceScope = 'personal',
+) {
+  const defaultTemplate =
+    scope === 'business' ? DEFAULT_BUSINESS_FINANCE_CATEGORIES : DEFAULT_FINANCE_CATEGORIES;
+
   let categories = await db.query.financeCategories.findMany({
-    where: eq(financeCategories.userId, userId),
+    where: and(
+      eq(financeCategories.userId, userId),
+      eq(financeCategories.scope, scope),
+    ),
     orderBy: [asc(financeCategories.createdAt)],
   });
 
-  // Se o usuário não possui categorias cadastradas ou faltam categorias de receita, semeia
+  // Se o usuário não possui categorias cadastradas para este escopo ou faltam categorias de receita, semeia
   const hasIncome = categories.some((c) => c.type === 'income');
   if (categories.length === 0 || !hasIncome) {
     const familyId = await getUserFamilyId(userId);
@@ -76,8 +100,8 @@ export async function listFinanceCategories(userId: string, filterType?: 'expens
 
     const toInsert =
       categories.length === 0
-        ? DEFAULT_FINANCE_CATEGORIES
-        : DEFAULT_FINANCE_CATEGORIES.filter((c) => c.type === 'income');
+        ? defaultTemplate
+        : defaultTemplate.filter((c) => c.type === 'income');
 
     for (const def of toInsert) {
       await db.insert(financeCategories).values({
@@ -88,21 +112,27 @@ export async function listFinanceCategories(userId: string, filterType?: 'expens
         color: def.color,
         icon: def.icon,
         type: def.type,
+        scope,
         isDefault: def.isDefault,
         createdAt: now,
       });
     }
 
     categories = await db.query.financeCategories.findMany({
-      where: eq(financeCategories.userId, userId),
+      where: and(
+        eq(financeCategories.userId, userId),
+        eq(financeCategories.scope, scope),
+      ),
       orderBy: [asc(financeCategories.createdAt)],
     });
   }
 
-  let result = (categories || []).map((c) => ({
-    ...c,
-    isDefault: Boolean(c.isDefault),
-  }));
+  let result = (categories || [])
+    .filter((c) => !c.scope || c.scope === scope)
+    .map((c) => ({
+      ...c,
+      isDefault: Boolean(c.isDefault),
+    }));
 
   if (filterType) {
     result = result.filter((c) => c.type === filterType);
@@ -118,6 +148,7 @@ export async function createFinanceCategory(
   const familyId = await getUserFamilyId(userId);
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
+  const scope = data.scope || 'personal';
 
   await db.insert(financeCategories).values({
     id,
@@ -127,6 +158,7 @@ export async function createFinanceCategory(
     color: data.color || 'indigo',
     icon: data.icon || 'Tag',
     type: data.type || 'expense',
+    scope,
     isDefault: Boolean(data.isDefault),
     createdAt: now,
   });
@@ -195,9 +227,14 @@ export async function listFinanceTransactions(
     authorName?: string;
     categoryId?: string;
     subjectId?: string;
+    scope?: FinanceScope;
   },
 ) {
-  const conditions = [eq(financeTransactions.userId, userId)];
+  const targetScope: FinanceScope = filters?.scope || 'personal';
+  const conditions = [
+    eq(financeTransactions.userId, userId),
+    eq(financeTransactions.scope, targetScope),
+  ];
 
   if (filters?.type) {
     conditions.push(eq(financeTransactions.type, filters.type as any));
@@ -231,7 +268,7 @@ export async function listFinanceTransactions(
     orderBy: [desc(financeTransactions.transactionDate), desc(financeTransactions.createdAt)],
   });
 
-  return transactions;
+  return (transactions || []).filter((tx) => !tx.scope || tx.scope === targetScope);
 }
 
 export async function createFinanceTransaction(
@@ -250,6 +287,8 @@ export async function createFinanceTransaction(
     subjectId: data.subjectId || null,
     categoryId: data.categoryId,
     type: data.type || 'expense',
+    scope: data.scope || 'personal',
+    linkedTransactionId: null,
     amount: data.amount,
     description: data.description,
     paymentMethod: data.paymentMethod || 'pix',
@@ -278,19 +317,41 @@ export async function updateFinanceTransaction(
 
   if (!existing) return null;
 
+  const nextAmount = data.amount ?? existing.amount;
+  const nextDescription = data.description ?? existing.description;
+  const nextPaymentMethod = data.paymentMethod ?? existing.paymentMethod;
+  const nextTransactionDate = data.transactionDate ?? existing.transactionDate;
+
   await db
     .update(financeTransactions)
     .set({
       type: data.type ?? existing.type,
-      amount: data.amount ?? existing.amount,
-      description: data.description ?? existing.description,
+      amount: nextAmount,
+      description: nextDescription,
       categoryId: data.categoryId ?? existing.categoryId,
-      paymentMethod: data.paymentMethod ?? existing.paymentMethod,
+      paymentMethod: nextPaymentMethod,
       authorName: data.authorName ?? existing.authorName,
       subjectId: data.subjectId !== undefined ? data.subjectId : existing.subjectId,
-      transactionDate: data.transactionDate ?? existing.transactionDate,
+      transactionDate: nextTransactionDate,
     })
     .where(eq(financeTransactions.id, id));
+
+  if (existing.linkedTransactionId) {
+    await db
+      .update(financeTransactions)
+      .set({
+        amount: nextAmount,
+        description: nextDescription,
+        paymentMethod: nextPaymentMethod,
+        transactionDate: nextTransactionDate,
+      })
+      .where(
+        and(
+          eq(financeTransactions.id, existing.linkedTransactionId),
+          eq(financeTransactions.userId, userId),
+        ),
+      );
+  }
 
   const updated = await db.query.financeTransactions.findFirst({
     where: eq(financeTransactions.id, id),
@@ -307,7 +368,118 @@ export async function deleteFinanceTransaction(userId: string, id: string) {
   if (!existing) return false;
 
   await db.delete(financeTransactions).where(eq(financeTransactions.id, id));
+
+  if (existing.linkedTransactionId) {
+    await db
+      .delete(financeTransactions)
+      .where(
+        and(
+          eq(financeTransactions.id, existing.linkedTransactionId),
+          eq(financeTransactions.userId, userId),
+        ),
+      );
+  }
+
   return true;
+}
+
+export async function createBusinessWithdrawal(
+  userId: string,
+  data: CreateBusinessWithdrawalInput,
+) {
+  const familyId = await getUserFamilyId(userId);
+  const now = new Date().toISOString();
+  const txDate = data.transactionDate || now;
+  const description = (data.description || 'Retirada / Pró-labore').trim();
+  const paymentMethod = data.paymentMethod || 'pix';
+
+  let resolvedBusinessCategoryId = data.businessCategoryId;
+  if (!resolvedBusinessCategoryId) {
+    const businessCategories = await listFinanceCategories(userId, 'expense', 'business');
+    const withdrawalCat =
+      businessCategories.find((c) => c.name.toLowerCase().includes('retirada')) ||
+      businessCategories[0];
+    resolvedBusinessCategoryId = withdrawalCat?.id;
+  }
+
+  let resolvedPersonalCategoryId = data.personalCategoryId;
+  if (!resolvedPersonalCategoryId) {
+    const personalCategories = await listFinanceCategories(userId, 'income', 'personal');
+    const salaryCat =
+      personalCategories.find((c) => c.name.toLowerCase().includes('salário')) ||
+      personalCategories[0];
+    resolvedPersonalCategoryId = salaryCat?.id;
+  }
+
+  const businessTxId = crypto.randomUUID();
+  const personalTxId = crypto.randomUUID();
+
+  const businessRecord = {
+    id: businessTxId,
+    userId,
+    familyId,
+    createdByUserId: userId,
+    subjectId: null,
+    categoryId: resolvedBusinessCategoryId || null,
+    type: 'expense' as const,
+    scope: 'business' as const,
+    linkedTransactionId: personalTxId,
+    amount: data.amount,
+    description,
+    paymentMethod,
+    authorName: null,
+    recurringBillId: null,
+    debtId: null,
+    transactionDate: txDate,
+    createdAt: now,
+  };
+
+  const personalRecord = {
+    id: personalTxId,
+    userId,
+    familyId,
+    createdByUserId: userId,
+    subjectId: null,
+    categoryId: resolvedPersonalCategoryId || null,
+    type: 'income' as const,
+    scope: 'personal' as const,
+    linkedTransactionId: businessTxId,
+    amount: data.amount,
+    description,
+    paymentMethod,
+    authorName: null,
+    recurringBillId: null,
+    debtId: null,
+    transactionDate: txDate,
+    createdAt: now,
+  };
+
+  const runInserts = async (executor: typeof db) => {
+    await executor.insert(financeTransactions).values(businessRecord);
+    await executor.insert(financeTransactions).values(personalRecord);
+  };
+
+  if (typeof (db as any).transaction === 'function') {
+    await db.transaction(async (tx) => {
+      await runInserts(tx as unknown as typeof db);
+    });
+  } else {
+    await runInserts(db);
+  }
+
+  const [createdBusiness, createdPersonal] = await Promise.all([
+    db.query.financeTransactions.findFirst({
+      where: eq(financeTransactions.id, businessTxId),
+    }),
+    db.query.financeTransactions.findFirst({
+      where: eq(financeTransactions.id, personalTxId),
+    }),
+  ]);
+
+  return {
+    businessTransaction: createdBusiness || businessRecord,
+    personalTransaction: createdPersonal || personalRecord,
+  };
 }
 
 // ==========================================
@@ -996,10 +1168,19 @@ export async function saveFinanceBudget(
 // RESUMO CONSOLIDADO
 // ==========================================
 
-export async function getFinanceSummary(userId: string, monthYear: string) {
-  const transactions = await listFinanceTransactions(userId, { monthYear });
-  const budget = await getFinanceBudget(userId, monthYear);
-  const recurringBills = await listFinanceRecurringBills(userId, monthYear);
+export async function getFinanceSummary(
+  userId: string,
+  monthYear: string,
+  scope: FinanceScope = 'personal',
+) {
+  const transactions = await listFinanceTransactions(userId, { monthYear, scope });
+  const isPersonal = scope === 'personal';
+  const budget = isPersonal
+    ? await getFinanceBudget(userId, monthYear)
+    : { monthYear, totalIncomeTarget: 0, categoryCaps: {} };
+  const recurringBills = isPersonal
+    ? await listFinanceRecurringBills(userId, monthYear)
+    : [];
 
   let totalIncome = 0;
   let totalExpenses = 0;
@@ -1022,6 +1203,7 @@ export async function getFinanceSummary(userId: string, monthYear: string) {
 
   return {
     monthYear,
+    scope,
     totalIncome,
     totalExpenses,
     balance: totalIncome - totalExpenses,

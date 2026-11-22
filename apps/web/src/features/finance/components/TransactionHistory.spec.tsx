@@ -104,4 +104,34 @@ describe('TransactionHistory', () => {
     const paymentElements = screen.getAllByText(/pix/i);
     expect(paymentElements.length).toBe(1);
   });
+
+  it('deve exibir badge de Retirada PJ ↔ PF quando a transação possuir linkedTransactionId (Issue #270)', () => {
+    const onDelete = vi.fn();
+
+    render(
+      <TransactionHistory
+        scope="business"
+        transactions={[
+          {
+            id: 'tx-pj-ret',
+            type: 'expense',
+            scope: 'business',
+            linkedTransactionId: 'tx-pf-inc',
+            amount: 1000000,
+            description: 'Pró-labore Outubro',
+            categoryId: 'cat-salario',
+            paymentMethod: 'pix',
+            transactionDate: '2026-10-10T12:00:00.000Z',
+            createdAt: '2026-10-10T12:00:00.000Z',
+          },
+        ]}
+        categories={mockCategories}
+        onDeleteTransaction={onDelete}
+      />,
+    );
+
+    expect(screen.getByText('Pró-labore Outubro')).toBeDefined();
+    expect(screen.getByTestId('linked-withdrawal-badge')).toBeDefined();
+    expect(screen.getByText('Retirada PJ ↔ PF')).toBeDefined();
+  });
 });

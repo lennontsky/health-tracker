@@ -1,10 +1,12 @@
 import { api } from '../../../lib/api-client';
 import type {
+  CreateBusinessWithdrawalInput,
   CreateFinanceCategoryInput,
   CreateFinanceDebtInput,
   CreateFinanceRecurringBillInput,
   CreateFinanceTransactionInput,
   ExportFinanceSpreadsheetResponse,
+  FinanceScope,
   ImportFinanceSpreadsheetInput,
   ImportFinanceSpreadsheetResult,
   PayFinanceDebtInstallmentInput,
@@ -28,8 +30,11 @@ import type {
 // CATEGORIAS
 // ==========================================
 
-export async function fetchFinanceCategories(): Promise<FinanceCategory[]> {
-  return api.get<FinanceCategory[]>('/api/finance/categories');
+export async function fetchFinanceCategories(
+  scope: FinanceScope = 'personal',
+): Promise<FinanceCategory[]> {
+  const query = scope !== 'personal' ? `?scope=${encodeURIComponent(scope)}` : '';
+  return api.get<FinanceCategory[]>(`/api/finance/categories${query}`);
 }
 
 export async function createFinanceCategory(
@@ -59,6 +64,7 @@ export async function fetchFinanceTransactions(filters?: {
   authorName?: string;
   categoryId?: string;
   subjectId?: string;
+  scope?: FinanceScope;
 }): Promise<FinanceTransaction[]> {
   const params = new URLSearchParams();
   if (filters?.monthYear) params.append('monthYear', filters.monthYear);
@@ -66,6 +72,7 @@ export async function fetchFinanceTransactions(filters?: {
   if (filters?.authorName) params.append('authorName', filters.authorName);
   if (filters?.categoryId) params.append('categoryId', filters.categoryId);
   if (filters?.subjectId) params.append('subjectId', filters.subjectId);
+  if (filters?.scope) params.append('scope', filters.scope);
 
   const query = params.toString();
   return api.get<FinanceTransaction[]>(
@@ -77,6 +84,15 @@ export async function createFinanceTransaction(
   data: CreateFinanceTransactionInput,
 ): Promise<FinanceTransaction> {
   return api.post<FinanceTransaction>('/api/finance/transactions', data);
+}
+
+export async function createBusinessWithdrawal(
+  data: CreateBusinessWithdrawalInput,
+): Promise<{
+  businessTransaction: FinanceTransaction;
+  personalTransaction: FinanceTransaction;
+}> {
+  return api.post('/api/finance/business/withdrawals', data);
 }
 
 export async function updateFinanceTransaction(

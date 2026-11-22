@@ -12,11 +12,23 @@ export const INITIAL_CATEGORIES: FinanceCategory[] = [
   { id: 'cat-lazer', name: 'Lazer', color: 'orange', icon: 'Smile', type: 'expense', isDefault: true },
 
   // Receitas
-  { id: 'cat-salario', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', isDefault: true },
-  { id: 'cat-freelance', name: 'Freelance / Extra', color: 'sky', icon: 'Laptop', type: 'income', isDefault: true },
-  { id: 'cat-investimentos', name: 'Investimentos', color: 'indigo', icon: 'TrendingUp', type: 'income', isDefault: true },
-  { id: 'cat-reembolsos', name: 'Reembolsos / Benefícios', color: 'amber', icon: 'Receipt', type: 'income', isDefault: true },
-  { id: 'cat-outros-income', name: 'Outros (Receita)', color: 'purple', icon: 'PlusCircle', type: 'income', isDefault: true },
+  { id: 'cat-salario', name: 'Salário', color: 'emerald', icon: 'Briefcase', type: 'income', scope: 'personal', isDefault: true },
+  { id: 'cat-freelance', name: 'Freelance / Extra', color: 'sky', icon: 'Laptop', type: 'income', scope: 'personal', isDefault: true },
+  { id: 'cat-investimentos', name: 'Investimentos', color: 'indigo', icon: 'TrendingUp', type: 'income', scope: 'personal', isDefault: true },
+  { id: 'cat-reembolsos', name: 'Reembolsos / Benefícios', color: 'amber', icon: 'Receipt', type: 'income', scope: 'personal', isDefault: true },
+  { id: 'cat-outros-income', name: 'Outros (Receita)', color: 'purple', icon: 'PlusCircle', type: 'income', scope: 'personal', isDefault: true },
+];
+
+export const INITIAL_BUSINESS_CATEGORIES: FinanceCategory[] = [
+  // Receitas PJ
+  { id: 'cat-pj-faturamento', name: 'Faturamento', color: 'emerald', icon: 'TrendingUp', type: 'income', scope: 'business', isDefault: true },
+
+  // Despesas PJ
+  { id: 'cat-pj-impostos', name: 'Impostos', color: 'rose', icon: 'Receipt', type: 'expense', scope: 'business', isDefault: true },
+  { id: 'cat-pj-encargos', name: 'Encargos', color: 'amber', icon: 'FileText', type: 'expense', scope: 'business', isDefault: true },
+  { id: 'cat-pj-contador', name: 'Contador', color: 'indigo', icon: 'Calculator', type: 'expense', scope: 'business', isDefault: true },
+  { id: 'cat-pj-operacional', name: 'Despesas operacionais', color: 'sky', icon: 'Briefcase', type: 'expense', scope: 'business', isDefault: true },
+  { id: 'cat-pj-retirada', name: 'Retirada / Pró-labore', color: 'purple', icon: 'ArrowRightLeft', type: 'expense', scope: 'business', isDefault: true },
 ];
 
 export const INITIAL_TRANSACTIONS: FinanceTransaction[] = [];

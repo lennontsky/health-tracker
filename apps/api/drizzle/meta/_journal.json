@@ -43,6 +43,13 @@
       "when": 1795313390006,
       "tag": "0005_create_plants_and_plant_logs",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795369303506,
+      "tag": "0006_add_scope_and_linked_transaction_to_finance",
+      "breakpoints": true
     }
   ]
 }

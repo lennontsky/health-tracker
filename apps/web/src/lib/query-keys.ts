@@ -51,11 +51,14 @@ export const queryKeys = {
   },
   finance: {
     categories: ['finance', 'categories'] as const,
+    categoriesByScope: (scope: 'personal' | 'business' = 'personal') =>
+      ['finance', 'categories', scope] as const,
     transactions: (filters?: Record<string, unknown>) => ['finance', 'transactions', filters ?? {}] as const,
     recurringBills: (monthYear?: string) => ['finance', 'recurring-bills', monthYear ?? 'current'] as const,
     debts: (monthYear?: string) => ['finance', 'debts', monthYear ?? 'current'] as const,
     budget: (monthYear: string) => ['finance', 'budget', monthYear] as const,
-    summary: (monthYear: string) => ['finance', 'summary', monthYear] as const,
+    summary: (monthYear: string, scope: 'personal' | 'business' = 'personal') =>
+      ['finance', 'summary', monthYear, scope] as const,
   },
   userHomePreferences: (subjectId?: string) =>
     ['user-preferences', 'home', subjectId ?? 'default'] as const,

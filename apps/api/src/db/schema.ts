@@ -480,6 +480,7 @@ export const financeCategories = pgTable('finance_categories', {
   color: text('color').notNull().default('indigo'),
   icon: text('icon').notNull().default('Tag'),
   type: text('type', { enum: ['expense', 'income'] }).notNull().default('expense'),
+  scope: text('scope', { enum: ['personal', 'business'] }).notNull().default('personal'),
   isDefault: boolean('is_default').notNull().default(false),
   createdAt: text('created_at').notNull(),
 });
@@ -492,6 +493,8 @@ export const financeTransactions = pgTable('finance_transactions', {
   subjectId: uuid('subject_id'),
   categoryId: uuid('category_id').references(() => financeCategories.id),
   type: text('type', { enum: ['expense', 'income'] }).notNull().default('expense'),
+  scope: text('scope', { enum: ['personal', 'business'] }).notNull().default('personal'),
+  linkedTransactionId: uuid('linked_transaction_id'),
   amount: integer('amount').notNull(), // Em centavos
   description: text('description').notNull(),
   paymentMethod: text('payment_method', { enum: ['pix', 'credit_card', 'debit_card', 'meal_voucher', 'cash'] }).notNull(),
