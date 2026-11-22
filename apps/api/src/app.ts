@@ -32,6 +32,7 @@ import { habitRoutes } from './modules/habits/habits.routes.js';
 import { cycleRoutes } from './modules/cycle/cycle.routes.js';
 import { mealPlansRoutes } from './modules/meal-plans/meal-plans.routes.js';
 import { userPreferencesRoutes } from './modules/user-preferences/user-preferences.routes.js';
+import { plantRoutes } from './modules/plants/plants.routes.js';
 
 import { getUploadsDir, ensureUploadsDir } from './lib/uploads.js';
 import { ensureDatabaseSetup } from './db/setup.js';
@@ -43,6 +44,7 @@ export async function buildServer() {
     ensureUploadsDir('appointments'),
     ensureUploadsDir('avatars'),
     ensureUploadsDir('events'),
+    ensureUploadsDir('plants'),
   ]);
 
   await ensureDatabaseSetup();
@@ -136,6 +138,7 @@ export async function buildServer() {
         { name: 'recipes', description: 'CatÃ¡logo de receitas culinÃ¡rias e ingredientes' },
         { name: 'health', description: 'Monitoramento de integridade e conectividade local' },
         { name: 'cycle', description: 'Rastreamento de ciclo menstrual, fluxo e sintomas' },
+        { name: 'plants', description: 'Diário de cultivo, rotina de cuidados e evolução de plantas' },
       ],
     },
   });
@@ -191,6 +194,7 @@ export async function buildServer() {
   await app.register(cycleRoutes);
   await app.register(mealPlansRoutes);
   await app.register(userPreferencesRoutes);
+  await app.register(plantRoutes);
 
   const isProd = process.env.NODE_ENV === 'production';
   if (isProd) {
