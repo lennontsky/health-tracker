@@ -205,7 +205,11 @@ export async function buildServer() {
     });
 
     app.setNotFoundHandler((req, reply) => {
-      if (req.url.startsWith('/api') || req.url.startsWith('/uploads')) {
+      if (
+        req.url.startsWith('/api') ||
+        req.url.startsWith('/uploads') ||
+        req.url.startsWith('/docs')
+      ) {
         reply.code(404).send({ error: 'Not Found' });
       } else {
         reply.sendFile('index.html');
