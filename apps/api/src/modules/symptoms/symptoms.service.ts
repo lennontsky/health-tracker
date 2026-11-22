@@ -135,6 +135,19 @@ export async function listSymptomLogs(userId: string, subjectId?: string) {
     .orderBy(desc(symptomLogs.loggedAt));
 }
 
+export async function findSymptomLogById(userId: string, id: string) {
+  const [log] = await db
+    .select({
+      id: symptomLogs.id,
+      subjectId: symptomLogs.subjectId,
+      symptomId: symptomLogs.symptomId,
+    })
+    .from(symptomLogs)
+    .where(and(eq(symptomLogs.id, id), eq(symptomLogs.userId, userId)))
+    .limit(1);
+  return log;
+}
+
 export async function findMedicationLogById(userId: string, id: string) {
   const [medicationLog] = await db
     .select({ id: medicationLogs.id })

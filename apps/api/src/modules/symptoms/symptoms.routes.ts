@@ -261,12 +261,23 @@ export const symptomRoutes: FastifyPluginAsync = async (app) => {
         });
       }
 
+      const existingLog = await symptomService.findSymptomLogById(
+        request.userId,
+        parsedParams.data.id,
+      );
+      if (!existingLog) {
+        return reply.code(404).send({ error: 'Symptom log not found' });
+      }
+
       let symptomId: string | undefined;
       if (parsedBody.data.symptomName) {
+        const effectiveSubjectId =
+          parsedBody.data.subjectId ?? existingLog.subjectId ?? undefined;
+
         const symptom = await symptomService.findSymptomByName(
           request.userId,
           parsedBody.data.symptomName,
-          parsedBody.data.subjectId,
+          effectiveSubjectId,
         );
 
         if (!symptom) {
