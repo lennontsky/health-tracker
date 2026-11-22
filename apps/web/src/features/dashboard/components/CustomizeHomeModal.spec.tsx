@@ -83,5 +83,29 @@ describe('CustomizeHomeModal', () => {
     const saved = mockOnSave.mock.calls[0][0] as HomeWidgetConfig[];
     expect(saved[0].id).toBe('dailyOverview');
     expect(saved[0].visible).toBe(true);
+    expect(saved[0].column).toBe('full');
+  });
+
+  it('permite alterar a posição do bloco entre Principal 2/3, Lateral 1/3 e Largura Total', () => {
+    renderModal();
+
+    const moveListsToMainBtn = screen.getByLabelText('Posição Principal 2/3 para Listas Rápidas');
+    fireEvent.click(moveListsToMainBtn);
+
+    const moveMedicationsToFullBtn = screen.getByLabelText(
+      'Posição Largura Total para Medicamentos do Dia',
+    );
+    fireEvent.click(moveMedicationsToFullBtn);
+
+    const saveBtn = screen.getByRole('button', { name: /Salvar Preferências/i });
+    fireEvent.click(saveBtn);
+
+    expect(mockOnSave).toHaveBeenCalledTimes(1);
+    const saved = mockOnSave.mock.calls[0][0] as HomeWidgetConfig[];
+    const listsWidget = saved.find((w) => w.id === 'lists');
+    const medicationsWidget = saved.find((w) => w.id === 'medications');
+
+    expect(listsWidget?.column).toBe('main');
+    expect(medicationsWidget?.column).toBe('full');
   });
 });

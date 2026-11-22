@@ -1,6 +1,9 @@
 import {
+  DEFAULT_HOME_WIDGET_COLUMNS,
   DEFAULT_HOME_WIDGETS,
+  HOME_WIDGET_COLUMNS,
   HOME_WIDGET_IDS,
+  HomeWidgetColumn,
   HomeWidgetConfig,
   HomeWidgetId,
   UserHomePreferences,
@@ -18,19 +21,25 @@ export function normalizeHomeWidgets(
   }
 
   const validIds = new Set<string>(HOME_WIDGET_IDS);
+  const validColumns = new Set<string>(HOME_WIDGET_COLUMNS);
   const seenIds = new Set<HomeWidgetId>();
   const normalized: HomeWidgetConfig[] = [];
 
-  // 1. Processar widgets válidos já salvos, preservando a ordem especificada
+  // 1. Processar widgets válidos já salvos, preservando a ordem e a coluna especificadas
   const sortedSaved = [...savedWidgets].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
   for (const item of sortedSaved) {
     if (item && typeof item === 'object' && validIds.has(item.id) && !seenIds.has(item.id)) {
       seenIds.add(item.id);
+      const resolvedColumn: HomeWidgetColumn =
+        item.column && validColumns.has(item.column)
+          ? item.column
+          : DEFAULT_HOME_WIDGET_COLUMNS[item.id];
       normalized.push({
         id: item.id,
         visible: Boolean(item.visible),
         order: normalized.length,
+        column: resolvedColumn,
       });
     }
   }
@@ -43,6 +52,7 @@ export function normalizeHomeWidgets(
         id: def.id,
         visible: def.visible,
         order: normalized.length,
+        column: def.column ?? DEFAULT_HOME_WIDGET_COLUMNS[def.id],
       });
     }
   }

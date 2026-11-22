@@ -16,10 +16,29 @@ export type HomeWidgetId = (typeof HOME_WIDGET_IDS)[number];
 
 export const homeWidgetIdSchema = z.enum(HOME_WIDGET_IDS);
 
+export const HOME_WIDGET_COLUMNS = ['main', 'sidebar', 'full'] as const;
+
+export type HomeWidgetColumn = (typeof HOME_WIDGET_COLUMNS)[number];
+
+export const homeWidgetColumnSchema = z.enum(HOME_WIDGET_COLUMNS);
+
+export const DEFAULT_HOME_WIDGET_COLUMNS: Record<HomeWidgetId, HomeWidgetColumn> = {
+  dailyOverview: 'full',
+  medications: 'main',
+  habits: 'main',
+  mealPlan: 'main',
+  timeline: 'main',
+  physicalActivity: 'main',
+  shortcuts: 'sidebar',
+  appointments: 'sidebar',
+  lists: 'sidebar',
+};
+
 export const homeWidgetConfigSchema = z.object({
   id: homeWidgetIdSchema,
   visible: z.boolean(),
   order: z.number().int().min(0),
+  column: homeWidgetColumnSchema.optional(),
 });
 
 export type HomeWidgetConfig = z.infer<typeof homeWidgetConfigSchema>;
@@ -92,13 +111,13 @@ export const HOME_WIDGET_METADATA: Record<HomeWidgetId, HomeWidgetMetadata> = {
 };
 
 export const DEFAULT_HOME_WIDGETS: HomeWidgetConfig[] = [
-  { id: 'dailyOverview', visible: true, order: 0 },
-  { id: 'medications', visible: true, order: 1 },
-  { id: 'habits', visible: true, order: 2 },
-  { id: 'mealPlan', visible: true, order: 3 },
-  { id: 'timeline', visible: true, order: 4 },
-  { id: 'physicalActivity', visible: true, order: 5 },
-  { id: 'shortcuts', visible: true, order: 6 },
-  { id: 'appointments', visible: true, order: 7 },
-  { id: 'lists', visible: true, order: 8 },
+  { id: 'dailyOverview', visible: true, order: 0, column: 'full' },
+  { id: 'medications', visible: true, order: 1, column: 'main' },
+  { id: 'habits', visible: true, order: 2, column: 'main' },
+  { id: 'mealPlan', visible: true, order: 3, column: 'main' },
+  { id: 'timeline', visible: true, order: 4, column: 'main' },
+  { id: 'physicalActivity', visible: true, order: 5, column: 'main' },
+  { id: 'shortcuts', visible: true, order: 6, column: 'sidebar' },
+  { id: 'appointments', visible: true, order: 7, column: 'sidebar' },
+  { id: 'lists', visible: true, order: 8, column: 'sidebar' },
 ];

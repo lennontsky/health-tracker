@@ -18,6 +18,7 @@ import { CyclePage } from './pages/CyclePage';
 import { FamilySettingsPage } from './pages/FamilySettingsPage';
 import { MemberClinicalProfilePage } from './pages/MemberClinicalProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { DesignSystemPage } from './pages/DesignSystemPage';
 import { SubjectProvider } from './contexts/SubjectContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 
@@ -48,6 +49,7 @@ function App() {
               <Route path="familia" element={<FamilySettingsPage />} />
               <Route path="familia/perfil/:id" element={<MemberClinicalProfilePage />} />
               <Route path="configuracoes" element={<SettingsPage />} />
+              <Route path="design-system" element={<DesignSystemPage />} />
             </Route>
           </Routes>
         </BrowserRouter>
