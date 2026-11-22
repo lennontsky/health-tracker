@@ -48,6 +48,18 @@ export async function uploadEventPhoto(photo: { buffer: Buffer; filename: string
   return { photoUrl: `/uploads/events/${fileName}` };
 }
 
+export async function deleteEventPhotoFile(photoUrl: string | null | undefined): Promise<void> {
+  if (!photoUrl || !photoUrl.startsWith('/uploads/events/')) return;
+  const fileName = photoUrl.replace('/uploads/events/', '');
+  if (!fileName) return;
+  const filePath = join(eventUploadsDir, fileName);
+  try {
+    await fs.promises.unlink(filePath);
+  } catch {
+    // Arquivo pode já não existir no disco; ignora silenciosamente
+  }
+}
+
 async function getUserFamilyId(userId: string) {
   const currentUser = await db.query.users.findFirst({
     where: eq(users.id, userId),
@@ -226,6 +238,9 @@ export async function updateEvent(userId: string, id: string, data: UpdateEventI
   }
   if (data.photoUrl !== undefined) {
     updateValues.photoUrl = data.photoUrl;
+    if (existing.photoUrl && data.photoUrl !== existing.photoUrl) {
+      await deleteEventPhotoFile(existing.photoUrl);
+    }
   }
   if (data.emoji !== undefined) {
     updateValues.emoji = data.emoji;
@@ -260,6 +275,9 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
   const masterId = existing.recurringEventId || existing.id;
 
   if (scope === 'all' || !scope) {
+    if (existing.photoUrl) {
+      await deleteEventPhotoFile(existing.photoUrl);
+    }
     await db
       .update(lists)
       .set({ isArchived: true, isFeatured: false })
@@ -274,8 +292,11 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
     const fromDateStr = from.slice(0, 10);
     const masterDateStr = existing.startTime.slice(0, 10);
 
-    // Se excluindo da data inicial do master ou antes, exclui toda a sÃ©rie
+    // Se excluindo da data inicial do master ou antes, exclui toda a série
     if (fromDateStr <= masterDateStr) {
+      if (existing.photoUrl) {
+        await deleteEventPhotoFile(existing.photoUrl);
+      }
       await db
         .update(lists)
         .set({ isArchived: true, isFeatured: false })
@@ -473,6 +494,15 @@ export async function getPhysicalActivitiesFeed(
       createdAt: r.createdAt,
     }));
 
+    let parsedRecurrence = null;
+    if (ev.recurrenceRule) {
+      try {
+        parsedRecurrence = JSON.parse(ev.recurrenceRule);
+      } catch {
+        parsedRecurrence = null;
+      }
+    }
+
     return {
       id: ev.id,
       eventId: ev.id,
@@ -484,6 +514,7 @@ export async function getPhysicalActivitiesFeed(
       subjectAvatarUrl: (subject as any)?.avatarUrl || null,
       title: ev.title,
       description: ev.description || null,
+      location: ev.location || null,
       activityCategoryId: ev.activityCategoryId || null,
       activityCategoryLabel: catObj?.label || ev.activityCategoryId || null,
       durationMinutes: ev.durationMinutes || null,
@@ -492,6 +523,7 @@ export async function getPhysicalActivitiesFeed(
       endTime: ev.endTime,
       isAllDay: Boolean(ev.isAllDay),
       isRecurring: Boolean(ev.isRecurring),
+      recurrence: parsedRecurrence,
       createdAt: ev.createdAt,
       reactions: formattedReactions,
     };
@@ -507,9 +539,15 @@ export async function getWeeklyPhysicalActivityFrequency(
   referenceDateStr?: string,
   subjectId?: string,
 ): Promise<ActivityWeeklyFrequency> {
-  const refDate = referenceDateStr ? new Date(referenceDateStr) : new Date();
+  const refDate = referenceDateStr
+    ? new Date(
+        referenceDateStr.length === 10
+          ? `${referenceDateStr}T12:00:00.000Z`
+          : referenceDateStr,
+      )
+    : new Date();
 
-  // Encontra o domingo anterior (inÃ­cio da semana)
+  // Encontra o domingo anterior (início da semana) de forma determinística
   const startOfWeek = new Date(refDate);
   const currentDayOfWeek = startOfWeek.getDay(); // 0 = Domingo
   startOfWeek.setDate(startOfWeek.getDate() - currentDayOfWeek);
@@ -519,12 +557,19 @@ export async function getWeeklyPhysicalActivityFrequency(
   endOfWeek.setDate(endOfWeek.getDate() + 6);
   endOfWeek.setHours(23, 59, 59, 999);
 
-  // Calcula o nÃºmero da semana no ano
+  // Calcula o número da semana no ano
   const tempDate = new Date(refDate.getTime());
   tempDate.setHours(0, 0, 0, 0);
   tempDate.setDate(tempDate.getDate() + 3 - ((tempDate.getDay() + 6) % 7));
   const week1 = new Date(tempDate.getFullYear(), 0, 4);
-  const weekNumber = 1 + Math.round(((tempDate.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
+  const weekNumber =
+    1 +
+    Math.round(
+      ((tempDate.getTime() - week1.getTime()) / 86400000 -
+        3 +
+        ((week1.getDay() + 6) % 7)) /
+        7,
+    );
 
   const posts = await getPhysicalActivitiesFeed(userId, subjectId);
 
@@ -532,7 +577,7 @@ export async function getWeeklyPhysicalActivityFrequency(
   const dayLabels = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
   const todayStr = new Date().toISOString().slice(0, 10);
 
-  // Busca todos os eventos recorrentes de exercÃ­cio da famÃ­lia para expandir ocorrÃªncias na semana
+  // Busca todos os eventos recorrentes de exercício da família para expandir ocorrências na semana
   const { familyUsers } = await getFamilyDirectory(userId);
   const familyUserIds = familyUsers.map((u) => u.id);
 
@@ -546,16 +591,20 @@ export async function getWeeklyPhysicalActivityFrequency(
     },
   });
 
-  // Filtra apenas os que sÃ£o tag 'ExercÃ­cio' ou possuem categoria de exercÃ­cio
+  // Filtra apenas os que são tag 'Exercício' ou possuem categoria de exercício
   const recurringExercises = recurringExerciseEvents.filter((ev) => {
     if (subjectId && ev.subjectId && ev.subjectId !== subjectId) return false;
-    const tagName = ev.tag?.name?.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const tagName = ev.tag?.name
+      ?.trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
     return tagName === 'exercicio' || Boolean(ev.activityCategoryId);
   });
 
-  // Expande as ocorrÃªncias da semana de todos os treinos recorrentes
+  // Expande as ocorrências da semana de todos os treinos recorrentes
   const expandedScheduledOccurrences = recurringExercises.flatMap((ev) =>
-    expandRecurringEvent(ev, startOfWeek, endOfWeek)
+    expandRecurringEvent(ev, startOfWeek, endOfWeek),
   );
 
   const days: WeeklyDayStatus[] = [];
@@ -565,38 +614,34 @@ export async function getWeeklyPhysicalActivityFrequency(
     dayDate.setDate(dayDate.getDate() + i);
     const dayDateStr = dayDate.toISOString().slice(0, 10);
 
-    // 1. Verifica se houve treino concluÃ­do/registrado nesta data
-    const completedPost = posts.find((p) => p.startTime.slice(0, 10) === dayDateStr);
+    const isFuture = dayDateStr > todayStr;
+    const isPast = dayDateStr < todayStr;
 
-    // 2. Verifica se havia treino agendado/recorrente previsto para este dia
-    const scheduledOcc = expandedScheduledOccurrences.find((occ) => occ.startTime.slice(0, 10) === dayDateStr);
-    const scheduledPost = posts.find((p) => p.startTime.slice(0, 10) === dayDateStr && p.isRecurring);
+    // 1. Verifica se há post de treino registrado para esta data
+    const postOnDay = posts.find((p) => p.startTime.slice(0, 10) === dayDateStr);
+
+    // 2. Verifica se há ocorrência recorrente prevista para este dia da semana
+    const scheduledOcc = expandedScheduledOccurrences.find(
+      (occ) =>
+        occ.startTime.slice(0, 10) === dayDateStr ||
+        new Date(occ.startTime).getDay() === i,
+    );
 
     let status: WeeklyDayStatus['status'] = 'none';
     let eventId: string | null = null;
     let eventTitle: string | null = null;
 
-    if (completedPost) {
+    if (!isFuture && postOnDay) {
       status = 'completed';
-      eventId = completedPost.id;
-      eventTitle = completedPost.title;
+      eventId = postOnDay.id;
+      eventTitle = postOnDay.title;
+    } else if (postOnDay || scheduledOcc) {
+      const target = postOnDay || scheduledOcc;
+      eventId = target?.id || null;
+      eventTitle = target?.title || 'Treino previsto';
+      status = isPast ? 'missed' : 'scheduled';
     } else {
-      const isExpected = Boolean(scheduledOcc || scheduledPost);
-      const isPast = dayDateStr < todayStr;
-
-      if (isExpected) {
-        if (isPast) {
-          status = 'missed';
-          eventId = scheduledOcc?.id || null;
-          eventTitle = scheduledOcc?.title || 'Treino previsto';
-        } else {
-          status = 'scheduled';
-          eventId = scheduledOcc?.id || null;
-          eventTitle = scheduledOcc?.title || 'Treino previsto';
-        }
-      } else {
-        status = 'none';
-      }
+      status = 'none';
     }
 
     days.push({

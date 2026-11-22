@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import fs from 'node:fs';
 import {
   listEvents,
   createEvent,
+  updateEvent,
+  deleteEvent,
   addEventReaction,
   removeEventReaction,
   getPhysicalActivitiesFeed,
@@ -22,8 +25,8 @@ vi.mock('../../db/client.js', () => {
           findMany: vi.fn().mockResolvedValue([]),
         },
         events: {
-          findMany: vi.fn().mockResolvedValue([{ id: 'ev-1', title: 'ReuniÃ£o' }]),
-          findFirst: vi.fn().mockResolvedValue({ id: 'ev-1', title: 'ReuniÃ£o' }),
+          findMany: vi.fn().mockResolvedValue([{ id: 'ev-1', title: 'Reunião' }]),
+          findFirst: vi.fn().mockResolvedValue({ id: 'ev-1', title: 'Reunião' }),
         },
         eventReactions: {
           findFirst: vi.fn().mockResolvedValue(null),
@@ -31,6 +34,8 @@ vi.mock('../../db/client.js', () => {
       },
       insert: vi.fn().mockReturnThis(),
       values: vi.fn().mockReturnThis(),
+      update: vi.fn().mockReturnThis(),
+      set: vi.fn().mockReturnThis(),
       delete: vi.fn().mockReturnThis(),
       where: vi.fn().mockReturnThis(),
       returning: vi.fn().mockReturnValue([{ id: 'mock-id' }]),
@@ -49,13 +54,13 @@ describe('Events Service', () => {
     vi.clearAllMocks();
   });
 
-  it('deve listar eventos do usuÃ¡rio', async () => {
+  it('deve listar eventos do usuário', async () => {
     const result = await listEvents('user-1');
-    expect(result).toEqual([{ id: 'ev-1', title: 'ReuniÃ£o' }]);
+    expect(result).toEqual([{ id: 'ev-1', title: 'Reunião' }]);
     expect(db.query.events.findMany).toHaveBeenCalled();
   });
 
-  it('deve criar um evento comum quando a tag nÃ£o for SaÃºde', async () => {
+  it('deve criar um evento comum quando a tag não for Saúde', async () => {
     vi.mocked(tagsService.getTagById).mockResolvedValueOnce({
       id: 'tag-work',
       userId: 'user-1',
@@ -334,5 +339,112 @@ describe('Events Service', () => {
     expect(feed[1].userAvatarUrl).toBe('/uploads/avatars/clara.jpg');
     expect(feed[1].subjectName).toBeNull();
     expect(feed[1].photoUrl).toBe('/uploads/events/clara-pilates.jpg');
+  });
+
+  it('deve remover foto antiga do disco ao atualizar ou excluir evento com photoUrl', async () => {
+    const unlinkSpy = vi.spyOn(fs.promises, 'unlink').mockResolvedValue(undefined);
+
+    vi.mocked(db.query.events.findFirst)
+      .mockResolvedValueOnce({
+        id: 'ev-photo-1',
+        userId: 'user-1',
+        title: 'Pilates',
+        photoUrl: '/uploads/events/old-photo.jpg',
+        startTime: '2026-10-20T09:00:00.000Z',
+        endTime: '2026-10-20T10:00:00.000Z',
+        isRecurring: false,
+        recurrenceRule: null,
+      } as any)
+      .mockResolvedValueOnce({
+        id: 'ev-photo-1',
+        userId: 'user-1',
+        title: 'Musculação',
+        photoUrl: '/uploads/events/new-photo.jpg',
+        startTime: '2026-10-20T09:00:00.000Z',
+        endTime: '2026-10-20T10:00:00.000Z',
+        isRecurring: false,
+        recurrenceRule: null,
+      } as any);
+
+    await updateEvent('user-1', 'ev-photo-1', {
+      title: 'Musculação',
+      activityCategoryId: 'musculacao',
+      photoUrl: '/uploads/events/new-photo.jpg',
+    });
+
+    expect(unlinkSpy).toHaveBeenCalledTimes(1);
+    expect(unlinkSpy.mock.calls[0][0]).toContain('old-photo.jpg');
+
+    vi.mocked(db.query.events.findFirst).mockResolvedValueOnce({
+      id: 'ev-photo-1',
+      userId: 'user-1',
+      title: 'Musculação',
+      photoUrl: '/uploads/events/new-photo.jpg',
+      startTime: '2026-10-20T09:00:00.000Z',
+      endTime: '2026-10-20T10:00:00.000Z',
+      isRecurring: false,
+      recurrenceRule: null,
+    } as any);
+
+    const deleted = await deleteEvent('user-1', 'ev-photo-1');
+    expect(deleted).toEqual({ id: 'ev-photo-1' });
+    expect(unlinkSpy).toHaveBeenCalledTimes(2);
+    expect(unlinkSpy.mock.calls[1][0]).toContain('new-photo.jpg');
+
+    unlinkSpy.mockRestore();
+  });
+
+  it('deve calcular frequência semanal com recorrências, diferenciando dias concluídos, perdidos e planejados', async () => {
+    const recurringRule = JSON.stringify({
+      frequency: 'weekly',
+      interval: 1,
+      daysOfWeek: [1, 3, 5], // Segunda, Quarta, Sexta
+      endType: 'never',
+    });
+
+    // 1ª chamada a findMany (dentro de getPhysicalActivitiesFeed)
+    // 2ª chamada a findMany (dentro de getWeeklyPhysicalActivityFrequency para recurringExerciseEvents)
+    vi.mocked(db.query.events.findMany)
+      .mockResolvedValueOnce([
+        {
+          id: 'ev-completed-mon',
+          userId: 'user-1',
+          title: 'Pilates',
+          startTime: '2026-10-05T10:00:00.000Z', // Segunda-feira (passado)
+          endTime: '2026-10-05T11:00:00.000Z',
+          activityCategoryId: 'pilates',
+          isAllDay: false,
+          isRecurring: false,
+          createdAt: '2026-10-05T09:00:00.000Z',
+          tag: { id: 'tag-ex', name: 'Exercício' },
+          reactions: [],
+        },
+      ] as any)
+      .mockResolvedValueOnce([
+        {
+          id: 'ev-rec-1',
+          userId: 'user-1',
+          title: 'Pilates Recorrente',
+          startTime: '2026-10-01T10:00:00.000Z',
+          endTime: '2026-10-01T11:00:00.000Z',
+          activityCategoryId: 'pilates',
+          isAllDay: false,
+          isRecurring: true,
+          recurrenceRule: recurringRule,
+          createdAt: '2026-10-01T09:00:00.000Z',
+          tag: { id: 'tag-ex', name: 'Exercício' },
+        },
+      ] as any);
+
+    const freq = await getWeeklyPhysicalActivityFrequency('user-1', '2026-10-07');
+
+    expect(freq.days).toHaveLength(7);
+    // Domingo (0) -> none
+    expect(freq.days[0].status).toBe('none');
+    // Segunda (1) -> completed (ev-completed-mon registrado em 2026-10-05)
+    expect(freq.days[1].status).toBe('completed');
+    // Quarta (3) e Sexta (5) de uma semana passada sem registro concluído -> missed
+    expect(freq.days[3].status).toBe('missed');
+    expect(freq.days[5].status).toBe('missed');
   });
 });

@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Flame,
   Plus,
   Dumbbell,
   Pencil,
   Trash2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import type { PolaroidActivityPost, WeeklyDayStatus, ActivityReactionItem } from '@health-tracker/shared';
 import {
@@ -22,7 +24,7 @@ type PhysicalActivityWidgetProps = {
   onOpenRetroactiveRegister?: (dateStr: string) => void;
   onOpenNewActivity?: () => void;
   onEditActivity?: (post: PolaroidActivityPost) => void;
-  onDeleteActivity?: (post: PolaroidActivityPost) => void;
+  onDeleteActivity?: (post: PolaroidActivityPost) => void | Promise<void>;
 };
 
 export function PhysicalActivityWidget({
@@ -31,12 +33,23 @@ export function PhysicalActivityWidget({
   onEditActivity,
   onDeleteActivity,
 }: PhysicalActivityWidgetProps) {
+  const [weekOffset, setWeekOffset] = useState(0);
+
+  const referenceDateStr = useMemo(() => {
+    if (weekOffset === 0) return undefined;
+    const d = new Date();
+    d.setDate(d.getDate() + weekOffset * 7);
+    return d.toISOString().slice(0, 10);
+  }, [weekOffset]);
+
   const { data: feed = [], isLoading: isLoadingFeed } = usePhysicalActivitiesFeed();
-  const { data: frequency } = useWeeklyPhysicalActivityFrequency();
+  const { data: frequency } = useWeeklyPhysicalActivityFrequency(referenceDateStr);
   const addReactionMutation = useAddActivityReaction();
   const removeReactionMutation = useRemoveActivityReaction();
 
   const [hoveredPostId, setHoveredPostId] = useState<string | null>(null);
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handleToggleReaction = (post: PolaroidActivityPost, emoji: string) => {
     const existing = post.reactions.find((r) => r.emoji === emoji);
@@ -72,18 +85,41 @@ export function PhysicalActivityWidget({
         {frequency && (
           <div
             data-testid="weekly-frequency-tracker"
-            className="flex items-center gap-2 rounded-xl border border-orange-200/80 bg-white/90 px-3.5 py-2 shadow-xs backdrop-blur-xs dark:border-orange-900/40 dark:bg-slate-800/80"
+            className="flex items-center gap-2 rounded-xl border border-orange-200/80 bg-white/90 px-3 py-2 shadow-xs backdrop-blur-xs dark:border-orange-900/40 dark:bg-slate-800/80"
           >
-            <div className="text-right">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Semana anterior"
+                title="Semana anterior"
+                onClick={() => setWeekOffset((prev) => prev - 1)}
+                className="rounded-md p-0.5 text-slate-400 transition hover:bg-orange-50 hover:text-orange-600 dark:hover:bg-slate-700 dark:hover:text-orange-400"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setWeekOffset(0)}
+                title={weekOffset !== 0 ? 'Voltar para a semana atual' : frequency.weekLabel}
+                className="min-w-[66px] text-center text-[10px] font-bold uppercase tracking-wider text-orange-600 transition hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300"
+              >
                 {frequency.weekLabel}
-              </span>
+              </button>
+              <button
+                type="button"
+                aria-label="Próxima semana"
+                title="Próxima semana"
+                onClick={() => setWeekOffset((prev) => prev + 1)}
+                className="rounded-md p-0.5 text-slate-400 transition hover:bg-orange-50 hover:text-orange-600 dark:hover:bg-slate-700 dark:hover:text-orange-400"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
             </div>
             <div className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
             <div className="flex items-center gap-1.5">
               {frequency.days.map((day: WeeklyDayStatus) => {
                 let badgeClass = 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400';
-                let titleText = `${day.dayLabel}: Previsto`;
+                let titleText = `${day.dayLabel}: Sem treino previsto`;
 
                 if (day.status === 'completed') {
                   badgeClass =
@@ -93,6 +129,10 @@ export function PhysicalActivityWidget({
                   badgeClass =
                     'bg-rose-500 text-white ring-2 ring-rose-200 dark:ring-rose-950 cursor-pointer hover:scale-110 active:scale-95 transition';
                   titleText = `${day.dayLabel}: Sem registro! Clique para registrar treino retroativo desta semana`;
+                } else if (day.status === 'scheduled') {
+                  badgeClass =
+                    'border-2 border-dashed border-orange-500 bg-orange-100 text-orange-700 ring-2 ring-orange-200/60 dark:border-orange-400 dark:bg-orange-950/60 dark:text-orange-300 dark:ring-orange-900/40';
+                  titleText = `${day.dayLabel}: Exercício esperado (${day.eventTitle || 'Treino planejado'})`;
                 }
 
                 return (
@@ -181,18 +221,23 @@ export function PhysicalActivityWidget({
                     )}
                   </div>
                 ) : (
-                  <div className="relative mb-3 flex aspect-[4/3] w-full flex-col items-center justify-center rounded-xs bg-gradient-to-br from-orange-50/80 via-amber-50/50 to-orange-100/40 p-4 text-center dark:from-slate-900 dark:via-slate-800 dark:to-orange-950/20">
-                    <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-orange-500/10 text-orange-600 dark:bg-orange-500/20 dark:text-orange-400">
-                      <Dumbbell className="h-6 w-6" />
-                    </div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">
-                      {post.activityCategoryLabel || 'Treino'}
-                    </span>
-                    {post.durationMinutes && (
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        {post.durationMinutes} minutos de atividade
-                      </p>
+                  <div
+                    data-testid={`polaroid-placeholder-${post.id}`}
+                    className="relative mb-3 flex aspect-[4/3] w-full flex-col items-center justify-center overflow-hidden rounded-xs bg-gradient-to-br from-orange-100/80 via-amber-50/60 to-orange-50/40 p-4 text-center dark:from-slate-900 dark:via-slate-800 dark:to-orange-950/30"
+                  >
+                    {post.activityCategoryLabel && (
+                      <span className="absolute top-2 left-2 rounded-md bg-orange-600/80 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase backdrop-blur-xs dark:bg-orange-500/80">
+                        {post.activityCategoryLabel}
+                      </span>
                     )}
+                    {post.durationMinutes && (
+                      <span className="absolute top-2 right-2 rounded-md bg-black/50 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+                        {post.durationMinutes} min
+                      </span>
+                    )}
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-orange-500/15 text-orange-600 shadow-inner dark:bg-orange-500/20 dark:text-orange-400">
+                      <Dumbbell className="h-7 w-7" />
+                    </div>
                   </div>
                 )}
 
@@ -246,7 +291,7 @@ export function PhysicalActivityWidget({
                             {onDeleteActivity && (
                               <button
                                 type="button"
-                                onClick={() => onDeleteActivity(post)}
+                                onClick={() => setConfirmingDeleteId(post.id)}
                                 title="Excluir atividade"
                                 aria-label="Excluir atividade"
                                 className="rounded-md p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
@@ -256,6 +301,47 @@ export function PhysicalActivityWidget({
                             )}
                           </div>
                         </div>
+
+                        {confirmingDeleteId === post.id && onDeleteActivity && (
+                          <div
+                            data-testid={`delete-confirm-panel-${post.id}`}
+                            className="mt-2 rounded-lg border border-red-200 bg-red-50/90 p-2.5 text-xs dark:border-red-900/60 dark:bg-red-950/50"
+                          >
+                            <p className="font-semibold text-red-800 dark:text-red-200">
+                              Excluir esta atividade?
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-red-600 dark:text-red-300">
+                              Remove o evento do calendário, a foto e as reações do mural.
+                            </p>
+                            <div className="mt-2 flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                disabled={deletingId === post.id}
+                                onClick={() => setConfirmingDeleteId(null)}
+                                className="rounded-md px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-white/80 dark:text-slate-300 dark:hover:bg-slate-800"
+                              >
+                                Cancelar
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deletingId === post.id}
+                                aria-label="Confirmar exclusão"
+                                onClick={async () => {
+                                  setDeletingId(post.id);
+                                  try {
+                                    await onDeleteActivity(post);
+                                  } finally {
+                                    setDeletingId(null);
+                                    setConfirmingDeleteId(null);
+                                  }
+                                }}
+                                className="rounded-md bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:opacity-50"
+                              >
+                                {deletingId === post.id ? 'Excluindo...' : 'Confirmar exclusão'}
+                              </button>
+                            </div>
+                          </div>
+                        )}
 
                         {post.description && (
                           <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 line-clamp-2">

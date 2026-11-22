@@ -190,11 +190,12 @@ describe('EventFormModal', () => {
     expect(screen.queryByTestId('exercise-fields-container')).toBeNull();
   });
 
-  it('deve enviar activityCategoryId, duração calculada e photoUrl ao salvar evento com tag "Exercício"', async () => {
+  it('deve enviar activityCategoryId, duração calculada e photoUrl ao salvar evento com tag "Exercício" e fechar imediatamente sem abrir sugestão de lista', async () => {
+    const onClose = vi.fn();
     render(
       <EventFormModal
         open={true}
-        onClose={vi.fn()}
+        onClose={onClose}
         initialStartTime="2026-10-15T08:00:00.000Z"
         initialEndTime="2026-10-15T09:00:00.000Z"
       />
@@ -203,6 +204,9 @@ describe('EventFormModal', () => {
     // Seleciona a tag Exercício
     const exerciseTagBtn = screen.getByRole('button', { name: /exercício/i });
     fireEvent.click(exerciseTagBtn);
+
+    // Verifica que o campo de título fica oculto quando a tag é Exercício
+    expect(screen.queryByPlaceholderText(/treino, reunião/i)).toBeNull();
 
     // Simula upload de foto
     const fileInput = screen.getByTestId('exercise-photo-input');
@@ -219,7 +223,11 @@ describe('EventFormModal', () => {
 
     await waitFor(() => {
       expect(mockCreateEvent).toHaveBeenCalledTimes(1);
+      expect(onClose).toHaveBeenCalledTimes(1);
     });
+
+    // Não deve exibir o prompt "Evento Agendado! Deseja criar uma lista..." para exercícios
+    expect(screen.queryByText('Evento Agendado!')).toBeNull();
 
     const payload = mockCreateEvent.mock.calls[0][0];
     expect(payload.title).toBe('Pilates');
@@ -299,6 +307,66 @@ describe('EventFormModal', () => {
     expect(categorySelect.value).toBe('pilates');
 
     expect(screen.getByTestId('exercise-photo-preview')).toBeTruthy();
+  });
+
+  it('deve atualizar o título automaticamente ao alterar a categoria de exercício durante a edição', async () => {
+    const mockEventToEdit: CalendarFeedItem = {
+      id: 'evt-pilates-1',
+      type: 'event',
+      title: 'Pilates',
+      startTime: '2026-10-18T08:00:00.000Z',
+      endTime: '2026-10-18T09:00:00.000Z',
+      isAllDay: false,
+      tagId: 'tag-ex',
+      tag: { id: 'tag-ex', userId: 'user-1', name: 'Exercício', color: '#f97316', isSystem: true, createdAt: '2026-10-01' },
+      activityCategoryId: 'pilates',
+      durationMinutes: 60,
+      photoUrl: '/uploads/events/aula.jpg',
+      originalItem: {
+        id: 'evt-pilates-1',
+        userId: 'user-1',
+        title: 'Pilates',
+        description: null,
+        location: 'Estúdio Centro',
+        startTime: '2026-10-18T08:00:00.000Z',
+        endTime: '2026-10-18T09:00:00.000Z',
+        isAllDay: false,
+        tagId: 'tag-ex',
+        activityCategoryId: 'pilates',
+        durationMinutes: 60,
+        photoUrl: '/uploads/events/aula.jpg',
+        createdAt: '2026-10-01',
+      },
+    };
+
+    const onClose = vi.fn();
+    render(
+      <EventFormModal
+        open={true}
+        onClose={onClose}
+        itemToEdit={mockEventToEdit}
+      />
+    );
+
+    const categorySelect = screen.getByTestId('exercise-category-select') as HTMLSelectElement;
+    fireEvent.change(categorySelect, { target: { value: 'musculacao' } });
+
+    const submitBtn = screen.getByRole('button', { name: 'Salvar Alterações' });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(mockUpdateEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'evt-pilates-1',
+          input: expect.objectContaining({
+            title: 'Musculação',
+            activityCategoryId: 'musculacao',
+            location: 'Estúdio Centro',
+          }),
+        })
+      );
+      expect(onClose).toHaveBeenCalled();
+    });
   });
 
   it('deve exibir o emoji da categoria selecionada no título e enviá-lo no payload', async () => {
