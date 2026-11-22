@@ -7,6 +7,7 @@ import {
   deleteSymptomLog,
   findMedicationLogById,
   findSymptomByName,
+  findSymptomLogById,
   listSymptomLogs,
   listSymptoms,
   updateSymptom,
@@ -226,6 +227,41 @@ describe('Symptoms Service', () => {
       expect(mockWhere).toHaveBeenCalled();
       expect(result).toHaveLength(1);
       expect(result[0].subjectId).toBeNull();
+    });
+  });
+
+  describe('findSymptomLogById', () => {
+    it('deve retornar o log existente com seu subjectId quando encontrado', async () => {
+      const mockLimit = vi.fn().mockResolvedValue([
+        {
+          id: 'log-1',
+          subjectId: 'dep-1',
+          symptomId: 'sym-1',
+        },
+      ]);
+      const mockWhere = vi.fn().mockReturnValue({ limit: mockLimit });
+      const mockFrom = vi.fn().mockReturnValue({ where: mockWhere });
+      vi.mocked(db.select).mockReturnValue({ from: mockFrom } as any);
+
+      const result = await findSymptomLogById('user-1', 'log-1');
+
+      expect(db.select).toHaveBeenCalled();
+      expect(result).toEqual({
+        id: 'log-1',
+        subjectId: 'dep-1',
+        symptomId: 'sym-1',
+      });
+    });
+
+    it('deve retornar undefined quando o log não existir ou não pertencer ao usuário', async () => {
+      const mockLimit = vi.fn().mockResolvedValue([]);
+      const mockWhere = vi.fn().mockReturnValue({ limit: mockLimit });
+      const mockFrom = vi.fn().mockReturnValue({ where: mockWhere });
+      vi.mocked(db.select).mockReturnValue({ from: mockFrom } as any);
+
+      const result = await findSymptomLogById('user-1', 'log-inexistente');
+
+      expect(result).toBeUndefined();
     });
   });
 });

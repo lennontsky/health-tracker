@@ -67,6 +67,7 @@ export function useCreateSymptomLog() {
 
 export function useUpdateSymptomLog() {
   const queryClient = useQueryClient();
+  const { activeSubjectId } = useSubject();
 
   return useMutation({
     mutationFn: ({
@@ -75,7 +76,15 @@ export function useUpdateSymptomLog() {
     }: {
       id: string;
       input: Partial<SymptomLogInput>;
-    }) => symptomsApi.updateLog(id, input),
+    }) => {
+      const fallbackSubjectId =
+        activeSubjectId && activeSubjectId !== 'all' ? activeSubjectId : undefined;
+
+      return symptomsApi.updateLog(id, {
+        ...input,
+        subjectId: input.subjectId ?? fallbackSubjectId,
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['symptoms'] });
       queryClient.invalidateQueries({ queryKey: ['daily-summary'] });

@@ -47,6 +47,7 @@ export function SymptomLogEditModal({
       {
         id: log.id,
         input: {
+          subjectId: log.subjectId ?? undefined,
           symptomName: log.symptomName,
           intensity,
           loggedAt: localInputToISO(loggedAt),
