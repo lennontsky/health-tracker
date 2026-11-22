@@ -5,7 +5,9 @@ import {
   Download,
   ExternalLink,
   FileText,
+  Globe,
   ImageIcon,
+  Lock,
   Paperclip,
   Pencil,
   Plus,
@@ -245,6 +247,23 @@ export function AppointmentList() {
                       <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         <Repeat className="h-3 w-3" />
                         Recorrente
+                      </span>
+                    )}
+                    {appointment.visibility === 'public' ? (
+                      <span
+                        data-testid="visibility-badge-public"
+                        className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800"
+                      >
+                        <Globe className="h-3 w-3" />
+                        Pública
+                      </span>
+                    ) : (
+                      <span
+                        data-testid="visibility-badge-personal"
+                        className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700"
+                      >
+                        <Lock className="h-3 w-3" />
+                        Pessoal
                       </span>
                     )}
                     <span className="text-sm font-medium text-slate-800 dark:text-slate-100">

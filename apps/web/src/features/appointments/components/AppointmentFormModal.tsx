@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type {
   Appointment,
   AppointmentStatus,
+  AppointmentVisibility,
   AttachmentCategory,
   RecurrenceRule,
   RecurrenceScope,
@@ -12,6 +13,8 @@ import {
 } from '@health-tracker/shared';
 import {
   FileText,
+  Globe,
+  Lock,
   Paperclip,
   Trash2,
   Upload,
@@ -95,6 +98,7 @@ export function AppointmentFormModal({
   const [customEndTime, setCustomEndTime] = useState('');
   const [timeValidationError, setTimeValidationError] = useState<string | null>(null);
   const [status, setStatus] = useState<AppointmentStatus>('scheduled');
+  const [visibility, setVisibility] = useState<AppointmentVisibility>('personal');
   const [preNotes, setPreNotes] = useState('');
   const [postNotes, setPostNotes] = useState('');
   const [returnDate, setReturnDate] = useState('');
@@ -129,6 +133,7 @@ export function AppointmentFormModal({
       const localStart = isoToLocalInput(appointment.appointmentAt);
       setAppointmentAt(localStart);
       setStatus(appointment.status);
+      setVisibility(appointment.visibility ?? 'personal');
       setPreNotes(appointment.preNotes ?? '');
       setPostNotes(appointment.postNotes ?? '');
       setReturnDate('');
@@ -165,6 +170,7 @@ export function AppointmentFormModal({
         calculateLocalEndTime(defaultStart, DEFAULT_APPOINTMENT_DURATION),
       );
       setStatus('scheduled');
+      setVisibility('personal');
       setPreNotes('');
       setPostNotes('');
       setReturnDate('');
@@ -317,6 +323,7 @@ export function AppointmentFormModal({
       appointmentAt: localInputToISO(appointmentAt),
       endTime: localInputToISO(computedEndLocal),
       status,
+      visibility,
       preNotes: preNotes.trim() || undefined,
       postNotes: postNotes.trim() || undefined,
       returnDate: returnDate ? localInputToISO(returnDate) : undefined,
@@ -522,6 +529,45 @@ export function AppointmentFormModal({
             </option>
           ))}
         </Select>
+
+        <div>
+          <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            Visibilidade
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setVisibility('personal')}
+              aria-pressed={visibility === 'personal'}
+              className={`flex items-center justify-center gap-2 rounded-lg border p-2.5 text-sm font-medium transition ${
+                visibility === 'personal'
+                  ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Lock className="h-4 w-4" />
+              Pessoal
+            </button>
+            <button
+              type="button"
+              onClick={() => setVisibility('public')}
+              aria-pressed={visibility === 'public'}
+              className={`flex items-center justify-center gap-2 rounded-lg border p-2.5 text-sm font-medium transition ${
+                visibility === 'public'
+                  ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Globe className="h-4 w-4" />
+              Pública
+            </button>
+          </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            {visibility === 'personal'
+              ? 'Visível apenas no perfil do paciente selecionado.'
+              : 'Visível para todos os membros da família no calendário e consultas.'}
+          </p>
+        </div>
 
         <CollapsibleSection title="Pré-consulta (o que levar, dúvidas, sintomas)">
           <textarea

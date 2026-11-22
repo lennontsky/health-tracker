@@ -239,6 +239,7 @@ export const appointments = pgTable(
     appointmentAt: text('appointment_at').notNull(),
     endTime: text('end_time'),
     status: text('status', { enum: ['scheduled', 'completed', 'cancelled', 'draft'] }).notNull().default('scheduled'),
+    visibility: text('visibility', { enum: ['personal', 'public'] }).notNull().default('personal'),
     preNotes: text('pre_notes'),
     postNotes: text('post_notes'),
     returnDate: text('return_date'),
@@ -249,6 +250,7 @@ export const appointments = pgTable(
   },
   (table) => ({
     statusValid: check('appointments_status_valid', sql`${table.status} IN ('scheduled', 'completed', 'cancelled', 'draft')`),
+    visibilityValid: check('appointments_visibility_valid', sql`${table.visibility} IN ('personal', 'public')`),
     userAppointmentAtIdx: index('appointments_user_appointment_at_idx').on(table.userId, table.appointmentAt),
     subjectIdIdx: index('appointments_subject_id_idx').on(table.subjectId),
     tagIdIdx: index('appointments_tag_id_idx').on(table.tagId),

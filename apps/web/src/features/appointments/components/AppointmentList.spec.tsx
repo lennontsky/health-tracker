@@ -106,4 +106,52 @@ describe('AppointmentList', () => {
     expect(screen.getByText('Nutrição')).toBeDefined();
     expect(screen.getByText(/04\/10\/2026 às \d{2}:\d{2}/)).toBeDefined();
   });
+
+  it('deve exibir badges de visibilidade Pessoal e Pública corretamente', () => {
+    const mockAppointments = [
+      {
+        id: 'apt-personal',
+        userId: 'u-1',
+        specialty: 'Psicologia',
+        professionalName: 'Dra. Ana',
+        appointmentAt: '2026-10-04T13:30:00.000Z',
+        endTime: null,
+        status: 'scheduled' as const,
+        visibility: 'personal' as const,
+        preNotes: null,
+        postNotes: null,
+        returnDate: null,
+        attachments: [],
+        createdAt: '2026-10-01T00:00:00.000Z',
+      },
+      {
+        id: 'apt-public',
+        userId: 'u-1',
+        specialty: 'Pediatria',
+        professionalName: 'Dr. Pedro',
+        appointmentAt: '2026-10-05T15:00:00.000Z',
+        endTime: null,
+        status: 'scheduled' as const,
+        visibility: 'public' as const,
+        preNotes: null,
+        postNotes: null,
+        returnDate: null,
+        attachments: [],
+        createdAt: '2026-10-01T00:00:00.000Z',
+      },
+    ];
+
+    vi.mocked(appointmentHooks.useAppointments).mockReturnValue({
+      data: mockAppointments,
+      isLoading: false,
+      isError: false,
+    } as any);
+
+    renderComponent();
+
+    expect(screen.getByTestId('visibility-badge-personal')).toBeDefined();
+    expect(screen.getByTestId('visibility-badge-public')).toBeDefined();
+    expect(screen.getByText('Pessoal')).toBeDefined();
+    expect(screen.getByText('Pública')).toBeDefined();
+  });
 });

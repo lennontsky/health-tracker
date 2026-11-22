@@ -202,7 +202,12 @@ export async function createList(userId: string, input: CreateListInput): Promis
   const isFeatured = isArchived ? false : Boolean(input.isFeatured);
 
   if (isFeatured) {
-    await db.update(lists).set({ isFeatured: false }).where(eq(lists.userId, userId));
+    const visibility = input.visibility ?? 'personal';
+    const unfeatureWhere =
+      visibility === 'personal'
+        ? and(eq(lists.userId, userId), eq(lists.subjectId, subjectId))
+        : eq(lists.userId, userId);
+    await db.update(lists).set({ isFeatured: false }).where(unfeatureWhere);
   }
 
   await db.insert(lists).values({
@@ -276,7 +281,13 @@ export async function updateList(
   const willBeArchived = input.isArchived !== undefined ? input.isArchived : existing.isArchived;
 
   if (input.isFeatured === true && !willBeArchived) {
-    await db.update(lists).set({ isFeatured: false }).where(eq(lists.userId, userId));
+    const targetVisibility = input.visibility ?? existing.visibility;
+    const targetSubjectId = input.subjectId ?? existing.subjectId ?? userId;
+    const unfeatureWhere =
+      targetVisibility === 'personal'
+        ? and(eq(lists.userId, userId), eq(lists.subjectId, targetSubjectId))
+        : eq(lists.userId, userId);
+    await db.update(lists).set({ isFeatured: false }).where(unfeatureWhere);
   }
 
   const updateData: Partial<typeof lists.$inferInsert> = {
