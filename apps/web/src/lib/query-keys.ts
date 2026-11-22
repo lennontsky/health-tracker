@@ -62,4 +62,9 @@ export const queryKeys = {
   },
   userHomePreferences: (subjectId?: string) =>
     ['user-preferences', 'home', subjectId ?? 'default'] as const,
+  plants: {
+    all: (includeArchived: boolean = false) =>
+      ['plants', { includeArchived }] as const,
+    detail: (id: string) => ['plants', 'detail', id] as const,
+  },
 };

@@ -99,6 +99,7 @@ describe('BottomNav', () => {
     fireEvent.click(within(nav).getByRole('button', { name: 'Casa' }));
     const casaDialog = screen.getByRole('dialog', { name: 'Menu Casa & Sistema' });
     expect(casaDialog).toBeTruthy();
+    expect(within(casaDialog).getByRole('link', { name: 'Plantas' })).toBeTruthy();
     expect(within(casaDialog).getByRole('link', { name: 'Família' })).toBeTruthy();
     expect(within(casaDialog).getByRole('link', { name: 'Configurações' })).toBeTruthy();
 

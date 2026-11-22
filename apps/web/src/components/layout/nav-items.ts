@@ -18,6 +18,7 @@ import {
   Settings,
   Target,
   Droplet,
+  Sprout,
 } from 'lucide-react';
 
 export type NavItem = {
@@ -99,6 +100,7 @@ const FINANCAS_ITEMS: NavItem[] = [
 ];
 
 const CASA_ITEMS: NavItem[] = [
+  { to: '/plantas', label: 'Plantas', icon: Sprout },
   { to: '/familia', label: 'Família', icon: Users },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
 ];

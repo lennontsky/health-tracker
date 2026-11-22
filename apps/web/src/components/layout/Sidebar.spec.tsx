@@ -106,6 +106,7 @@ describe('Sidebar', () => {
 
     expect(screen.getByRole('link', { name: 'Calendário' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Hábitos' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Plantas' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Família' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Configurações' })).toBeTruthy();
   });
