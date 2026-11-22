@@ -25,13 +25,32 @@ describe('normalizeHomeWidgets helper', () => {
     expect(normalized[0].id).toBe('timeline');
     expect(normalized[0].visible).toBe(true);
     expect(normalized[0].order).toBe(0);
+    expect(normalized[0].column).toBe('main');
 
     expect(normalized[1].id).toBe('medications');
     expect(normalized[1].visible).toBe(false);
     expect(normalized[1].order).toBe(1);
+    expect(normalized[1].column).toBe('main');
 
     // Missing widgets should be appended automatically
     expect(normalized.length).toBe(DEFAULT_HOME_WIDGETS.length);
+  });
+
+  it('applies semantic default columns for legacy items and preserves custom column placement', () => {
+    const legacyAndCustom: HomeWidgetConfig[] = [
+      { id: 'dailyOverview', visible: true, order: 0 },
+      { id: 'lists', visible: true, order: 1, column: 'main' },
+      { id: 'medications', visible: true, order: 2, column: 'sidebar' },
+      { id: 'physicalActivity', visible: true, order: 3, column: 'full' },
+      { id: 'shortcuts', visible: true, order: 4 },
+    ];
+
+    const normalized = normalizeHomeWidgets(legacyAndCustom);
+    expect(normalized[0]).toMatchObject({ id: 'dailyOverview', column: 'full' });
+    expect(normalized[1]).toMatchObject({ id: 'lists', column: 'main' });
+    expect(normalized[2]).toMatchObject({ id: 'medications', column: 'sidebar' });
+    expect(normalized[3]).toMatchObject({ id: 'physicalActivity', column: 'full' });
+    expect(normalized[4]).toMatchObject({ id: 'shortcuts', column: 'sidebar' });
   });
 });
 

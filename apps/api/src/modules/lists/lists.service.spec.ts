@@ -281,4 +281,48 @@ describe('Lists Service', () => {
       })
     );
   });
+
+  it('should allow creating a featured list without unfeaturing other existing lists', async () => {
+    const input = {
+      title: 'Segunda Lista Fixada',
+      visibility: 'personal' as const,
+      notes: '',
+      isFeatured: true,
+    };
+
+    const result = await createList(mockUserId, input);
+
+    expect(result.isFeatured).toBe(true);
+    expect(db.insert).toHaveBeenCalled();
+    // Should not call db.update to unfeature other lists
+    expect(db.update).not.toHaveBeenCalled();
+  });
+
+  it('should allow updating a list to isFeatured: true without unfeaturing other lists', async () => {
+    const mockList = {
+      id: 'list-2',
+      userId: mockUserId,
+      subjectId: mockUserId,
+      title: 'Lista 2',
+      visibility: 'personal',
+      notes: '',
+      isFeatured: false,
+      isArchived: false,
+      createdAt: '2026-10-03T00:00:00.000Z',
+      updatedAt: '2026-10-03T00:00:00.000Z',
+    };
+
+    (db as any).__setResolvedData([mockList]);
+    vi.mocked(db.orderBy).mockResolvedValue([] as any);
+
+    await updateList(mockUserId, 'list-2', { isFeatured: true });
+
+    // db.update should only be called once (for the target list itself, not a bulk unfeature)
+    expect(db.update).toHaveBeenCalledTimes(1);
+    expect(db.set).toHaveBeenCalledWith(
+      expect.objectContaining({
+        isFeatured: true,
+      }),
+    );
+  });
 });

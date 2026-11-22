@@ -4,11 +4,23 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as dailySummaryHook from '../features/daily-summary/hooks/useDailySummary';
+import * as homePreferencesHook from '../features/dashboard/hooks/useHomePreferences';
+import { DEFAULT_HOME_WIDGETS, HomeWidgetConfig } from '@health-tracker/shared';
 import { HomePage } from './HomePage';
 
 vi.mock('../features/daily-summary/hooks/useDailySummary', () => ({
   useDailySummary: vi.fn(),
 }));
+
+vi.mock('../features/dashboard/hooks/useHomePreferences', async () => {
+  const actual = await vi.importActual<
+    typeof import('../features/dashboard/hooks/useHomePreferences')
+  >('../features/dashboard/hooks/useHomePreferences');
+  return {
+    ...actual,
+    useHomePreferences: vi.fn(),
+  };
+});
 
 vi.mock('../features/medications/hooks/useMedications', () => ({
   useCreateMedicationLog: vi.fn(() => ({
@@ -91,6 +103,16 @@ describe('HomePage - Atalhos Rápidos Personalizáveis', () => {
       },
       isLoading: false,
       isError: false,
+    } as any);
+
+    vi.mocked(homePreferencesHook.useHomePreferences).mockReturnValue({
+      widgets: DEFAULT_HOME_WIDGETS,
+      visibleWidgetIds: new Set(DEFAULT_HOME_WIDGETS.filter((w) => w.visible).map((w) => w.id)),
+      isLoading: false,
+      isError: false,
+      isSaving: false,
+      savePreferences: vi.fn(),
+      refetch: vi.fn(),
     } as any);
   });
 
@@ -264,12 +286,83 @@ describe('HomePage - Atalhos Rápidos Personalizáveis', () => {
     });
   });
 
-  describe('Personalização de Blocos da Home', () => {
-    it('deve renderizar o botão Personalizar Home', () => {
+  describe('Personalização de Blocos da Home e Layout em Colunas Independentes', () => {
+    it('deve renderizar apenas 1 botão Personalizar Home (dentro da Visão Diária) sem barra superior redundante', () => {
       renderComponent();
 
+      expect(screen.queryByText('Personalização da Home')).toBeNull();
       const btns = screen.getAllByLabelText('Personalizar blocos da Home');
-      expect(btns.length).toBeGreaterThanOrEqual(1);
+      expect(btns).toHaveLength(1);
+    });
+
+    it('deve exibir botão compacto discreto no topo quando Visão Diária estiver oculta', () => {
+      const customWidgets: HomeWidgetConfig[] = DEFAULT_HOME_WIDGETS.map((w) =>
+        w.id === 'dailyOverview' ? { ...w, visible: false } : w,
+      );
+      vi.mocked(homePreferencesHook.useHomePreferences).mockReturnValue({
+        widgets: customWidgets,
+        visibleWidgetIds: new Set(customWidgets.filter((w) => w.visible).map((w) => w.id)),
+        isLoading: false,
+        isError: false,
+        isSaving: false,
+        savePreferences: vi.fn(),
+        refetch: vi.fn(),
+      } as any);
+
+      renderComponent();
+
+      expect(screen.getByTestId('home-compact-customize-button')).toBeTruthy();
+    });
+
+    it('deve distribuir os blocos em 2 colunas independentes (main 8 cols e sidebar 4 cols) por padrão', () => {
+      renderComponent();
+
+      const mainCol = screen.getByTestId('home-main-column');
+      const sidebarCol = screen.getByTestId('home-sidebar-column');
+
+      expect(mainCol.className).toContain('lg:col-span-8');
+      expect(sidebarCol.className).toContain('lg:col-span-4');
+    });
+
+    it('deve expandir a coluna principal para 12 colunas quando a barra lateral não tiver widgets visíveis', () => {
+      const onlyMainWidgets: HomeWidgetConfig[] = DEFAULT_HOME_WIDGETS.map((w) =>
+        w.column === 'sidebar' ? { ...w, visible: false } : w,
+      );
+      vi.mocked(homePreferencesHook.useHomePreferences).mockReturnValue({
+        widgets: onlyMainWidgets,
+        visibleWidgetIds: new Set(onlyMainWidgets.filter((w) => w.visible).map((w) => w.id)),
+        isLoading: false,
+        isError: false,
+        isSaving: false,
+        savePreferences: vi.fn(),
+        refetch: vi.fn(),
+      } as any);
+
+      renderComponent();
+
+      const mainCol = screen.getByTestId('home-main-column');
+      expect(mainCol.className).toContain('lg:col-span-12');
+      expect(screen.queryByTestId('home-sidebar-column')).toBeNull();
+    });
+
+    it('deve renderizar widgets configurados com column="full" na faixa de largura total (12 colunas)', () => {
+      const withFullWidget: HomeWidgetConfig[] = DEFAULT_HOME_WIDGETS.map((w) =>
+        w.id === 'physicalActivity' ? { ...w, column: 'full' } : w,
+      );
+      vi.mocked(homePreferencesHook.useHomePreferences).mockReturnValue({
+        widgets: withFullWidget,
+        visibleWidgetIds: new Set(withFullWidget.filter((w) => w.visible).map((w) => w.id)),
+        isLoading: false,
+        isError: false,
+        isSaving: false,
+        savePreferences: vi.fn(),
+        refetch: vi.fn(),
+      } as any);
+
+      renderComponent();
+
+      const fullCol = screen.getByTestId('home-full-column');
+      expect(fullCol.className).toContain('lg:col-span-12');
     });
 
     it('deve abrir o modal de personalização da tela inicial ao clicar no botão', () => {
