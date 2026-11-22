@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCreateTag, useTags } from '../../hooks/use-calendar';
 import type { Tag } from '@health-tracker/shared';
 import { Plus, Tag as TagIcon } from 'lucide-react';
@@ -24,6 +24,15 @@ const PRESET_COLORS = [
 
 const PRESET_EMOJIS = ['💊', '🩺', '🏃', '🍽️', '💤', '💼', '✈️'];
 
+const EXTRA_EMOJIS = [
+  '🏥', '🦷', '🧠', '❤️', '🧘', '🏋️', '🚴', '🏊',
+  '🏠', '👨‍👩‍👧', '🐾', '🛒', '🧹', '🪴', '🎂', '🎉',
+  '📚', '🎓', '💻', '📝', '📅', '📞', '💡', '🎯',
+  '💰', '💳', '🧾', '🏦', '🎁', '🛍️', '☕', '🥗',
+  '🍕', '🍷', '🎬', '🎵', '🎮', '🎨', '🚗', '🚌',
+  '🏖️', '⛰️', '⛪', '⭐', '🔥', '🔔', '📌', '✨',
+];
+
 export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
   const { data: tags = [], isLoading } = useTags();
   const createTagMutation = useCreateTag();
@@ -33,6 +42,39 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
   const [newTagEmoji, setNewTagEmoji] = useState('');
   const [newTagColor, setNewTagColor] = useState(PRESET_COLORS[3]);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [isEmojiPopoverOpen, setIsEmojiPopoverOpen] = useState(false);
+
+  const emojiPickerRef = useRef<HTMLDivElement>(null);
+
+  const isCustomEmojiSelected = Boolean(
+    newTagEmoji && !PRESET_EMOJIS.includes(newTagEmoji)
+  );
+
+  useEffect(() => {
+    if (!isEmojiPopoverOpen) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        emojiPickerRef.current &&
+        !emojiPickerRef.current.contains(event.target as Node)
+      ) {
+        setIsEmojiPopoverOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsEmojiPopoverOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isEmojiPopoverOpen]);
 
   const trimmedNewTagName = newTagName.trim();
   const isDuplicateTag = Boolean(
@@ -58,6 +100,7 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
       setNewTagName('');
       setNewTagEmoji('');
       setCreateError(null);
+      setIsEmojiPopoverOpen(false);
       setIsCreating(false);
     } catch (err: any) {
       console.error('Falha ao criar tag', err);
@@ -79,6 +122,7 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
           type="button"
           onClick={() => {
             setIsCreating(!isCreating);
+            setIsEmojiPopoverOpen(false);
             setCreateError(null);
           }}
           className="flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
@@ -163,7 +207,7 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
           )}
 
           {/* Seletor de Emoji / Ícone para a nova tag */}
-          <div className="space-y-1">
+          <div className="relative space-y-1" ref={emojiPickerRef}>
             <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
               Ícone ou Emoji da Categoria (opcional)
             </label>
@@ -172,7 +216,10 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
                 <button
                   key={preset}
                   type="button"
-                  onClick={() => setNewTagEmoji(newTagEmoji === preset ? '' : preset)}
+                  onClick={() => {
+                    setNewTagEmoji(newTagEmoji === preset ? '' : preset);
+                    setIsEmojiPopoverOpen(false);
+                  }}
                   className={`flex h-7 w-7 items-center justify-center rounded-md text-sm transition-all ${
                     newTagEmoji === preset
                       ? 'bg-indigo-600 text-white ring-2 ring-indigo-500/50'
@@ -184,16 +231,79 @@ export function TagSelector({ selectedTagId, onSelectTag }: TagSelectorProps) {
                   {preset}
                 </button>
               ))}
-              <input
-                type="text"
-                placeholder="Outro..."
-                value={newTagEmoji}
-                maxLength={8}
-                onChange={(e) => setNewTagEmoji(e.target.value)}
-                className="h-7 w-20 rounded-md border border-slate-300 bg-white px-2 text-center text-xs text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              <button
+                type="button"
+                onClick={() => setIsEmojiPopoverOpen((prev) => !prev)}
+                aria-expanded={isEmojiPopoverOpen}
+                aria-haspopup="dialog"
+                data-active={isCustomEmojiSelected ? 'true' : 'false'}
+                className={`flex h-7 items-center justify-center rounded-md px-2 text-xs font-medium transition-all ${
+                  isCustomEmojiSelected
+                    ? 'min-w-7 bg-indigo-600 text-sm text-white ring-2 ring-indigo-500/50 ring-offset-1 dark:ring-offset-slate-900'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
                 data-testid="new-tag-custom-emoji"
-              />
+                title={
+                  isCustomEmojiSelected
+                    ? `Emoji selecionado: ${newTagEmoji} (clique para alterar)`
+                    : 'Escolher outro emoji'
+                }
+              >
+                {isCustomEmojiSelected ? newTagEmoji : 'Outro...'}
+              </button>
             </div>
+
+            {isEmojiPopoverOpen && (
+              <div
+                role="dialog"
+                aria-label="Seletor de emojis"
+                data-testid="emoji-picker-popover"
+                className="absolute left-0 top-full z-30 mt-1.5 w-full max-w-[296px] rounded-lg border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-900"
+              >
+                <div className="mb-1.5 flex items-center justify-between px-0.5">
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    Escolha um emoji
+                  </span>
+                  {isCustomEmojiSelected && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewTagEmoji('');
+                        setIsEmojiPopoverOpen(false);
+                      }}
+                      className="text-[11px] font-medium text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
+                      data-testid="emoji-picker-clear"
+                    >
+                      Limpar
+                    </button>
+                  )}
+                </div>
+                <div className="grid max-h-48 grid-cols-6 gap-1 overflow-y-auto sm:grid-cols-8">
+                  {EXTRA_EMOJIS.map((emoji) => {
+                    const isSelected = newTagEmoji === emoji;
+                    return (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => {
+                          setNewTagEmoji(emoji);
+                          setIsEmojiPopoverOpen(false);
+                        }}
+                        className={`flex h-8 w-8 items-center justify-center rounded-md text-base transition-all ${
+                          isSelected
+                            ? 'bg-indigo-600 text-white ring-2 ring-indigo-500/50'
+                            : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                        data-testid={`emoji-option-${emoji}`}
+                        title={`Selecionar ${emoji}`}
+                      >
+                        {emoji}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {createError && !isDuplicateTag && (
