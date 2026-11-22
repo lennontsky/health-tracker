@@ -17,7 +17,7 @@ describe('Backup Service', () => {
   });
 
   describe('exportBackup', () => {
-    it('should export all 28 tables formatted with version 1 and exportedAt', async () => {
+    it('should export all 30 tables formatted with version 1 and exportedAt', async () => {
       const mockFrom = vi.fn().mockReturnValue([
         { id: '1', name: 'Item 1' },
       ]);
@@ -35,7 +35,9 @@ describe('Backup Service', () => {
       expect(backup.data.financeTransactions).toEqual([{ id: '1', name: 'Item 1' }]);
       expect(backup.data.routineBlocks).toEqual([{ id: '1', name: 'Item 1' }]);
       expect(backup.data.mealPlans).toEqual([{ id: '1', name: 'Item 1' }]);
-      expect(mockFrom).toHaveBeenCalledTimes(28);
+      expect(backup.data.plants).toEqual([{ id: '1', name: 'Item 1' }]);
+      expect(backup.data.plantLogs).toEqual([{ id: '1', name: 'Item 1' }]);
+      expect(mockFrom).toHaveBeenCalledTimes(30);
     });
   });
 
@@ -95,6 +97,8 @@ describe('Backup Service', () => {
             habits: [],
             habitLogs: [],
             mealPlans: [],
+            plants: [],
+            plantLogs: [],
           },
         },
       };
@@ -103,8 +107,8 @@ describe('Backup Service', () => {
 
       expect(result.success).toBe(true);
       expect(result.mode).toBe('replace');
-      // All 25 tables should be deleted in replace mode
-      expect(deletedTables).toHaveLength(28);
+      // All 30 tables should be deleted in replace mode
+      expect(deletedTables).toHaveLength(30);
       expect(result.restoredCounts.families).toBe(1);
       expect(result.restoredCounts.users).toBe(1);
       expect(insertedBatches).toHaveLength(2);

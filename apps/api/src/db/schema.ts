@@ -929,3 +929,106 @@ export const userPreferencesRelations = relations(userPreferences, ({ one }) => 
   user: one(users, { fields: [userPreferences.userId], references: [users.id] }),
 }));
 
+export const plants = pgTable(
+  'plants',
+  {
+    id: uuid('id').primaryKey(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    familyId: uuid('family_id').references(() => families.id),
+    createdByUserId: uuid('created_by_user_id').references(() => users.id),
+    name: text('name').notNull(),
+    species: text('species'),
+    environment: text('environment', { enum: ['indoor', 'outdoor'] }).notNull().default('indoor'),
+    startedAt: text('started_at').notNull(),
+    coverPhotoUrl: text('cover_photo_url'),
+    phase: text('phase', {
+      enum: ['germination', 'seedling', 'vegetative', 'flowering', 'harvested', 'archived'],
+    })
+      .notNull()
+      .default('germination'),
+    phaseStartedAt: text('phase_started_at').notNull(),
+    photoperiod: text('photoperiod', {
+      enum: ['18/6', '12/12', '20/4', '24/0', 'natural', 'custom'],
+    })
+      .notNull()
+      .default('18/6'),
+    customPhotoperiod: text('custom_photoperiod'),
+    ledOnTime: text('led_on_time'),
+    ledOffTime: text('led_off_time'),
+    notes: text('notes'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => ({
+    environmentValid: check(
+      'plants_environment_valid',
+      sql`${table.environment} IN ('indoor', 'outdoor')`,
+    ),
+    phaseValid: check(
+      'plants_phase_valid',
+      sql`${table.phase} IN ('germination', 'seedling', 'vegetative', 'flowering', 'harvested', 'archived')`,
+    ),
+    photoperiodValid: check(
+      'plants_photoperiod_valid',
+      sql`${table.photoperiod} IN ('18/6', '12/12', '20/4', '24/0', 'natural', 'custom')`,
+    ),
+    userIdIdx: index('plants_user_id_idx').on(table.userId),
+    familyIdIdx: index('plants_family_id_idx').on(table.familyId),
+    phaseIdx: index('plants_phase_idx').on(table.phase),
+  }),
+);
+
+export const plantLogs = pgTable(
+  'plant_logs',
+  {
+    id: uuid('id').primaryKey(),
+    plantId: uuid('plant_id').notNull().references(() => plants.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    familyId: uuid('family_id').references(() => families.id),
+    createdByUserId: uuid('created_by_user_id').references(() => users.id),
+    eventType: text('event_type', {
+      enum: ['watering', 'nutrient', 'led_on', 'led_off', 'pruning', 'photo_update'],
+    }).notNull(),
+    plantPhase: text('plant_phase', {
+      enum: ['germination', 'seedling', 'vegetative', 'flowering', 'harvested', 'archived'],
+    }).notNull(),
+    loggedAt: text('logged_at').notNull(),
+    waterVolumeMl: integer('water_volume_ml'),
+    nutrientName: text('nutrient_name'),
+    nutrientDosage: text('nutrient_dosage'),
+    pruningAction: text('pruning_action'),
+    heightCm: doublePrecision('height_cm'),
+    photoUrl: text('photo_url'),
+    notes: text('notes'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    eventTypeValid: check(
+      'plant_logs_event_type_valid',
+      sql`${table.eventType} IN ('watering', 'nutrient', 'led_on', 'led_off', 'pruning', 'photo_update')`,
+    ),
+    plantPhaseValid: check(
+      'plant_logs_plant_phase_valid',
+      sql`${table.plantPhase} IN ('germination', 'seedling', 'vegetative', 'flowering', 'harvested', 'archived')`,
+    ),
+    plantIdLoggedAtIdx: index('plant_logs_plant_id_logged_at_idx').on(table.plantId, table.loggedAt),
+    userIdIdx: index('plant_logs_user_id_idx').on(table.userId),
+    familyIdIdx: index('plant_logs_family_id_idx').on(table.familyId),
+    eventTypeIdx: index('plant_logs_event_type_idx').on(table.eventType),
+  }),
+);
+
+export const plantsRelations = relations(plants, ({ one, many }) => ({
+  user: one(users, { fields: [plants.userId], references: [users.id] }),
+  family: one(families, { fields: [plants.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [plants.createdByUserId], references: [users.id] }),
+  logs: many(plantLogs),
+}));
+
+export const plantLogsRelations = relations(plantLogs, ({ one }) => ({
+  plant: one(plants, { fields: [plantLogs.plantId], references: [plants.id] }),
+  user: one(users, { fields: [plantLogs.userId], references: [users.id] }),
+  family: one(families, { fields: [plantLogs.familyId], references: [families.id] }),
+  createdBy: one(users, { fields: [plantLogs.createdByUserId], references: [users.id] }),
+}));
+

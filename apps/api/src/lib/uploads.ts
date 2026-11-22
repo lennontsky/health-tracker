@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import fs from 'node:fs';
 
-export type UploadCategory = 'avatars' | 'meals' | 'appointments' | 'events';
+export type UploadCategory = 'avatars' | 'meals' | 'appointments' | 'events' | 'plants';
 
 export function resolveUploadsRoot(): string {
   if (process.env.UPLOADS_PATH) {

@@ -257,6 +257,44 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
  ├── logged_at (TIMESTAMP)
  ├── notes (TEXT / Opcional)
  └── created_at (TIMESTAMP)
+
+ Plants
+ ├── id (UUID / PK)
+ ├── user_id (FK -> Users.id)
+ ├── family_id (FK -> Families.id / Opcional)
+ ├── created_by_user_id (FK -> Users.id / Opcional)
+ ├── name (TEXT)
+ ├── species (TEXT / Opcional)
+ ├── environment (TEXT) ['indoor' | 'outdoor']
+ ├── started_at (TIMESTAMP)
+ ├── cover_photo_url (TEXT / Opcional)
+ ├── phase (TEXT) ['germination' | 'seedling' | 'vegetative' | 'flowering' | 'harvested' | 'archived']
+ ├── phase_started_at (TIMESTAMP)
+ ├── photoperiod (TEXT) ['18/6' | '12/12' | '20/4' | '24/0' | 'natural' | 'custom']
+ ├── custom_photoperiod (TEXT / Opcional)
+ ├── led_on_time (TEXT / Opcional)
+ ├── led_off_time (TEXT / Opcional)
+ ├── notes (TEXT / Opcional)
+ ├── created_at (TIMESTAMP)
+ └── updated_at (TIMESTAMP)
+
+ PlantLogs
+ ├── id (UUID / PK)
+ ├── plant_id (FK -> Plants.id)
+ ├── user_id (FK -> Users.id)
+ ├── family_id (FK -> Families.id / Opcional)
+ ├── created_by_user_id (FK -> Users.id / Opcional)
+ ├── event_type (TEXT) ['watering' | 'nutrient' | 'led_on' | 'led_off' | 'pruning' | 'photo_update']
+ ├── plant_phase (TEXT)
+ ├── logged_at (TIMESTAMP)
+ ├── water_volume_ml (INTEGER / Opcional)
+ ├── nutrient_name (TEXT / Opcional)
+ ├── nutrient_dosage (TEXT / Opcional)
+ ├── pruning_action (TEXT / Opcional)
+ ├── height_cm (DOUBLE PRECISION / Opcional)
+ ├── photo_url (TEXT / Opcional)
+ ├── notes (TEXT / Opcional)
+ └── created_at (TIMESTAMP)
 ```
 
 ---
@@ -279,6 +317,7 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 | **Eventos** | `GET/POST /api/events` (filtro `?startDate=&endDate=&subjectId=`), `GET/PATCH/DELETE /api/events/:id` |
 | **Calendário** | `GET /api/calendar` (feed unificado com filtros `?startDate=&endDate=&subjectId=`) |
 | Dashboard | `GET /api/dashboard` (inclui `upcomingAppointments`) |
+| **Plantas / Cultivo** | `GET/POST /api/plants`, `GET/PATCH/DELETE /api/plants/:id`, `POST /api/plants/upload` (multipart), `POST /api/plants/led/batch`, `POST /api/plants/:id/logs`, `PATCH/DELETE /api/plants/:id/logs/:logId` |
 | **Backup & Dados** | `GET /api/backup`, `POST /api/backup/restore` |
 
 ---

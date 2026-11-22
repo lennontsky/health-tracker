@@ -388,6 +388,57 @@ export const mealPlanBackupItemSchema = z.object({
   createdAt: z.string(),
 });
 
+export const plantBackupItemSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  familyId: z.string().nullable().optional(),
+  createdByUserId: z.string().nullable().optional(),
+  name: z.string(),
+  species: z.string().nullable().optional(),
+  environment: z.enum(['indoor', 'outdoor']).or(z.string()).default('indoor'),
+  startedAt: z.string(),
+  coverPhotoUrl: z.string().nullable().optional(),
+  phase: z
+    .enum(['germination', 'seedling', 'vegetative', 'flowering', 'harvested', 'archived'])
+    .or(z.string())
+    .default('germination'),
+  phaseStartedAt: z.string(),
+  photoperiod: z
+    .enum(['18/6', '12/12', '20/4', '24/0', 'natural', 'custom'])
+    .or(z.string())
+    .default('18/6'),
+  customPhotoperiod: z.string().nullable().optional(),
+  ledOnTime: z.string().nullable().optional(),
+  ledOffTime: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const plantLogBackupItemSchema = z.object({
+  id: z.string(),
+  plantId: z.string(),
+  userId: z.string(),
+  familyId: z.string().nullable().optional(),
+  createdByUserId: z.string().nullable().optional(),
+  eventType: z
+    .enum(['watering', 'nutrient', 'led_on', 'led_off', 'pruning', 'photo_update'])
+    .or(z.string()),
+  plantPhase: z
+    .enum(['germination', 'seedling', 'vegetative', 'flowering', 'harvested', 'archived'])
+    .or(z.string())
+    .default('germination'),
+  loggedAt: z.string(),
+  waterVolumeMl: z.number().nullable().optional(),
+  nutrientName: z.string().nullable().optional(),
+  nutrientDosage: z.string().nullable().optional(),
+  pruningAction: z.string().nullable().optional(),
+  heightCm: z.number().nullable().optional(),
+  photoUrl: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  createdAt: z.string(),
+});
+
 export const backupTablesDataSchema = z.object({
   families: z.array(familyBackupItemSchema).default([]),
   users: z.array(userBackupItemSchema).default([]),
@@ -417,6 +468,8 @@ export const backupTablesDataSchema = z.object({
   habits: z.array(habitBackupItemSchema).default([]),
   habitLogs: z.array(habitLogBackupItemSchema).default([]),
   mealPlans: z.array(mealPlanBackupItemSchema).default([]),
+  plants: z.array(plantBackupItemSchema).default([]),
+  plantLogs: z.array(plantLogBackupItemSchema).default([]),
 });
 
 export const backupDataSchema = z.object({

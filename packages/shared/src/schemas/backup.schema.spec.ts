@@ -36,6 +36,51 @@ describe('Backup & Restore Schemas', () => {
       expect(parsed.data.data.events).toEqual([]);
       expect(parsed.data.data.medications).toEqual([]);
       expect(parsed.data.data.financeTransactions).toEqual([]);
+      expect(parsed.data.data.plants).toEqual([]);
+      expect(parsed.data.data.plantLogs).toEqual([]);
+    }
+  });
+
+  it('validates backup payload with plants and plantLogs', () => {
+    const rawBackup = {
+      version: 1,
+      exportedAt: '2026-11-21T00:00:00.000Z',
+      data: {
+        plants: [
+          {
+            id: 'plant-1',
+            userId: 'user-1',
+            familyId: 'fam-1',
+            name: 'Manjericão',
+            environment: 'indoor',
+            startedAt: '2026-11-01T10:00:00.000Z',
+            phase: 'vegetative',
+            phaseStartedAt: '2026-11-10T10:00:00.000Z',
+            photoperiod: '18/6',
+            createdAt: '2026-11-01T10:00:00.000Z',
+            updatedAt: '2026-11-10T10:00:00.000Z',
+          },
+        ],
+        plantLogs: [
+          {
+            id: 'log-1',
+            plantId: 'plant-1',
+            userId: 'user-1',
+            eventType: 'watering',
+            plantPhase: 'vegetative',
+            loggedAt: '2026-11-15T09:00:00.000Z',
+            waterVolumeMl: 300,
+            createdAt: '2026-11-15T09:00:00.000Z',
+          },
+        ],
+      },
+    };
+
+    const parsed = backupDataSchema.safeParse(rawBackup);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.data.plants).toHaveLength(1);
+      expect(parsed.data.data.plantLogs).toHaveLength(1);
     }
   });
 

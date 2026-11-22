@@ -77,8 +77,8 @@ export default defineConfig({
             workbox: {
                 // Dados de saúde não devem ser cacheados agressivamente; cacheamos
                 // apenas o shell do app (HTML/CSS/JS) para funcionamento offline.
-                // Chamadas a /api e /uploads sempre vão direto para o servidor local.
-                navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//],
+                // Chamadas a /api, /uploads e /docs sempre vão direto para o servidor local.
+                navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/docs(?:\/|$)/],
                 globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
             },
             devOptions: {
