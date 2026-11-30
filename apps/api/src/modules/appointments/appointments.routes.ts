@@ -1,7 +1,12 @@
 import {
+  appointmentPrepItemInputSchema,
+  appointmentPrepSectionInputSchema,
   appointmentSchema,
   appointmentStatusSchema,
+  applyAppointmentPrepTemplateSchema,
   attachmentCategorySchema,
+  updateAppointmentPrepItemSchema,
+  updateAppointmentPrepSectionSchema,
   updateAppointmentSchema,
 } from '@health-tracker/shared';
 import type { FastifyPluginAsync } from 'fastify';
@@ -9,8 +14,28 @@ import { z } from 'zod';
 import { toJsonSchema } from '../../lib/swagger-schema.js';
 import * as appointmentsService from './appointments.service.js';
 
+const appointmentIdRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(_occ_\d+)?$/i;
+
 const idParamsSchema = z.object({
   id: z.string().uuid(),
+});
+
+const appointmentIdParamsSchema = z.object({
+  id: z.string().regex(appointmentIdRegex, 'Invalid appointment id'),
+});
+
+const prepSectionParamsSchema = z.object({
+  id: z.string().regex(appointmentIdRegex, 'Invalid appointment id'),
+  sectionId: z.string().uuid(),
+});
+
+const prepItemParamsSchema = z.object({
+  id: z.string().regex(appointmentIdRegex, 'Invalid appointment id'),
+  itemId: z.string().uuid(),
+});
+
+const detailQuerySchema = z.object({
+  subjectId: z.string().optional(),
 });
 
 const attachmentParamsSchema = z.object({
@@ -76,6 +101,319 @@ export const appointmentRoutes: FastifyPluginAsync = async (app) => {
       );
 
       return appointments;
+    },
+  );
+
+  app.get<{ Params: { id: string }; Querystring: { subjectId?: string } }>(
+    '/api/appointments/:id',
+    {
+      schema: {
+        tags: ['appointments'],
+        summary: 'Obter detalhes completos de uma consulta com anexos e roteiro pré-consulta',
+        params: toJsonSchema(appointmentIdParamsSchema),
+        querystring: toJsonSchema(detailQuerySchema),
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = appointmentIdParamsSchema.safeParse(request.params);
+      if (!parsedParams.success) {
+        return reply.code(400).send({
+          error: 'Invalid appointment id',
+          details: parsedParams.error.flatten(),
+        });
+      }
+
+      const parsedQuery = detailQuerySchema.safeParse(request.query);
+      if (!parsedQuery.success) {
+        return reply.code(400).send({
+          error: 'Invalid appointment detail query',
+          details: parsedQuery.error.flatten(),
+        });
+      }
+
+      const detail = await appointmentsService.getAppointmentDetail(
+        request.userId,
+        parsedParams.data.id,
+        parsedQuery.data.subjectId,
+      );
+
+      if (!detail) {
+        return reply.code(404).send({ error: 'Appointment not found' });
+      }
+
+      return detail;
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/appointments/:id/prep-sections',
+    {
+      schema: {
+        tags: ['appointments'],
+        summary: 'Criar uma nova aba temática no roteiro pré-consulta',
+        params: toJsonSchema(appointmentIdParamsSchema),
+        body: toJsonSchema(appointmentPrepSectionInputSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = appointmentIdParamsSchema.safeParse(request.params);
+      if (!parsedParams.success) {
+        return reply.code(400).send({
+          error: 'Invalid appointment id',
+          details: parsedParams.error.flatten(),
+        });
+      }
+
+      const parsedBody = appointmentPrepSectionInputSchema.safeParse(request.body);
+      if (!parsedBody.success) {
+        return reply.code(400).send({
+          error: 'Invalid prep section',
+          details: parsedBody.error.flatten(),
+        });
+      }
+
+      const created = await appointmentsService.createPrepSection(
+        request.userId,
+        parsedParams.data.id,
+        parsedBody.data,
+      );
+
+      if (!created) {
+        return reply.code(404).send({ error: 'Appointment not found' });
+      }
+
+      return reply.code(201).send(created);
+    },
+  );
+
+  app.post<{ Params: { id: string } }>(
+    '/api/appointments/:id/prep-sections/apply-template',
+    {
+      schema: {
+        tags: ['appointments'],
+        summary: 'Aplicar abas sugeridas conforme a especialidade da consulta',
+        params: toJsonSchema(appointmentIdParamsSchema),
+        body: toJsonSchema(applyAppointmentPrepTemplateSchema.optional()),
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = appointmentIdParamsSchema.safeParse(request.params);
+      if (!parsedParams.success) {
+        return reply.code(400).send({
+          error: 'Invalid appointment id',
+          details: parsedParams.error.flatten(),
+        });
+      }
+
+      const parsedBody = applyAppointmentPrepTemplateSchema.optional().safeParse(request.body);
+      if (!parsedBody.success) {
+        return reply.code(400).send({
+          error: 'Invalid template request',
+          details: parsedBody.error.flatten(),
+        });
+      }
+
+      const sections = await appointmentsService.applyPrepTemplate(
+        request.userId,
+        parsedParams.data.id,
+        parsedBody.data?.specialty,
+      );
+
+      if (!sections) {
+        return reply.code(404).send({ error: 'Appointment not found' });
+      }
+
+      return reply.code(201).send(sections);
+    },
+  );
+
+  app.patch<{ Params: { id: string; sectionId: string } }>(
+    '/api/appointments/:id/prep-sections/:sectionId',
+    {
+      schema: {
+        tags: ['appointments'],
+        summary: 'Atualizar nome ou posição de uma aba do roteiro pré-consulta',
+        params: toJsonSchema(prepSectionParamsSchema),
+        body: toJsonSchema(updateAppointmentPrepSectionSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = prepSectionParamsSchema.safeParse(request.params);
+      if (!parsedParams.success) {
+        return reply.code(400).send({
+          error: 'Invalid parameters',
+          details: parsedParams.error.flatten(),
+        });
+      }
+
+      const parsedBody = updateAppointmentPrepSectionSchema.safeParse(request.body);
+      if (!parsedBody.success) {
+        return reply.code(400).send({
+          error: 'Invalid prep section update',
+          details: parsedBody.error.flatten(),
+        });
+      }
+
+      const updated = await appointmentsService.updatePrepSection(
+        request.userId,
+        parsedParams.data.id,
+        parsedParams.data.sectionId,
+        parsedBody.data,
+      );
+
+      if (!updated) {
+        return reply.code(404).send({ error: 'Prep section not found' });
+      }
+
+      return reply.send(updated);
+    },
+  );
+
+  app.delete<{ Params: { id: string; sectionId: string } }>(
+    '/api/appointments/:id/prep-sections/:sectionId',
+    {
+      schema: {
+        tags: ['appointments'],
+        summary: 'Remover aba do roteiro pré-consulta e seus tópicos',
+        params: toJsonSchema(prepSectionParamsSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = prepSectionParamsSchema.safeParse(request.params);
+      if (!parsedParams.success) {
+        return reply.code(400).send({
+          error: 'Invalid parameters',
+          details: parsedParams.error.flatten(),
+        });
+      }
+
+      const deleted = await appointmentsService.deletePrepSection(
+        request.userId,
+        parsedParams.data.id,
+        parsedParams.data.sectionId,
+      );
+
+      if (!deleted) {
+        return reply.code(404).send({ error: 'Prep section not found' });
+      }
+
+      return reply.code(204).send();
+    },
+  );
+
+  app.post<{ Params: { id: string; sectionId: string } }>(
+    '/api/appointments/:id/prep-sections/:sectionId/items',
+    {
+      schema: {
+        tags: ['appointments'],
+        summary: 'Adicionar um novo tópico em uma aba do roteiro pré-consulta',
+        params: toJsonSchema(prepSectionParamsSchema),
+        body: toJsonSchema(appointmentPrepItemInputSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = prepSectionParamsSchema.safeParse(request.params);
+      if (!parsedParams.success) {
+        return reply.code(400).send({
+          error: 'Invalid parameters',
+          details: parsedParams.error.flatten(),
+        });
+      }
+
+      const parsedBody = appointmentPrepItemInputSchema.safeParse(request.body);
+      if (!parsedBody.success) {
+        return reply.code(400).send({
+          error: 'Invalid prep item',
+          details: parsedBody.error.flatten(),
+        });
+      }
+
+      const created = await appointmentsService.createPrepItem(
+        request.userId,
+        parsedParams.data.id,
+        parsedParams.data.sectionId,
+        parsedBody.data,
+      );
+
+      if (!created) {
+        return reply.code(404).send({ error: 'Prep section not found' });
+      }
+
+      return reply.code(201).send(created);
+    },
+  );
+
+  app.patch<{ Params: { id: string; itemId: string } }>(
+    '/api/appointments/:id/prep-items/:itemId',
+    {
+      schema: {
+        tags: ['appointments'],
+        summary: 'Atualizar tópico ou marcar/desmarcar no roteiro pré-consulta',
+        params: toJsonSchema(prepItemParamsSchema),
+        body: toJsonSchema(updateAppointmentPrepItemSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = prepItemParamsSchema.safeParse(request.params);
+      if (!parsedParams.success) {
+        return reply.code(400).send({
+          error: 'Invalid parameters',
+          details: parsedParams.error.flatten(),
+        });
+      }
+
+      const parsedBody = updateAppointmentPrepItemSchema.safeParse(request.body);
+      if (!parsedBody.success) {
+        return reply.code(400).send({
+          error: 'Invalid prep item update',
+          details: parsedBody.error.flatten(),
+        });
+      }
+
+      const updated = await appointmentsService.updatePrepItem(
+        request.userId,
+        parsedParams.data.id,
+        parsedParams.data.itemId,
+        parsedBody.data,
+      );
+
+      if (!updated) {
+        return reply.code(404).send({ error: 'Prep item not found' });
+      }
+
+      return reply.send(updated);
+    },
+  );
+
+  app.delete<{ Params: { id: string; itemId: string } }>(
+    '/api/appointments/:id/prep-items/:itemId',
+    {
+      schema: {
+        tags: ['appointments'],
+        summary: 'Remover um tópico do roteiro pré-consulta',
+        params: toJsonSchema(prepItemParamsSchema),
+      },
+    },
+    async (request, reply) => {
+      const parsedParams = prepItemParamsSchema.safeParse(request.params);
+      if (!parsedParams.success) {
+        return reply.code(400).send({
+          error: 'Invalid parameters',
+          details: parsedParams.error.flatten(),
+        });
+      }
+
+      const deleted = await appointmentsService.deletePrepItem(
+        request.userId,
+        parsedParams.data.id,
+        parsedParams.data.itemId,
+      );
+
+      if (!deleted) {
+        return reply.code(404).send({ error: 'Prep item not found' });
+      }
+
+      return reply.code(204).send();
     },
   );
 

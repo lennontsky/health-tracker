@@ -171,6 +171,29 @@ export const appointmentAttachmentBackupItemSchema = z.object({
   createdAt: z.string(),
 });
 
+export const appointmentPrepSectionBackupItemSchema = z.object({
+  id: z.string(),
+  appointmentId: z.string(),
+  userId: z.string(),
+  title: z.string(),
+  position: z.number().default(0),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const appointmentPrepItemBackupItemSchema = z.object({
+  id: z.string(),
+  sectionId: z.string(),
+  appointmentId: z.string(),
+  userId: z.string(),
+  label: z.string(),
+  note: z.string().nullable().optional(),
+  isChecked: booleanField.default(false),
+  position: z.number().default(0),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
 export const mealBackupItemSchema = z.object({
   id: z.string(),
   userId: z.string(),
@@ -461,6 +484,8 @@ export const backupTablesDataSchema = z.object({
   sleepLogs: z.array(sleepLogBackupItemSchema).default([]),
   appointments: z.array(appointmentBackupItemSchema).default([]),
   appointmentAttachments: z.array(appointmentAttachmentBackupItemSchema).default([]),
+  appointmentPrepSections: z.array(appointmentPrepSectionBackupItemSchema).default([]),
+  appointmentPrepItems: z.array(appointmentPrepItemBackupItemSchema).default([]),
   meals: z.array(mealBackupItemSchema).default([]),
   activities: z.array(activityBackupItemSchema).default([]),
   substanceLogs: z.array(substanceLogBackupItemSchema).default([]),

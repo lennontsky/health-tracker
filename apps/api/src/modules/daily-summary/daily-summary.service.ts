@@ -22,7 +22,11 @@ import {
 } from '@health-tracker/shared';
 import { resolveDayBounds } from '../../lib/date-utils.js';
 import { getFamilyDirectory } from '../family/family.service.js';
-import { buildAppointmentVisibilityCondition } from '../appointments/appointments.service.js';
+import {
+  EMPTY_PREP_SUMMARY,
+  buildAppointmentVisibilityCondition,
+  getPrepSummariesByAppointmentIds,
+} from '../appointments/appointments.service.js';
 
 export { resolveDayBounds };
 
@@ -415,13 +419,27 @@ export async function getDailySummary(
     (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
   );
 
+  const nextAppointment = upcomingAppointments[0] ?? null;
+  const prepSummaries = nextAppointment
+    ? await getPrepSummariesByAppointmentIds(userId, [nextAppointment.id])
+    : new Map();
+
   return {
     date: resolvedDate,
     totalLogs: timeline.length,
     pendingMedications,
     completedMedications,
     asNeededMedications,
-    upcomingAppointment: upcomingAppointments[0] ? { ...upcomingAppointments[0], subjectId: upcomingAppointments[0].subjectId ?? undefined, returnDate: upcomingAppointments[0].returnDate ?? null, preNotes: upcomingAppointments[0].preNotes ?? null, postNotes: upcomingAppointments[0].postNotes ?? null } : null,
+    upcomingAppointment: nextAppointment
+      ? {
+          ...nextAppointment,
+          subjectId: nextAppointment.subjectId ?? undefined,
+          returnDate: nextAppointment.returnDate ?? null,
+          preNotes: nextAppointment.preNotes ?? null,
+          postNotes: nextAppointment.postNotes ?? null,
+          prepSummary: prepSummaries.get(nextAppointment.id) ?? { ...EMPTY_PREP_SUMMARY },
+        }
+      : null,
     timeline,
   };
 }

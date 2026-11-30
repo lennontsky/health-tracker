@@ -1,9 +1,16 @@
 import type {
   Appointment,
   AppointmentAttachment,
+  AppointmentDetail,
   AppointmentInput,
+  AppointmentPrepItem,
+  AppointmentPrepItemInput,
+  AppointmentPrepSection,
+  AppointmentPrepSectionInput,
   AppointmentStatus,
   RecurrenceScope,
+  UpdateAppointmentPrepItemInput,
+  UpdateAppointmentPrepSectionInput,
 } from '@health-tracker/shared';
 import { api } from '../../../lib/api-client';
 
@@ -19,6 +26,14 @@ export const appointmentsApi = {
     if (subjectId) params.append('subjectId', subjectId);
     const qs = params.toString();
     return api.get<Appointment[]>(qs ? `/api/appointments?${qs}` : '/api/appointments');
+  },
+  getById: (id: string, subjectId?: string) => {
+    const params = new URLSearchParams();
+    if (subjectId) params.append('subjectId', subjectId);
+    const qs = params.toString();
+    return api.get<AppointmentDetail>(
+      qs ? `/api/appointments/${id}?${qs}` : `/api/appointments/${id}`,
+    );
   },
   specialties: () => api.get<string[]>('/api/appointments/specialties'),
   create: (input: AppointmentInput) =>
@@ -40,5 +55,50 @@ export const appointmentsApi = {
   deleteAttachment: (appointmentId: string, attachmentId: string) =>
     api.delete<void>(
       `/api/appointments/${appointmentId}/attachments/${attachmentId}`,
+    ),
+  createPrepSection: (appointmentId: string, input: AppointmentPrepSectionInput) =>
+    api.post<AppointmentPrepSection>(
+      `/api/appointments/${appointmentId}/prep-sections`,
+      input,
+    ),
+  applyPrepTemplate: (appointmentId: string, specialty?: string) =>
+    api.post<AppointmentPrepSection[]>(
+      `/api/appointments/${appointmentId}/prep-sections/apply-template`,
+      specialty ? { specialty } : {},
+    ),
+  updatePrepSection: (
+    appointmentId: string,
+    sectionId: string,
+    input: UpdateAppointmentPrepSectionInput,
+  ) =>
+    api.patch<AppointmentPrepSection>(
+      `/api/appointments/${appointmentId}/prep-sections/${sectionId}`,
+      input,
+    ),
+  deletePrepSection: (appointmentId: string, sectionId: string) =>
+    api.delete<void>(
+      `/api/appointments/${appointmentId}/prep-sections/${sectionId}`,
+    ),
+  createPrepItem: (
+    appointmentId: string,
+    sectionId: string,
+    input: AppointmentPrepItemInput,
+  ) =>
+    api.post<AppointmentPrepItem>(
+      `/api/appointments/${appointmentId}/prep-sections/${sectionId}/items`,
+      input,
+    ),
+  updatePrepItem: (
+    appointmentId: string,
+    itemId: string,
+    input: UpdateAppointmentPrepItemInput,
+  ) =>
+    api.patch<AppointmentPrepItem>(
+      `/api/appointments/${appointmentId}/prep-items/${itemId}`,
+      input,
+    ),
+  deletePrepItem: (appointmentId: string, itemId: string) =>
+    api.delete<void>(
+      `/api/appointments/${appointmentId}/prep-items/${itemId}`,
     ),
 };

@@ -26,6 +26,7 @@ import { useDailySummary } from '../features/daily-summary/hooks/useDailySummary
 import { HomeMedicationsCard } from '../features/daily-summary/components/HomeMedicationsCard';
 import { formatDateFull, formatRelative, formatTime, isPlannedTime } from '../lib/date';
 import { formatAppointmentInterval } from '../features/appointments/utils/duration';
+import { AppointmentPrepProgressBadge } from '../features/appointments/components/AppointmentPrepProgressBadge';
 import { Card } from '../components/ui/Card';
 import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
@@ -395,11 +396,14 @@ export function HomePage() {
 
               {data!.upcomingAppointment ? (
                 <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 dark:border-indigo-900/40 dark:bg-indigo-950/20">
-                  <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300">
-                    <Calendar className="h-4 w-4" />
-                    <span className="text-xs font-semibold">
-                      {formatRelative(data!.upcomingAppointment.appointmentAt)}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300">
+                      <Calendar className="h-4 w-4" />
+                      <span className="text-xs font-semibold">
+                        {formatRelative(data!.upcomingAppointment.appointmentAt)}
+                      </span>
+                    </div>
+                    <AppointmentPrepProgressBadge summary={data!.upcomingAppointment.prepSummary} />
                   </div>
                   <h3 className="mt-2 text-base font-bold text-slate-800 dark:text-slate-100">
                     {data!.upcomingAppointment.specialty}
@@ -424,6 +428,17 @@ export function HomePage() {
                       </p>
                     </div>
                   )}
+
+                  <div className="mt-3 flex justify-end">
+                    <Link
+                      to={`/consultas/${data!.upcomingAppointment.id}`}
+                      className="text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                    >
+                      {data!.upcomingAppointment.prepSummary?.totalItems
+                        ? 'Abrir roteiro da consulta →'
+                        : 'Preparar roteiro →'}
+                    </Link>
+                  </div>
                 </div>
               ) : (
                 <div className="py-5 text-center text-slate-400 dark:text-slate-500">

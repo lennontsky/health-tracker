@@ -1,12 +1,15 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { Appointment, AppointmentAttachment, RecurrenceScope } from '@health-tracker/shared';
 import { ATTACHMENT_CATEGORY_LABELS } from '@health-tracker/shared';
 import {
+  ArrowRight,
   Download,
   ExternalLink,
   FileText,
   Globe,
   ImageIcon,
+  ListChecks,
   Lock,
   Paperclip,
   Pencil,
@@ -19,11 +22,13 @@ import {
   useDeleteAppointment,
   useDeleteAppointmentAttachment,
 } from '../hooks/useAppointments';
-import { formatDate, formatDateTime } from '../../../lib/date';
+import { formatDateTime } from '../../../lib/date';
 import { formatAppointmentInterval } from '../utils/duration';
+import { getAttachmentExpirationInfo } from '../utils/attachments';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { AppointmentFormModal } from './AppointmentFormModal';
+import { AppointmentPrepProgressBadge } from './AppointmentPrepProgressBadge';
 import { RecurrenceActionDialog } from '../../../components/calendar/RecurrenceActionDialog';
 
 type Tab = 'scheduled' | 'completed';
@@ -32,34 +37,6 @@ const TAB_LABELS: Record<Tab, string> = {
   scheduled: 'Agendadas',
   completed: 'Realizadas',
 };
-
-function getExpirationInfo(expiresAtStr: string | null) {
-  if (!expiresAtStr) return null;
-
-  const expiry = new Date(expiresAtStr);
-  const now = new Date();
-  const diffTime = expiry.getTime() - now.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-  if (diffDays < 0) {
-    return {
-      label: `Expirado em ${formatDate(expiresAtStr)}`,
-      className: 'bg-red-50 text-red-700 border-red-200',
-    };
-  }
-
-  if (diffDays <= 7) {
-    return {
-      label: `Vence em ${diffDays === 0 ? 'hoje' : `${diffDays}d`} (${formatDate(expiresAtStr)})`,
-      className: 'bg-amber-50 text-amber-700 border-amber-200',
-    };
-  }
-
-  return {
-    label: `Válido até ${formatDate(expiresAtStr)}`,
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  };
-}
 
 function AttachmentItem({
   attachment,
@@ -70,7 +47,7 @@ function AttachmentItem({
 }) {
   const deleteAttachment = useDeleteAppointmentAttachment();
   const isImage = attachment.fileType.startsWith('image/');
-  const expiryInfo = getExpirationInfo(attachment.expiresAt);
+  const expiryInfo = getAttachmentExpirationInfo(attachment.expiresAt);
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-2.5 text-xs dark:border-slate-750 dark:border-slate-800 dark:bg-slate-800/80">
@@ -269,6 +246,7 @@ export function AppointmentList() {
                     <span className="text-sm font-medium text-slate-800 dark:text-slate-100">
                       {appointment.professionalName}
                     </span>
+                    <AppointmentPrepProgressBadge summary={appointment.prepSummary} />
                   </div>
 
                   <p className="text-xs text-slate-400 dark:text-slate-500">
@@ -280,6 +258,14 @@ export function AppointmentList() {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1">
+                  <Link
+                    to={`/consultas/${appointment.id}`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100 dark:border-indigo-800/60 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                  >
+                    <ListChecks className="h-3.5 w-3.5" />
+                    <span>{appointment.prepSummary?.totalItems ? 'Abrir roteiro' : 'Preparar'}</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
                   <button
                     type="button"
                     onClick={() => openEdit(appointment)}

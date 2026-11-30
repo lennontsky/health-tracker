@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { recipeUnitSchema } from './schemas/recipe.schema.js';
+import type {
+  AppointmentPrepSection,
+  AppointmentPrepSummary,
+} from './schemas/appointment-prep.schema.js';
 
 export * from './schemas/family.schema.js';
 export * from './schemas/integration.schema.js';
@@ -14,6 +18,7 @@ export * from './schemas/cycle.schema.js';
 export * from './schemas/meal-plan.schema.js';
 export * from './schemas/home-preferences.schema.js';
 export * from './schemas/plants.schema.js';
+export * from './schemas/appointment-prep.schema.js';
 export * from './utils/cooking-conversions.js';
 
 export const DEFAULT_USER_ID = '00000000-0000-0000-0000-000000000001';
@@ -514,11 +519,17 @@ export type Appointment = {
   postNotes: string | null;
   returnDate: string | null;
   attachments?: AppointmentAttachment[];
+  prepSummary?: AppointmentPrepSummary;
   isRecurring?: boolean;
   recurrenceRule?: string | null;
   recurrence?: RecurrenceRule | null;
   recurringAppointmentId?: string | null;
   createdAt: string;
+};
+
+export type AppointmentDetail = Appointment & {
+  prepSections: AppointmentPrepSection[];
+  prepSummary: AppointmentPrepSummary;
 };
 
 // ---------------------------------------------------------------------------

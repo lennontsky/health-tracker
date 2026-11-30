@@ -15,6 +15,8 @@ export const queryKeys = {
     ['medications', 'family-overview', date ?? 'today'] as const,
   appointments: (status?: string, subjectId?: string) =>
     ['appointments', status ?? 'all', subjectId ?? 'all'] as const,
+  appointmentDetail: (id: string, subjectId?: string) =>
+    ['appointments', 'detail', id, subjectId ?? 'all'] as const,
   appointmentSpecialties: ['appointments', 'specialties'] as const,
   dashboard: (range: { startDate?: string; endDate?: string }, subjectId?: string) =>
     ['dashboard', range, subjectId ?? 'all'] as const,

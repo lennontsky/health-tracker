@@ -1,5 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createAppointment, listAppointments, listSpecialties } from './appointments.service.js';
+import {
+  createAppointment,
+  getPrepSummariesByAppointmentIds,
+  listAppointments,
+  listSpecialties,
+} from './appointments.service.js';
 import { db } from '../../db/client.js';
 
 vi.mock('../../db/client.js', () => {
@@ -152,5 +157,49 @@ describe('Appointments Service', () => {
     vi.mocked(db.query.appointments.findMany).mockResolvedValueOnce([]);
     await listAppointments('user-123', 'scheduled', 'member-2');
     expect(db.query.appointments.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('should return an empty map without querying DB when appointmentIds is empty', async () => {
+    const result = await getPrepSummariesByAppointmentIds('user-123', []);
+    expect(result.size).toBe(0);
+    expect(db.select).not.toHaveBeenCalled();
+  });
+
+  it('should aggregate prep summaries in batch across multiple appointments', async () => {
+    const sectionsRows = [
+      { appointmentId: 'apt-1' },
+      { appointmentId: 'apt-1' },
+      { appointmentId: 'apt-2' },
+    ];
+    const itemsRows = [
+      { appointmentId: 'apt-1', isChecked: true },
+      { appointmentId: 'apt-1', isChecked: false },
+      { appointmentId: 'apt-1', isChecked: true },
+      { appointmentId: 'apt-2', isChecked: false },
+    ];
+
+    vi.mocked(db.select)
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockResolvedValue(sectionsRows),
+        }),
+      } as any)
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockResolvedValue(itemsRows),
+        }),
+      } as any);
+
+    const result = await getPrepSummariesByAppointmentIds('user-123', ['apt-1', 'apt-2']);
+    expect(result.get('apt-1')).toEqual({
+      sectionCount: 2,
+      totalItems: 3,
+      checkedItems: 2,
+    });
+    expect(result.get('apt-2')).toEqual({
+      sectionCount: 1,
+      totalItems: 1,
+      checkedItems: 0,
+    });
   });
 });

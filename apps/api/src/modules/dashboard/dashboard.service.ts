@@ -12,7 +12,11 @@ import {
   symptoms,
   substanceLogs,
 } from '../../db/schema.js';
-import { buildAppointmentVisibilityCondition } from '../appointments/appointments.service.js';
+import {
+  EMPTY_PREP_SUMMARY,
+  buildAppointmentVisibilityCondition,
+  getPrepSummariesByAppointmentIds,
+} from '../appointments/appointments.service.js';
 
 export async function getDashboardData(userId: string, startISO: string, endISO: string, subjectId?: string) {
   const subCond = (col: any) => (subjectId ? eq(col, subjectId) : undefined);
@@ -164,6 +168,11 @@ export async function getDashboardData(userId: string, startISO: string, endISO:
       .limit(5),
   ]);
 
+  const prepSummaries = await getPrepSummariesByAppointmentIds(
+    userId,
+    upcomingAppointments.map((a) => a.id),
+  );
+
   return {
     moodEntries,
     medicationEntries,
@@ -172,6 +181,9 @@ export async function getDashboardData(userId: string, startISO: string, endISO:
     mealEntries,
     activityEntries,
     substanceEntries,
-    upcomingAppointments,
+    upcomingAppointments: upcomingAppointments.map((appointment) => ({
+      ...appointment,
+      prepSummary: prepSummaries.get(appointment.id) ?? { ...EMPTY_PREP_SUMMARY },
+    })),
   };
 }

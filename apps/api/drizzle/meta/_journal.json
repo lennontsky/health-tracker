@@ -50,6 +50,13 @@
       "when": 1795369303506,
       "tag": "0006_add_scope_and_linked_transaction_to_finance",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796060876887,
+      "tag": "0007_create_appointment_prep_tables",
+      "breakpoints": true
     }
   ]
 }
