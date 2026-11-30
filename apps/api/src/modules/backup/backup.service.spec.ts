@@ -17,7 +17,7 @@ describe('Backup Service', () => {
   });
 
   describe('exportBackup', () => {
-    it('should export all 30 tables formatted with version 1 and exportedAt', async () => {
+    it('should export all 32 tables formatted with version 1 and exportedAt', async () => {
       const mockFrom = vi.fn().mockReturnValue([
         { id: '1', name: 'Item 1' },
       ]);
@@ -37,7 +37,9 @@ describe('Backup Service', () => {
       expect(backup.data.mealPlans).toEqual([{ id: '1', name: 'Item 1' }]);
       expect(backup.data.plants).toEqual([{ id: '1', name: 'Item 1' }]);
       expect(backup.data.plantLogs).toEqual([{ id: '1', name: 'Item 1' }]);
-      expect(mockFrom).toHaveBeenCalledTimes(30);
+      expect(backup.data.appointmentPrepSections).toEqual([{ id: '1', name: 'Item 1' }]);
+      expect(backup.data.appointmentPrepItems).toEqual([{ id: '1', name: 'Item 1' }]);
+      expect(mockFrom).toHaveBeenCalledTimes(32);
     });
   });
 
@@ -87,6 +89,8 @@ describe('Backup Service', () => {
             sleepLogs: [],
             appointments: [],
             appointmentAttachments: [],
+            appointmentPrepSections: [],
+            appointmentPrepItems: [],
             meals: [],
             activities: [],
             substanceLogs: [],
@@ -107,8 +111,8 @@ describe('Backup Service', () => {
 
       expect(result.success).toBe(true);
       expect(result.mode).toBe('replace');
-      // All 30 tables should be deleted in replace mode
-      expect(deletedTables).toHaveLength(30);
+      // All 32 tables should be deleted in replace mode
+      expect(deletedTables).toHaveLength(32);
       expect(result.restoredCounts.families).toBe(1);
       expect(result.restoredCounts.users).toBe(1);
       expect(insertedBatches).toHaveLength(2);
@@ -163,6 +167,8 @@ describe('Backup Service', () => {
             sleepLogs: [],
             appointments: [],
             appointmentAttachments: [],
+            appointmentPrepSections: [],
+            appointmentPrepItems: [],
             meals: [],
             activities: [],
             substanceLogs: [],

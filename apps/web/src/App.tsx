@@ -9,6 +9,7 @@ import { SleepPage } from './pages/SleepPage';
 import { MealsPage } from './pages/MealsPage';
 import { SubstancesPage } from './pages/SubstancesPage';
 import { AppointmentsPage } from './pages/AppointmentsPage';
+import { AppointmentDetailPage } from './pages/AppointmentDetailPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { ListsPage } from './pages/ListsPage';
 import { RoutinePage } from './pages/RoutinePage';
@@ -47,6 +48,7 @@ function App() {
               <Route path="refeicoes" element={<MealsPage />} />
               <Route path="substancias" element={<SubstancesPage />} />
               <Route path="consultas" element={<AppointmentsPage />} />
+              <Route path="consultas/:id" element={<AppointmentDetailPage />} />
               <Route path="familia" element={<FamilySettingsPage />} />
               <Route path="familia/perfil/:id" element={<MemberClinicalProfilePage />} />
               <Route path="configuracoes" element={<SettingsPage />} />

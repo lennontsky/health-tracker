@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { AppointmentList } from './AppointmentList';
 import * as appointmentHooks from '../hooks/useAppointments';
 
@@ -39,9 +40,11 @@ describe('AppointmentList', () => {
 
   const renderComponent = () => {
     return render(
-      <QueryClientProvider client={queryClient}>
-        <AppointmentList />
-      </QueryClientProvider>,
+      <MemoryRouter>
+        <QueryClientProvider client={queryClient}>
+          <AppointmentList />
+        </QueryClientProvider>
+      </MemoryRouter>,
     );
   };
 
@@ -153,5 +156,37 @@ describe('AppointmentList', () => {
     expect(screen.getByTestId('visibility-badge-public')).toBeDefined();
     expect(screen.getByText('Pessoal')).toBeDefined();
     expect(screen.getByText('Pública')).toBeDefined();
+  });
+
+  it('deve exibir badge de progresso do roteiro e link para o Hub da consulta (/consultas/:id)', () => {
+    const mockAppointments = [
+      {
+        id: 'apt-roteiro',
+        userId: 'u-1',
+        specialty: 'Psiquiatria',
+        professionalName: 'Dr. Lucas',
+        appointmentAt: '2026-10-04T13:30:00.000Z',
+        endTime: null,
+        status: 'scheduled' as const,
+        preNotes: null,
+        postNotes: null,
+        returnDate: null,
+        attachments: [],
+        prepSummary: { sectionCount: 2, totalItems: 5, checkedItems: 2 },
+        createdAt: '2026-10-01T00:00:00.000Z',
+      },
+    ];
+
+    vi.mocked(appointmentHooks.useAppointments).mockReturnValue({
+      data: mockAppointments,
+      isLoading: false,
+      isError: false,
+    } as any);
+
+    renderComponent();
+
+    expect(screen.getByText('Roteiro: 2/5')).toBeDefined();
+    const hubLink = screen.getByRole('link', { name: /Abrir roteiro/i });
+    expect(hubLink.getAttribute('href')).toBe('/consultas/apt-roteiro');
   });
 });

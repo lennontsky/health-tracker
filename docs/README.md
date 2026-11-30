@@ -82,7 +82,11 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
         * Categorização dos documentos (`prescription`, `certificate`, `exam_request`, `report`, `other`).
         * **Controle de Validade de Documentos**: Opção de definir validade (com atalho de checkbox para +30 dias da consulta) e alerta visual de validade/vencimento.
         * Ações de visualização em nova aba, download e exclusão de anexos com limpeza em disco.
-    * Seções recolhíveis de anotações de **pré-consulta** (o que levar, dúvidas, sintomas a relatar) e **pós-consulta** (resumo, orientações recebidas).
+    * **Hub da Consulta (`/consultas/:id`)**: Página especialista dedicada por consulta organizada em 3 abas principais (**Roteiro**, **Feedback do Médico** e **Documentos**):
+        * **Roteiro Pré-consulta Estruturado**: Abas temáticas com contadores de progresso, templates iniciais por especialidade (`APPOINTMENT_PREP_TEMPLATES`), checklist interativo com atualização otimista e notas opcionais, edição inline, Toast com **Desfazer (Undo)** ao excluir tópico, exportação em texto simples (`Copiar como texto`) e compatibilidade com `preNotes` legado.
+        * **Feedback do Médico (Pós-consulta)**: Aba dedicada para orientações (`postNotes`), conclusão rápida da consulta e agendamento automático de retorno (`returnDate`).
+        * **Documentos**: Gestão completa de anexos diretamente na página da consulta, além de indicador de progresso (`prepSummary`) nos cards de `/consultas` e na Home (`/`).
+    * Seções recolhíveis de anotações de **pré-consulta** (legado) e **pós-consulta** no modal de edição rápida.
     * Se um `returnDate` (data de retorno) for informado ao salvar/editar uma consulta, o sistema cria automaticamente uma nova consulta com status `scheduled` para essa data, herdando a especialidade e o profissional — eliminando a necessidade de recadastro manual do retorno.
     * Histórico separado em abas "Agendadas" e "Realizadas".
 
@@ -246,6 +250,27 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
  ├── expires_at (TIMESTAMP / Opcional)
  └── created_at (TIMESTAMP)
 
+ AppointmentPrepSections
+ ├── id (UUID / PK)
+ ├── appointment_id (FK -> Appointments.id)
+ ├── user_id (FK -> Users.id)
+ ├── title (TEXT)
+ ├── position (INTEGER)
+ ├── created_at (TIMESTAMP)
+ └── updated_at (TIMESTAMP)
+
+ AppointmentPrepItems
+ ├── id (UUID / PK)
+ ├── section_id (FK -> AppointmentPrepSections.id)
+ ├── appointment_id (FK -> Appointments.id)
+ ├── user_id (FK -> Users.id)
+ ├── label (TEXT)
+ ├── note (TEXT / Opcional)
+ ├── is_checked (BOOLEAN)
+ ├── position (INTEGER)
+ ├── created_at (TIMESTAMP)
+ └── updated_at (TIMESTAMP)
+
  BiometricLogs
  ├── id (UUID / PK)
  ├── user_id (FK -> Users.id)
@@ -311,7 +336,7 @@ Documentação interativa completa (Swagger UI) disponível em `http://localhost
 | Sono | `GET/POST/PATCH/DELETE /api/sleep` |
 | Refeições | `GET/POST/DELETE /api/meals` (multipart para foto) |
 | **Biometria** | `GET/POST /api/biometrics` (filtro `?subjectId=`), `DELETE /api/biometrics/:id` |
-| **Consultas** | `GET /api/appointments` (filtro `?status=&subjectId=`), `GET /api/appointments/specialties`, `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id`, `POST /api/appointments/:id/attachments` (multipart), `DELETE /api/appointments/:id/attachments/:attachmentId` |
+| **Consultas** | `GET /api/appointments` (filtro `?status=&subjectId=`), `GET /api/appointments/:id`, `GET /api/appointments/specialties`, `POST /api/appointments`, `PUT /api/appointments/:id`, `DELETE /api/appointments/:id`, `POST /api/appointments/:id/attachments` (multipart), `DELETE /api/appointments/:id/attachments/:attachmentId`, `POST/PATCH/DELETE /api/appointments/:id/prep-sections`, `POST /api/appointments/:id/prep-sections/apply-template`, `POST /api/appointments/:id/prep-sections/:sectionId/items`, `PATCH/DELETE /api/appointments/:id/prep-items/:itemId` |
 | **Família** | `GET /api/family/members-and-dependents`, `POST/PATCH/DELETE /api/family/members`, `POST/DELETE /api/family/members/:id/avatar` (multipart), `POST/PATCH/DELETE /api/family/dependents` |
 | **Tags** | `GET/POST /api/tags`, `PATCH/DELETE /api/tags/:id` |
 | **Eventos** | `GET/POST /api/events` (filtro `?startDate=&endDate=&subjectId=`), `GET/PATCH/DELETE /api/events/:id` |

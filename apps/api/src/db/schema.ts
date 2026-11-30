@@ -278,6 +278,44 @@ export const appointmentAttachments = pgTable(
   }),
 );
 
+export const appointmentPrepSections = pgTable(
+  'appointment_prep_sections',
+  {
+    id: uuid('id').primaryKey(),
+    appointmentId: uuid('appointment_id').notNull().references(() => appointments.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    position: integer('position').notNull().default(0),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => ({
+    appointmentIdIdx: index('appointment_prep_sections_appointment_id_idx').on(table.appointmentId),
+    userIdIdx: index('appointment_prep_sections_user_id_idx').on(table.userId),
+  }),
+);
+
+export const appointmentPrepItems = pgTable(
+  'appointment_prep_items',
+  {
+    id: uuid('id').primaryKey(),
+    sectionId: uuid('section_id').notNull().references(() => appointmentPrepSections.id, { onDelete: 'cascade' }),
+    appointmentId: uuid('appointment_id').notNull().references(() => appointments.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    note: text('note'),
+    isChecked: boolean('is_checked').notNull().default(false),
+    position: integer('position').notNull().default(0),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => ({
+    sectionIdIdx: index('appointment_prep_items_section_id_idx').on(table.sectionId),
+    appointmentIdIdx: index('appointment_prep_items_appointment_id_idx').on(table.appointmentId),
+    userIdIdx: index('appointment_prep_items_user_id_idx').on(table.userId),
+  }),
+);
+
 export const meals = pgTable(
   'meals',
   {
@@ -779,11 +817,25 @@ export const appointmentsRelations = relations(appointments, ({ one, many }) => 
   createdBy: one(users, { fields: [appointments.createdByUserId], references: [users.id] }),
   tag: one(tags, { fields: [appointments.tagId], references: [tags.id] }),
   attachments: many(appointmentAttachments),
+  prepSections: many(appointmentPrepSections),
+  prepItems: many(appointmentPrepItems),
 }));
 
 export const appointmentAttachmentsRelations = relations(appointmentAttachments, ({ one }) => ({
   appointment: one(appointments, { fields: [appointmentAttachments.appointmentId], references: [appointments.id] }),
   user: one(users, { fields: [appointmentAttachments.userId], references: [users.id] }),
+}));
+
+export const appointmentPrepSectionsRelations = relations(appointmentPrepSections, ({ one, many }) => ({
+  appointment: one(appointments, { fields: [appointmentPrepSections.appointmentId], references: [appointments.id] }),
+  user: one(users, { fields: [appointmentPrepSections.userId], references: [users.id] }),
+  items: many(appointmentPrepItems),
+}));
+
+export const appointmentPrepItemsRelations = relations(appointmentPrepItems, ({ one }) => ({
+  section: one(appointmentPrepSections, { fields: [appointmentPrepItems.sectionId], references: [appointmentPrepSections.id] }),
+  appointment: one(appointments, { fields: [appointmentPrepItems.appointmentId], references: [appointments.id] }),
+  user: one(users, { fields: [appointmentPrepItems.userId], references: [users.id] }),
 }));
 
 export const mealsRelations = relations(meals, ({ one, many }) => ({
