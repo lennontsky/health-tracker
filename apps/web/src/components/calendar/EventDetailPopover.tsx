@@ -248,14 +248,25 @@ export function EventDetailPopover({
   const handleConfirmEditTimeScope = async (scope: RecurrenceScope) => {
     if (!pendingQuickTimes) return;
     try {
-      await updateEventMutation.mutateAsync({
-        id: targetEventId,
-        input: {
-          startTime: pendingQuickTimes.start,
-          endTime: pendingQuickTimes.end,
-        },
-        scope,
-      });
+      if (isAppointment) {
+        await updateAppointmentMutation.mutateAsync({
+          id: targetEventId,
+          input: {
+            appointmentAt: pendingQuickTimes.start,
+            endTime: pendingQuickTimes.end,
+          },
+          scope,
+        });
+      } else {
+        await updateEventMutation.mutateAsync({
+          id: targetEventId,
+          input: {
+            startTime: pendingQuickTimes.start,
+            endTime: pendingQuickTimes.end,
+          },
+          scope,
+        });
+      }
       setIsEditTimeScopeOpen(false);
       setIsEditingTime(false);
       setPendingQuickTimes(null);
@@ -822,8 +833,16 @@ export function EventDetailPopover({
         <RecurrenceActionDialog
           open={isEditTimeScopeOpen}
           action="edit"
-          title="Ajustar horário do evento recorrente"
-          isLoading={updateEventMutation.isPending}
+          title={
+            isAppointment
+              ? 'Ajustar horário da consulta recorrente'
+              : 'Ajustar horário do evento recorrente'
+          }
+          isLoading={
+            isAppointment
+              ? updateAppointmentMutation.isPending
+              : updateEventMutation.isPending
+          }
           onClose={() => setIsEditTimeScopeOpen(false)}
           onConfirm={handleConfirmEditTimeScope}
         />

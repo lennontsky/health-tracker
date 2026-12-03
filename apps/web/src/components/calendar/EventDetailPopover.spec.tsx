@@ -11,14 +11,17 @@ vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
 }));
 
+const mockUpdateEventMutateAsync = vi.fn();
+const mockUpdateAppointmentMutateAsync = vi.fn();
+
 vi.mock('../../hooks/use-calendar', () => ({
   useDeleteEvent: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useUpdateEvent: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateEvent: () => ({ mutateAsync: mockUpdateEventMutateAsync, isPending: false }),
 }));
 
 vi.mock('../../features/appointments/hooks/useAppointments', () => ({
   useDeleteAppointment: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useUpdateAppointment: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useUpdateAppointment: () => ({ mutateAsync: mockUpdateAppointmentMutateAsync, isPending: false }),
 }));
 
 vi.mock('../../features/family/hooks/useFamily', () => ({
@@ -400,5 +403,91 @@ describe('EventDetailPopover', () => {
 
     expect(onClose).toHaveBeenCalled();
     expect(mockNavigate).toHaveBeenCalledWith('/listas');
+  });
+
+  it('deve usar updateAppointmentMutation ao editar horário de consulta médica recorrente com escopo', async () => {
+    mockUpdateAppointmentMutateAsync.mockResolvedValueOnce({});
+    const onClose = vi.fn();
+    const recurringAppointment: CalendarFeedItem = {
+      ...mockAppointment,
+      id: 'apt-rec-1_occ_2',
+      isRecurring: true,
+    };
+
+    renderWithProviders(
+      <EventDetailPopover
+        item={recurringAppointment}
+        open={true}
+        onClose={onClose}
+        onEditEvent={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /ajustar horário/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^salvar$/i }));
+
+    expect(screen.getByText('Ajustar horário da consulta recorrente')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Este e todos os seguintes'));
+    const saveButtons = screen.getAllByRole('button', { name: /^salvar$/i });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(mockUpdateAppointmentMutateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    expect(mockUpdateAppointmentMutateAsync).toHaveBeenCalledWith({
+      id: 'apt-rec-1',
+      input: {
+        appointmentAt: expect.any(String),
+        endTime: expect.any(String),
+      },
+      scope: 'future',
+    });
+    expect(mockUpdateEventMutateAsync).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('deve continuar usando updateEventMutation ao editar horário de evento recorrente com escopo', async () => {
+    mockUpdateEventMutateAsync.mockResolvedValueOnce({});
+    const onClose = vi.fn();
+    const recurringEvent: CalendarFeedItem = {
+      ...mockEvent,
+      id: 'evt-rec-1_occ_3',
+      isRecurring: true,
+    };
+
+    renderWithProviders(
+      <EventDetailPopover
+        item={recurringEvent}
+        open={true}
+        onClose={onClose}
+        onEditEvent={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /ajustar horário/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^salvar$/i }));
+
+    expect(screen.getByText('Ajustar horário do evento recorrente')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Este e todos os seguintes'));
+    const saveButtons = screen.getAllByRole('button', { name: /^salvar$/i });
+    fireEvent.click(saveButtons[saveButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(mockUpdateEventMutateAsync).toHaveBeenCalledTimes(1);
+    });
+
+    expect(mockUpdateEventMutateAsync).toHaveBeenCalledWith({
+      id: 'evt-rec-1',
+      input: {
+        startTime: expect.any(String),
+        endTime: expect.any(String),
+      },
+      scope: 'future',
+    });
+    expect(mockUpdateAppointmentMutateAsync).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
