@@ -2,6 +2,10 @@ import React, { useState } from 'react';
 import type { HabitWithProgress } from '@health-tracker/shared';
 import { HABIT_RITUAL_METADATA } from '@health-tracker/shared';
 import { Check, Flame, MoreVertical, Edit2, Trash2, Archive, RotateCcw } from 'lucide-react';
+import {
+  resolveEffectOrigin,
+  useCinematicEffects,
+} from '../../../contexts/CinematicEffectsContext';
 
 interface HabitCardProps {
   habit: HabitWithProgress;
@@ -10,6 +14,7 @@ interface HabitCardProps {
   onEdit: (habit: HabitWithProgress) => void;
   onDelete: (id: string) => void;
   onToggleArchive?: (habit: HabitWithProgress) => void;
+  willCompleteAllToday?: boolean;
 }
 
 export const HabitCard: React.FC<HabitCardProps> = ({
@@ -19,20 +24,28 @@ export const HabitCard: React.FC<HabitCardProps> = ({
   onEdit,
   onDelete,
   onToggleArchive,
+  willCompleteAllToday = false,
 }) => {
   const [isToggling, setIsToggling] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const { triggerEffect, triggerCelebrationSalvo } = useCinematicEffects();
 
   const ritualMeta = HABIT_RITUAL_METADATA[habit.ritual] || HABIT_RITUAL_METADATA.anytime;
 
-  const handleToggle = async (e: React.MouseEvent) => {
+  const handleToggle = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
+    const origin = resolveEffectOrigin(e);
     try {
       setIsToggling(true);
       if (habit.isCompletedToday) {
         await onUndoCheckIn(habit.id);
       } else {
         await onCheckIn(habit.id);
+        if (willCompleteAllToday) {
+          triggerCelebrationSalvo();
+        } else {
+          triggerEffect('habit_check', origin);
+        }
       }
     } finally {
       setIsToggling(false);

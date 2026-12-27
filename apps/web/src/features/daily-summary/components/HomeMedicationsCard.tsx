@@ -11,6 +11,10 @@ import { Button } from '../../../components/ui/Button';
 import { useCreateMedicationLog } from '../../medications/hooks/useMedications';
 import { useFamilyMedicationsOverview } from '../../medications/hooks/useFamilyMedicationsOverview';
 import { FamilyMemberNavigator } from './FamilyMemberNavigator';
+import {
+  resolveEffectOrigin,
+  useCinematicEffects,
+} from '../../../contexts/CinematicEffectsContext';
 
 export type MedicationScope = 'mine' | 'family';
 
@@ -94,13 +98,33 @@ function MineMedicationList({
   asNeeded?: PendingMedication[];
 }) {
   const createMedicationLog = useCreateMedicationLog();
+  const { triggerEffect, triggerCelebrationSalvo } = useCinematicEffects();
   const [justLoggedMedId, setJustLoggedMedId] = useState<string | null>(null);
 
-  function handleTake(med: PendingMedication) {
+  function handleTake(
+    med: PendingMedication,
+    event?: React.MouseEvent<HTMLButtonElement>,
+  ) {
+    const origin = resolveEffectOrigin(event);
+    const isRoutinePending = pending.some((p) => p.id === med.id);
+    const remainingRoutineDoses = pending.reduce(
+      (sum, p) => sum + Math.max(0, p.dosesPerDay - p.dosesTaken),
+      0,
+    );
+
     setJustLoggedMedId(med.id);
     createMedicationLog.mutate(
       { medicationId: med.id, subjectId: med.subjectId ?? undefined },
-      { onSettled: () => setTimeout(() => setJustLoggedMedId(null), 1000) },
+      {
+        onSuccess: () => {
+          if (isRoutinePending && remainingRoutineDoses === 1) {
+            triggerCelebrationSalvo();
+          } else {
+            triggerEffect('confetti', origin);
+          }
+        },
+        onSettled: () => setTimeout(() => setJustLoggedMedId(null), 1000),
+      },
     );
   }
 
@@ -139,7 +163,7 @@ function MineMedicationList({
                 </div>
 
                 <Button
-                  onClick={() => handleTake(med)}
+                  onClick={(e) => handleTake(med, e)}
                   disabled={createMedicationLog.isPending}
                   className="flex items-center gap-1.5 px-3 py-1.5 text-xs"
                 >
@@ -204,7 +228,7 @@ function MineMedicationList({
                   </div>
 
                   <Button
-                    onClick={() => handleTake(med)}
+                    onClick={(e) => handleTake(med, e)}
                     disabled={createMedicationLog.isPending}
                     variant="secondary"
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40"

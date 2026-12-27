@@ -8,6 +8,7 @@ import {
   isNavItemActive,
 } from './nav-items';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useCinematicEffects } from '../../contexts/CinematicEffectsContext';
 
 /**
  * Barra de navegação inferior categorizada, visível apenas em telas pequenas (mobile-first).
@@ -15,6 +16,13 @@ import { useTheme } from '../../contexts/ThemeContext';
  */
 export function BottomNav() {
   const { theme, toggleTheme } = useTheme();
+  const { triggerEffect } = useCinematicEffects();
+
+  const handleToggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    toggleTheme();
+    triggerEffect(nextTheme === 'dark' ? 'theme_to_dark' : 'theme_to_light', event);
+  };
   const location = useLocation();
   const [openCategoryId, setOpenCategoryId] = useState<string | null>(null);
 
@@ -117,7 +125,7 @@ export function BottomNav() {
               <div className="mt-2 border-t border-slate-100 pt-2 dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={toggleTheme}
+                  onClick={handleToggleTheme}
                   aria-label={
                     theme === 'dark'
                       ? 'Alternar para tema claro'
@@ -127,22 +135,44 @@ export function BottomNav() {
                 >
                   <div className="flex items-center gap-2.5">
                     {theme === 'dark' ? (
-                      <Moon className="h-4 w-4 shrink-0 text-indigo-400" strokeWidth={2} />
+                      <Moon
+                        className="h-4 w-4 shrink-0 text-indigo-400 transition-transform duration-300 -rotate-12"
+                        strokeWidth={2}
+                      />
                     ) : (
-                      <Sun className="h-4 w-4 shrink-0 text-amber-500" strokeWidth={2} />
+                      <Sun
+                        className="h-4 w-4 shrink-0 text-amber-500 transition-transform duration-300 rotate-0"
+                        strokeWidth={2}
+                      />
                     )}
                     <span className="font-semibold">
                       {theme === 'dark' ? 'Modo Escuro' : 'Modo Claro'}
                     </span>
                   </div>
                   <div
-                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-                      theme === 'dark' ? 'bg-indigo-600' : 'bg-slate-300'
+                    className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-all duration-300 ease-in-out ${
+                      theme === 'dark'
+                        ? 'bg-indigo-950 ring-1 ring-indigo-500/40'
+                        : 'bg-gradient-to-r from-sky-300 to-amber-200 ring-1 ring-amber-300/60'
                     }`}
                   >
+                    {theme === 'dark' && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-1.5 top-1 h-0.5 w-0.5 rounded-full bg-indigo-100 opacity-90"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-3 bottom-1 h-1 w-1 rounded-full bg-amber-200/80"
+                        />
+                      </>
+                    )}
                     <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
-                        theme === 'dark' ? 'translate-x-4' : 'translate-x-0'
+                      className={`inline-block h-4 w-4 transform rounded-full transition-all duration-300 ease-in-out ${
+                        theme === 'dark'
+                          ? 'translate-x-5 bg-indigo-100 shadow-[0_0_8px_rgba(165,180,252,0.9)]'
+                          : 'translate-x-0 bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.85)]'
                       }`}
                     />
                   </div>

@@ -74,7 +74,7 @@ describe('PlantCard', () => {
     expect(onQuickCare).toHaveBeenCalledWith(plant, 'photo_update');
 
     fireEvent.click(screen.getByRole('button', { name: /Ligar LED/i }));
-    expect(onToggleLed).toHaveBeenCalledWith(plant);
+    expect(onToggleLed).toHaveBeenCalledWith(plant, expect.anything());
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Editar planta Manjericão Genovese' }),

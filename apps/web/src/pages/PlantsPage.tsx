@@ -25,6 +25,10 @@ import {
   getSuggestedBatchLedAction,
   isPlantLedCurrentlyOn,
 } from '../features/plants/utils/plant-metrics';
+import {
+  resolveEffectOrigin,
+  useCinematicEffects,
+} from '../contexts/CinematicEffectsContext';
 
 export function PlantsPage() {
   const [includeArchived, setIncludeArchived] = useState(false);
@@ -46,6 +50,7 @@ export function PlantsPage() {
   const batchToggleLed = useBatchToggleLed();
   const createLog = useCreatePlantLog();
   const deletePlant = useDeletePlant();
+  const { triggerEffect } = useCinematicEffects();
 
   const activeIndoorPlants = plants.filter(
     (plant) =>
@@ -72,7 +77,11 @@ export function PlantsPage() {
     setCareTarget({ plant, eventType });
   };
 
-  const handleToggleLed = async (plant: PlantWithSummary) => {
+  const handleToggleLed = async (
+    plant: PlantWithSummary,
+    event?: React.MouseEvent<HTMLButtonElement>,
+  ) => {
+    const origin = resolveEffectOrigin(event);
     const nextAction: 'led_on' | 'led_off' = isPlantLedCurrentlyOn(plant)
       ? 'led_off'
       : 'led_on';
@@ -88,6 +97,7 @@ export function PlantsPage() {
           loggedAt: new Date().toISOString(),
         },
       });
+      triggerEffect('led_flash', origin);
       setFeedbackMsg(
         nextAction === 'led_on'
           ? `💡 LED de ${plant.name} marcado como ligado.`
@@ -98,12 +108,16 @@ export function PlantsPage() {
     }
   };
 
-  const handleBatchLed = async () => {
+  const handleBatchLed = async (event?: React.MouseEvent<HTMLButtonElement>) => {
+    const origin = resolveEffectOrigin(event);
     setFeedbackMsg(null);
     const result = await batchToggleLed.mutateAsync({
       action: suggestedBatchAction,
       loggedAt: new Date().toISOString(),
     });
+    if (result.updatedCount > 0) {
+      triggerEffect('led_flash', origin);
+    }
     const verb = result.action === 'led_on' ? 'ligado' : 'desligado';
     setFeedbackMsg(
       result.updatedCount > 0
@@ -131,7 +145,7 @@ export function PlantsPage() {
             <Button
               type="button"
               variant="secondary"
-              onClick={handleBatchLed}
+              onClick={(e) => handleBatchLed(e)}
               disabled={batchToggleLed.isPending}
               className="border border-amber-200/80 bg-amber-50/70 text-amber-800 hover:bg-amber-100 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/70"
             >

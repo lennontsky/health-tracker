@@ -14,6 +14,8 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { downloadBackupFile } from '../features/backup/api/backup';
 import { RestoreBackupModal } from '../features/backup/components/RestoreBackupModal';
+import { CinematicEffectsSettingsCard } from '../components/effects/CinematicEffectsSettingsCard';
+import { OpenSourceCreditsCard } from '../components/settings/OpenSourceCreditsCard';
 
 export function SettingsPage() {
   const [isExporting, setIsExporting] = useState(false);
@@ -136,8 +138,8 @@ export function SettingsPage() {
       </Card>
 
       {/* Outras Configurações */}
-      <div className="pt-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">
+      <div className="pt-2 space-y-3">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
           Outras Configurações
         </h3>
         <Link
@@ -163,6 +165,10 @@ export function SettingsPage() {
             </span>
           </div>
         </Link>
+
+        <CinematicEffectsSettingsCard />
+
+        <OpenSourceCreditsCard />
       </div>
 
       <RestoreBackupModal

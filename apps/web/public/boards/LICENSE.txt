@@ -1,0 +1,16 @@
+Open Source Wooden Plank Assets — Health Tracker
+================================================
+
+1. plank-hinoki-1.jpg, plank-hinoki-2.jpg
+   Title:   Hinoki Planks
+   Author:  Charlotte Baglioni
+   Source:  https://polyhaven.com/a/hinoki_planks
+   License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+   Notes:   Individual wooden plank strips cropped from hinoki_planks_diff_1k.jpg.
+
+2. plank-raw-1.jpg, plank-raw-2.jpg
+   Title:   Raw Plank Wall
+   Author:  Dimitrios Savva
+   Source:  https://polyhaven.com/a/raw_plank_wall
+   License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+   Notes:   Individual wooden plank strips cropped from raw_plank_wall_diff_1k.jpg.

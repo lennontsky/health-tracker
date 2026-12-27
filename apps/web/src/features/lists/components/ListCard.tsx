@@ -24,6 +24,10 @@ import {
   useDeleteListItem,
   useUpdateList,
 } from '../hooks/useLists';
+import {
+  resolveEffectOrigin,
+  useCinematicEffects,
+} from '../../../contexts/CinematicEffectsContext';
 
 interface ListCardProps {
   list: ListResponse;
@@ -41,6 +45,7 @@ export function ListCard({ list, onEdit, onDelete, onToggleArchive, onOpenEvent 
   const updateListItem = useUpdateListItem();
   const deleteListItem = useDeleteListItem();
   const updateList = useUpdateList();
+  const { triggerEffect } = useCinematicEffects();
 
   const handleAddItem = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,12 +62,26 @@ export function ListCard({ list, onEdit, onDelete, onToggleArchive, onOpenEvent 
     );
   };
 
-  const handleToggleItem = (item: ListItemResponse) => {
-    updateListItem.mutate({
-      listId: list.id,
-      itemId: item.id,
-      input: { checked: !item.checked },
-    });
+  const handleToggleItem = (
+    item: ListItemResponse,
+    event?: React.MouseEvent<HTMLButtonElement>,
+  ) => {
+    const origin = resolveEffectOrigin(event);
+    const willCheck = !item.checked;
+    updateListItem.mutate(
+      {
+        listId: list.id,
+        itemId: item.id,
+        input: { checked: willCheck },
+      },
+      {
+        onSuccess: () => {
+          if (willCheck) {
+            triggerEffect('sparkle_burst', origin);
+          }
+        },
+      },
+    );
   };
 
   const handleDeleteItem = (itemId: string) => {
@@ -225,7 +244,7 @@ export function ListCard({ list, onEdit, onDelete, onToggleArchive, onOpenEvent 
               >
                 <button
                   type="button"
-                  onClick={() => handleToggleItem(item)}
+                  onClick={(e) => handleToggleItem(item, e)}
                   className="flex items-center gap-2 text-left text-sm text-gray-800 dark:text-gray-200"
                 >
                   <Square className="h-4 w-4 text-gray-400 hover:text-emerald-600 flex-shrink-0" />

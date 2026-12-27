@@ -22,40 +22,45 @@ import { DesignSystemPage } from './pages/DesignSystemPage';
 import { PlantsPage } from './pages/PlantsPage';
 import { SubjectProvider } from './contexts/SubjectContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { CinematicEffectsProvider } from './contexts/CinematicEffectsContext';
+import { CinematicEffectsLayer } from './components/effects/CinematicEffectsLayer';
 
 function App() {
   return (
     <ThemeProvider>
-      <SubjectProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<AppShell />}>
-              <Route index element={<HomePage />} />
-              <Route path="financeiro" element={<FinancePage />} />
-              <Route path="calendario" element={<CalendarPage />} />
-              <Route path="rotina" element={<RoutinePage />} />
-              <Route path="habitos" element={<HabitsPage />} />
-              <Route path="listas" element={<ListsPage />} />
-              <Route path="analytics" element={<DashboardPage />} />
+      <CinematicEffectsProvider>
+        <SubjectProvider>
+          <CinematicEffectsLayer />
+          <BrowserRouter>
+            <Routes>
+              <Route element={<AppShell />}>
+                <Route index element={<HomePage />} />
+                <Route path="financeiro" element={<FinancePage />} />
+                <Route path="calendario" element={<CalendarPage />} />
+                <Route path="rotina" element={<RoutinePage />} />
+                <Route path="habitos" element={<HabitsPage />} />
+                <Route path="listas" element={<ListsPage />} />
+                <Route path="analytics" element={<DashboardPage />} />
 
-              <Route path="ciclo" element={<CyclePage />} />
-              <Route path="dashboard" element={<DashboardPage />} />
-              <Route path="humor" element={<MoodPage />} />
-              <Route path="medicamentos" element={<MedicationsPage />} />
-              <Route path="sintomas" element={<SymptomsPage />} />
-              <Route path="sono" element={<SleepPage />} />
-              <Route path="refeicoes" element={<MealsPage />} />
-              <Route path="substancias" element={<SubstancesPage />} />
-              <Route path="consultas" element={<AppointmentsPage />} />
-              <Route path="familia" element={<FamilySettingsPage />} />
-              <Route path="familia/perfil/:id" element={<MemberClinicalProfilePage />} />
-              <Route path="configuracoes" element={<SettingsPage />} />
-              <Route path="plantas" element={<PlantsPage />} />
-              <Route path="design-system" element={<DesignSystemPage />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </SubjectProvider>
+                <Route path="ciclo" element={<CyclePage />} />
+                <Route path="dashboard" element={<DashboardPage />} />
+                <Route path="humor" element={<MoodPage />} />
+                <Route path="medicamentos" element={<MedicationsPage />} />
+                <Route path="sintomas" element={<SymptomsPage />} />
+                <Route path="sono" element={<SleepPage />} />
+                <Route path="refeicoes" element={<MealsPage />} />
+                <Route path="substancias" element={<SubstancesPage />} />
+                <Route path="consultas" element={<AppointmentsPage />} />
+                <Route path="familia" element={<FamilySettingsPage />} />
+                <Route path="familia/perfil/:id" element={<MemberClinicalProfilePage />} />
+                <Route path="configuracoes" element={<SettingsPage />} />
+                <Route path="plantas" element={<PlantsPage />} />
+                <Route path="design-system" element={<DesignSystemPage />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </SubjectProvider>
+      </CinematicEffectsProvider>
     </ThemeProvider>
   );
 }

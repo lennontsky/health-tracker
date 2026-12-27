@@ -5,6 +5,11 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SettingsPage } from './SettingsPage';
 import * as backupApi from '../features/backup/api/backup';
+import {
+  CINEMATIC_EFFECTS_STORAGE_KEY,
+  CinematicEffectsProvider,
+} from '../contexts/CinematicEffectsContext';
+import { CinematicEffectsLayer } from '../components/effects/CinematicEffectsLayer';
 
 vi.mock('../features/backup/api/backup', () => ({
   downloadBackupFile: vi.fn(),
@@ -19,6 +24,7 @@ describe('SettingsPage', () => {
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
+    window.localStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -29,9 +35,12 @@ describe('SettingsPage', () => {
   const renderComponent = () => {
     return render(
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <SettingsPage />
-        </BrowserRouter>
+        <CinematicEffectsProvider>
+          <CinematicEffectsLayer />
+          <BrowserRouter>
+            <SettingsPage />
+          </BrowserRouter>
+        </CinematicEffectsProvider>
       </QueryClientProvider>,
     );
   };
@@ -115,5 +124,67 @@ describe('SettingsPage', () => {
       });
       expect(screen.getByText(/Restauração concluída com sucesso!/i)).toBeTruthy();
     });
+  });
+
+  it('exibe card de Efeitos Cinematográficos com toggle desativado por padrão, 3 modos, preview de explosão aleatória e créditos', () => {
+    renderComponent();
+
+    expect(screen.getByText(/Efeitos Cinematográficos/i)).toBeTruthy();
+    expect(screen.getByText('Créditos Open Source')).toBeTruthy();
+    expect(screen.getByText('JROB774')).toBeTruthy();
+    expect(screen.getByText('CC-BY 3.0')).toBeTruthy();
+    expect(screen.getByText('ColdOneK')).toBeTruthy();
+    expect(screen.getByText('CC-BY 4.0')).toBeTruthy();
+    expect(screen.getByText('CptDrunkBear')).toBeTruthy();
+    expect(screen.getByText('Soluna Software')).toBeTruthy();
+    expect(screen.getByText('jellyfizh')).toBeTruthy();
+    expect(screen.getByText('Umplix')).toBeTruthy();
+    expect(screen.getAllByText('CC0 1.0').length).toBeGreaterThanOrEqual(6);
+    expect(screen.getByText('Hinoki Planks')).toBeTruthy();
+    expect(screen.getByText('Charlotte Baglioni')).toBeTruthy();
+    expect(screen.getByText('Raw Plank Wall')).toBeTruthy();
+    expect(screen.getByText('Dimitrios Savva')).toBeTruthy();
+    const polyHavenLinks = screen.getAllByRole('link', { name: 'Poly Haven' });
+    expect(
+      polyHavenLinks.some(
+        (link) =>
+          link.getAttribute('href') === 'https://polyhaven.com/a/hinoki_planks',
+      ),
+    ).toBe(true);
+    expect(
+      polyHavenLinks.some(
+        (link) =>
+          link.getAttribute('href') === 'https://polyhaven.com/a/raw_plank_wall',
+      ),
+    ).toBe(true);
+
+    const masterSwitch = screen.getByRole('switch', { name: /Ativar Efeitos Cinematográficos/i });
+    expect(masterSwitch.getAttribute('aria-checked')).toBe('false');
+
+    // Preview funciona mesmo com toggle desligado ({ force: true })
+    fireEvent.click(screen.getByRole('button', { name: /Testar Explosão/i }));
+    const layer = screen.getByTestId('cinematic-effects-layer');
+    expect(layer.querySelector('[data-effect-category="explosion"]')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Testar Dia\/Noite/i }));
+    expect(layer.querySelector('[data-effect-kind="celestial"]')).toBeTruthy();
+
+    // Ativar e testar modos Michael Bay Total e Festa / Ano Novo Total
+    fireEvent.click(masterSwitch);
+    expect(masterSwitch.getAttribute('aria-checked')).toBe('true');
+
+    const michaelBayBtn = screen.getByRole('button', { name: /Michael Bay Total/i });
+    fireEvent.click(michaelBayBtn);
+    expect(michaelBayBtn.getAttribute('aria-pressed')).toBe('true');
+
+    const partyBtn = screen.getByRole('button', { name: /Festa \/ Ano Novo Total/i });
+    fireEvent.click(partyBtn);
+    expect(partyBtn.getAttribute('aria-pressed')).toBe('true');
+
+    const saved = JSON.parse(
+      window.localStorage.getItem(CINEMATIC_EFFECTS_STORAGE_KEY) || '{}',
+    );
+    expect(saved.enabled).toBe(true);
+    expect(saved.mode).toBe('party_time');
   });
 });

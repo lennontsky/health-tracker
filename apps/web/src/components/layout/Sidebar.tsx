@@ -7,6 +7,7 @@ import {
   isCategoryActive,
 } from './nav-items';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useCinematicEffects } from '../../contexts/CinematicEffectsContext';
 
 export const SIDEBAR_GROUPS_STORAGE_KEY = 'health-tracker:sidebar-groups';
 
@@ -56,6 +57,13 @@ function writePersistedGroups(groups: Record<string, boolean>): void {
  */
 export function Sidebar() {
   const { theme, toggleTheme } = useTheme();
+  const { triggerEffect } = useCinematicEffects();
+
+  const handleToggleTheme = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    toggleTheme();
+    triggerEffect(nextTheme === 'dark' ? 'theme_to_dark' : 'theme_to_light', event);
+  };
   const location = useLocation();
 
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() => {
@@ -234,28 +242,50 @@ export function Sidebar() {
       <div className="shrink-0 border-t border-slate-100 px-3 pt-2.5 pb-1 dark:border-slate-800">
         <button
           type="button"
-          onClick={toggleTheme}
+          onClick={handleToggleTheme}
           className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800"
           aria-label={theme === 'dark' ? 'Alternar para tema claro' : 'Alternar para tema escuro'}
         >
           <div className="flex items-center gap-2.5">
             {theme === 'dark' ? (
-              <Moon className="h-4 w-4 text-indigo-400" strokeWidth={2} />
+              <Moon
+                className="h-4 w-4 text-indigo-400 transition-transform duration-300 -rotate-12"
+                strokeWidth={2}
+              />
             ) : (
-              <Sun className="h-4 w-4 text-amber-500" strokeWidth={2} />
+              <Sun
+                className="h-4 w-4 text-amber-500 transition-transform duration-300 rotate-0"
+                strokeWidth={2}
+              />
             )}
             <span className="text-xs font-semibold">
               {theme === 'dark' ? 'Modo Escuro' : 'Modo Claro'}
             </span>
           </div>
           <div
-            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${
-              theme === 'dark' ? 'bg-indigo-600' : 'bg-slate-300'
+            className={`relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-all duration-300 ease-in-out ${
+              theme === 'dark'
+                ? 'bg-indigo-950 ring-1 ring-indigo-500/40'
+                : 'bg-gradient-to-r from-sky-300 to-amber-200 ring-1 ring-amber-300/60'
             }`}
           >
+            {theme === 'dark' && (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="absolute left-1.5 top-1 h-0.5 w-0.5 rounded-full bg-indigo-100 opacity-90"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute left-3 bottom-1 h-1 w-1 rounded-full bg-amber-200/80"
+                />
+              </>
+            )}
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
-                theme === 'dark' ? 'translate-x-4' : 'translate-x-0'
+              className={`inline-block h-4 w-4 transform rounded-full transition-all duration-300 ease-in-out ${
+                theme === 'dark'
+                  ? 'translate-x-5 bg-indigo-100 shadow-[0_0_8px_rgba(165,180,252,0.9)]'
+                  : 'translate-x-0 bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.85)]'
               }`}
             />
           </div>

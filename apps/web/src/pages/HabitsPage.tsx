@@ -241,6 +241,11 @@ export const HabitsPage: React.FC = () => {
                     <HabitCard
                       key={habit.id}
                       habit={habit}
+                      willCompleteAllToday={
+                        totalHabits > 0 &&
+                        !habit.isCompletedToday &&
+                        completedCount + 1 >= totalHabits
+                      }
                       onCheckIn={async (id) => {
                         await checkInMutation.mutateAsync({ id });
                       }}

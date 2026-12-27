@@ -9,6 +9,10 @@ import {
 import { ListCheck, Square, CheckSquare, ArrowRight, Plus, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { WidgetCard, Badge, EmptyState } from '../../../components/ui';
+import {
+  resolveEffectOrigin,
+  useCinematicEffects,
+} from '../../../contexts/CinematicEffectsContext';
 
 interface HomeFeaturedListCardProps {
   list: ListResponse;
@@ -19,6 +23,7 @@ function HomeFeaturedListCard({ list, totalListsCount }: HomeFeaturedListCardPro
   const updateListItem = useUpdateListItem();
   const createListItem = useCreateListItem();
   const updateList = useUpdateList();
+  const { triggerEffect } = useCinematicEffects();
   const [newItemText, setNewItemText] = useState('');
 
   const items = list.items ?? [];
@@ -99,13 +104,19 @@ function HomeFeaturedListCard({ list, totalListsCount }: HomeFeaturedListCardPro
           <button
             key={item.id}
             type="button"
-            onClick={() =>
-              updateListItem.mutate({
-                listId: list.id,
-                itemId: item.id,
-                input: { checked: true },
-              })
-            }
+            onClick={(e) => {
+              const origin = resolveEffectOrigin(e);
+              updateListItem.mutate(
+                {
+                  listId: list.id,
+                  itemId: item.id,
+                  input: { checked: true },
+                },
+                {
+                  onSuccess: () => triggerEffect('sparkle_burst', origin),
+                },
+              );
+            }}
             className="w-full flex items-center gap-2 rounded-lg p-1.5 text-left text-sm text-slate-700 transition hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800/60"
           >
             <Square className="h-4 w-4 text-slate-400 hover:text-emerald-600 flex-shrink-0" />

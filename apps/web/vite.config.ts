@@ -84,7 +84,7 @@ export default defineConfig({
         // apenas o shell do app (HTML/CSS/JS) para funcionamento offline.
         // Chamadas a /api, /uploads e /docs sempre vão direto para o servidor local.
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/docs(?:\/|$)/],
-        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,ico}'],
       },
       devOptions: {
         enabled: true,
