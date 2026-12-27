@@ -4,6 +4,8 @@
 
 A **local-first, privacy-focused Progressive Web App (PWA)** for tracking family health, mood, medications, symptoms, sleep, meals, medical appointments, routines, habits, plants, calendar events, and shared finances — built with zero cloud lock-in and zero external telemetry.
 
+> **Note:** The finance module has moved to its own standalone app: [**Finance Tracker**](https://github.com/lennontsky/finance-tracker).
+
 ---
 
 ## Architecture Overview
@@ -182,3 +184,15 @@ pnpm prod:down           # Stop production containers
 ## AI Agent Skills
 
 Custom agent workflows in `.agents/skills/` standardize issue triage, refinement, implementation, architecture validation, and deployment (`bug-to-backlog`, `idea-to-backlog`, `refine-issue`, `develop-issue`, `address-feedback`, `validate-architecture`, `deploy-prod`).
+
+---
+
+## Open Source Credits
+
+- **Pixel Explosion (12 Frames)** by **Joshua "JRob774" Robertson (`JROB774`)** — [OpenGameArt](https://opengameart.org/content/pixel-explosion-12-frames) (**CC-BY 3.0**).
+- **2d Pixel Explosion (15 & 9 Frames)** by **Justin Dalessandro (`ColdOneK`)** — [15 frames](https://opengameart.org/content/2d-pixel-explosion) / [9 frames](https://opengameart.org/content/2d-pixel-explosion-9-frames) (**CC-BY 4.0**).
+- **Pixel Explosion (15 Frames)** by **`CptDrunkBear`** — [OpenGameArt](https://opengameart.org/content/pixel-explosion) (**CC0 1.0**).
+- **Explosion Effects (`Explosion03` & `Explosion21`)** by **Soluna Software** — [OpenGameArt](https://opengameart.org/content/explosion-effects-and-more) (**CC0 1.0**).
+- **Confetti Effect Spritesheet** & **Fireworks Effect Spritesheet** by **jellyfizh** — [Confetti](https://opengameart.org/content/confetti-effect-spritesheet) / [Fireworks](https://opengameart.org/content/fireworks-effect-spritesheet) (**CC0 1.0**).
+- **Wooden Planks** by **SpriteAttack** — [OpenGameArt](https://opengameart.org/content/wooden-planks) (**CC0 1.0**).
+- **Wooden Planks** by **SpriteAttack** — [OpenGameArt](https://opengameart.org/content/wooden-planks) (**CC0 1.0**).

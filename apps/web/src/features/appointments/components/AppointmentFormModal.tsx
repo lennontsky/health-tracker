@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   Appointment,
   AppointmentStatus,
@@ -47,6 +47,10 @@ import { Button } from '../../../components/ui/Button';
 import { CollapsibleSection } from '../../../components/ui/CollapsibleSection';
 import { RecurrenceSelector } from '../../../components/calendar/RecurrenceSelector';
 import { RecurrenceActionDialog } from '../../../components/calendar/RecurrenceActionDialog';
+import {
+  resolveEffectOrigin,
+  useCinematicEffects,
+} from '../../../contexts/CinematicEffectsContext';
 
 const STATUS_LABELS: Record<AppointmentStatus, string> = {
   scheduled: 'Agendada',
@@ -105,6 +109,8 @@ export function AppointmentFormModal({
   const [recurrence, setRecurrence] = useState<RecurrenceRule | null>(null);
   const [isScopeDialogOpen, setIsScopeDialogOpen] = useState(false);
   const [pendingPayload, setPendingPayload] = useState<any | null>(null);
+  const pendingOriginRef = useRef<{ x: number; y: number } | undefined>(undefined);
+  const { triggerEffect } = useCinematicEffects();
 
   // Draft de novos arquivos a serem anexados
   const [draftAttachments, setDraftAttachments] = useState<DraftAttachment[]>([]);
@@ -330,6 +336,10 @@ export function AppointmentFormModal({
       recurrence,
     };
 
+    const submitOrigin = resolveEffectOrigin(
+      event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined,
+    );
+
     const isRecurringAppointment = Boolean(
       appointment?.isRecurring ||
       appointment?.recurringAppointmentId ||
@@ -338,10 +348,15 @@ export function AppointmentFormModal({
     );
 
     if (isEditing && appointment && isRecurringAppointment) {
+      pendingOriginRef.current = submitOrigin;
       setPendingPayload(input);
       setIsScopeDialogOpen(true);
       return;
     }
+
+    const shouldCelebrate =
+      (!isEditing && (status === 'scheduled' || status === 'completed')) ||
+      (isEditing && appointment?.status !== 'completed' && status === 'completed');
 
     try {
       if (isEditing && appointment) {
@@ -352,11 +367,17 @@ export function AppointmentFormModal({
         if (draftAttachments.length > 0) {
           await uploadDraftFiles(result.appointment.id);
         }
+        if (shouldCelebrate) {
+          triggerEffect('confetti', submitOrigin);
+        }
         resetAndClose();
       } else {
         const result = await createAppointment.mutateAsync(input);
         if (draftAttachments.length > 0) {
           await uploadDraftFiles(result.appointment.id);
+        }
+        if (shouldCelebrate) {
+          triggerEffect('confetti', submitOrigin);
         }
         resetAndClose();
       }
@@ -367,6 +388,10 @@ export function AppointmentFormModal({
 
   async function handleConfirmScope(scope: RecurrenceScope) {
     if (!pendingPayload || !appointment) return;
+    const shouldCelebrate =
+      appointment.status !== 'completed' && pendingPayload.status === 'completed';
+    const origin = pendingOriginRef.current;
+
     try {
       const result = await updateAppointment.mutateAsync({
         id: appointment.id,
@@ -376,8 +401,12 @@ export function AppointmentFormModal({
       if (draftAttachments.length > 0) {
         await uploadDraftFiles(result.appointment.id);
       }
+      if (shouldCelebrate) {
+        triggerEffect('confetti', origin);
+      }
       setIsScopeDialogOpen(false);
       setPendingPayload(null);
+      pendingOriginRef.current = undefined;
       resetAndClose();
     } catch {
       // Erros tratados pelo react-query

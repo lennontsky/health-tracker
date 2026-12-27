@@ -11,12 +11,17 @@ import {
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
 import { MedicationFormModal } from './MedicationFormModal';
+import {
+  resolveEffectOrigin,
+  useCinematicEffects,
+} from '../../../contexts/CinematicEffectsContext';
 
 export function MedicationList() {
   const { data: medications, isLoading, isError } = useMedications();
   const { data: medicationLogs } = useMedicationLogs();
   const deleteMedication = useDeleteMedication();
   const createMedicationLog = useCreateMedicationLog();
+  const { triggerEffect, triggerCelebrationSalvo } = useCinematicEffects();
   const [formOpen, setFormOpen] = useState(false);
   const [editingMedication, setEditingMedication] = useState<Medication | null>(null);
   const [justLoggedId, setJustLoggedId] = useState<string | null>(null);
@@ -32,13 +37,28 @@ export function MedicationList() {
     return map;
   }, [medicationLogs]);
 
-  function handleLogTaken(medicationId: string) {
+  function handleLogTaken(medicationId: string, event?: React.MouseEvent<HTMLButtonElement>) {
+    const origin = resolveEffectOrigin(event);
+    const targetMed = medications?.find((m) => m.id === medicationId);
+    const isRoutine = Boolean(targetMed && !targetMed.isAsNeeded);
+    const remainingRoutineDoses = (medications ?? [])
+      .filter((m) => !m.isAsNeeded)
+      .reduce((sum, m) => {
+        const taken = todayTakenCountByMedId.get(m.id) ?? 0;
+        return sum + Math.max(0, m.dosesPerDay - taken);
+      }, 0);
+
     createMedicationLog.mutate(
       { medicationId },
       {
         onSuccess: () => {
           setJustLoggedId(medicationId);
           setTimeout(() => setJustLoggedId(null), 2000);
+          if (isRoutine && remainingRoutineDoses === 1) {
+            triggerCelebrationSalvo();
+          } else {
+            triggerEffect('confetti', origin);
+          }
         },
       },
     );
@@ -106,7 +126,7 @@ export function MedicationList() {
                       ) : (
                         <Button
                           variant={justLoggedId === medication.id ? 'secondary' : 'primary'}
-                          onClick={() => handleLogTaken(medication.id)}
+                          onClick={(e) => handleLogTaken(medication.id, e)}
                           disabled={createMedicationLog.isPending}
                         >
                           {justLoggedId === medication.id ? (

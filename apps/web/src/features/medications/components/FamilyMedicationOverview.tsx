@@ -12,13 +12,34 @@ import { useFamilyMedicationsOverview } from '../hooks/useFamilyMedicationsOverv
 import { useCreateMedicationLog } from '../hooks/useMedications';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
+import {
+  resolveEffectOrigin,
+  useCinematicEffects,
+} from '../../../contexts/CinematicEffectsContext';
 
 export function FamilyMedicationOverview() {
   const { data, isLoading, isError } = useFamilyMedicationsOverview();
   const createMedicationLog = useCreateMedicationLog();
+  const { triggerEffect, triggerCelebrationSalvo } = useCinematicEffects();
   const [justLoggedMedId, setJustLoggedMedId] = useState<string | null>(null);
 
-  function handleTake(medId: string, subjectId: string) {
+  function handleTake(
+    medId: string,
+    subjectId: string,
+    event?: React.MouseEvent<HTMLButtonElement>,
+  ) {
+    const origin = resolveEffectOrigin(event);
+    const member = data?.members.find((m) => m.subjectId === subjectId);
+    const med = member?.medications.find((item) => item.id === medId);
+    const willCompleteAllMember = Boolean(
+      member &&
+        med &&
+        !med.isAsNeeded &&
+        !member.allCompleted &&
+        member.totalDosesExpected > 0 &&
+        member.totalDosesTaken + 1 >= member.totalDosesExpected,
+    );
+
     setJustLoggedMedId(medId);
     createMedicationLog.mutate(
       {
@@ -26,6 +47,13 @@ export function FamilyMedicationOverview() {
         subjectId,
       },
       {
+        onSuccess: () => {
+          if (willCompleteAllMember) {
+            triggerCelebrationSalvo();
+          } else {
+            triggerEffect('confetti', origin);
+          }
+        },
         onSettled: () => {
           setTimeout(() => setJustLoggedMedId(null), 1000);
         },
@@ -102,7 +130,11 @@ export function FamilyMedicationOverview() {
 
 interface MemberOverviewCardProps {
   member: FamilyMemberMedicationStatus;
-  onTake: (medId: string, subjectId: string) => void;
+  onTake: (
+    medId: string,
+    subjectId: string,
+    event?: React.MouseEvent<HTMLButtonElement>,
+  ) => void;
   isLoggingMedId: string | null;
   isPending: boolean;
 }
@@ -245,7 +277,7 @@ function MemberOverviewCard({
                             </span>
                           ) : (
                             <Button
-                              onClick={() => onTake(med.id, member.subjectId)}
+                              onClick={(e) => onTake(med.id, member.subjectId, e)}
                               disabled={isPending}
                               className="flex items-center gap-1 px-2.5 py-1 text-xs"
                             >
@@ -299,7 +331,7 @@ function MemberOverviewCard({
 
                           <Button
                             variant="secondary"
-                            onClick={() => onTake(med.id, member.subjectId)}
+                            onClick={(e) => onTake(med.id, member.subjectId, e)}
                             disabled={isPending}
                             className="flex items-center gap-1 px-2.5 py-1 text-xs text-amber-800 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/40"
                           >

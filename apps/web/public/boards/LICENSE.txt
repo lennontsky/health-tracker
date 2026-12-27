@@ -1,0 +1,10 @@
+Open Source Wooden Plank Assets — Health Tracker
+================================================
+
+1. plank-long-metal.svg, plank-dark-long.svg, plank-light-rope.svg, plank-dark-rope.svg
+   Title:   Wooden Planks
+   Author:  SpriteAttack
+   Source:  https://opengameart.org/content/wooden-planks
+   License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+   Notes:   Individual wooden plank SVGs extracted from tutorial_woodenplanks_art.svg
+            in woodenplanks_tutorial_artpack.zip (cropped viewBox per plank).

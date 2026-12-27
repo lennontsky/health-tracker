@@ -32,6 +32,7 @@ import { QuickTransactionModal } from '../features/finance/components/QuickTrans
 import { CategoryManagementModal } from '../features/finance/components/CategoryManagementModal';
 import { BusinessWithdrawalModal } from '../features/finance/components/BusinessWithdrawalModal';
 import { BudgetPlanningView } from '../features/finance/components/BudgetPlanningView';
+import { BoardedUpFinanceOverlay } from '../features/finance/components/BoardedUpFinanceOverlay';
 import { useFamily } from '../features/family/hooks/useFamily';
 
 export function FinancePage() {
@@ -154,7 +155,8 @@ export function FinancePage() {
   }
 
   return (
-    <div className="space-y-5 pb-12">
+    <BoardedUpFinanceOverlay>
+      <div className="space-y-5 pb-12">
       {/* Top Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -549,6 +551,7 @@ export function FinancePage() {
         personalIncomeCategories={personalIncomeCategories}
         onSave={withdrawToPersonal}
       />
-    </div>
+      </div>
+    </BoardedUpFinanceOverlay>
   );
 }

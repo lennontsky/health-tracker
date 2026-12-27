@@ -127,11 +127,14 @@ describe('ListCard', () => {
     const toggleBtn = screen.getByRole('button', { name: /café/i });
     fireEvent.click(toggleBtn);
 
-    expect(mockUpdateItem).toHaveBeenCalledWith({
-      listId: 'list-1',
-      itemId: 'item-1',
-      input: { checked: true },
-    });
+    expect(mockUpdateItem).toHaveBeenCalledWith(
+      {
+        listId: 'list-1',
+        itemId: 'item-1',
+        input: { checked: true },
+      },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
   });
 
   it('deve renderizar botão de arquivar lista ativa e disparar updateList ao clicar', () => {

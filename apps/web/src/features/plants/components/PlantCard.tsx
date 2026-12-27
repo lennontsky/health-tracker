@@ -38,7 +38,10 @@ const PHASE_BADGE_VARIANTS: Record<PlantPhase, BadgeVariant> = {
 export type PlantCardProps = {
   plant: PlantWithSummary;
   onQuickCare: (plant: PlantWithSummary, eventType: PlantLogEventType) => void;
-  onToggleLed: (plant: PlantWithSummary) => void;
+  onToggleLed: (
+    plant: PlantWithSummary,
+    event?: React.MouseEvent<HTMLButtonElement>,
+  ) => void;
   onEdit: (plant: PlantWithSummary) => void;
   onDelete: (plant: PlantWithSummary) => void;
   onSelect?: (plant: PlantWithSummary) => void;
@@ -213,7 +216,7 @@ export function PlantCard({
         {isIndoor && (
           <button
             type="button"
-            onClick={() => onToggleLed(plant)}
+            onClick={(e) => onToggleLed(plant, e)}
             disabled={isLedPending}
             className={`inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
               ledIsOn

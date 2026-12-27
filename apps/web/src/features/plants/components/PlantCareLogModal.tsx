@@ -25,6 +25,10 @@ import {
 } from '../../../lib/date';
 import { useCreatePlantLog, useUpdatePlantLog } from '../hooks/usePlants';
 import { PlantPhotoField } from './PlantPhotoField';
+import {
+  resolveEffectOrigin,
+  useCinematicEffects,
+} from '../../../contexts/CinematicEffectsContext';
 
 export type PlantCareLogModalProps = {
   open: boolean;
@@ -44,6 +48,7 @@ export function PlantCareLogModal({
   const isEditing = Boolean(logToEdit);
   const createLog = useCreatePlantLog();
   const updateLog = useUpdatePlantLog();
+  const { triggerEffect } = useCinematicEffects();
 
   const [eventType, setEventType] = useState<PlantLogEventType>(initialEventType);
   const [plantPhase, setPlantPhase] = useState<PlantPhase>('vegetative');
@@ -142,6 +147,10 @@ export function PlantCareLogModal({
       return;
     }
 
+    const submitOrigin = resolveEffectOrigin(
+      event.currentTarget instanceof HTMLElement ? event.currentTarget : undefined,
+    );
+
     try {
       if (isEditing && logToEdit) {
         await updateLog.mutateAsync({
@@ -154,6 +163,7 @@ export function PlantCareLogModal({
           plantId: plant.id,
           input: parsed.data as Parameters<typeof createLog.mutateAsync>[0]['input'],
         });
+        triggerEffect('plant_care', submitOrigin);
       }
       onClose();
     } catch (err) {

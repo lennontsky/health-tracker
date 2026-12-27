@@ -27,6 +27,10 @@ import { Modal } from '../../../components/ui/Modal';
 import { useTheme } from '../../../contexts/ThemeContext';
 import type { FinanceCategory, FinanceDebt, FinanceDebtType, PaymentMethod } from '../types';
 import { formatCentsToBRL, parseBRLInputToCents } from '../utils/currency';
+import {
+  resolveEffectOrigin,
+  useCinematicEffects,
+} from '../../../contexts/CinematicEffectsContext';
 
 type AmortizationScheduleItem = {
   monthYear: string;
@@ -97,6 +101,7 @@ export function DebtManagementSection({
 }: DebtManagementSectionProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+  const { triggerEffect } = useCinematicEffects();
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [debtType, setDebtType] = useState<FinanceDebtType>('installments');
@@ -229,8 +234,12 @@ export function DebtManagementSection({
     e.preventDefault();
     if (!payingDebt) return;
     if (!payDateInput || payDateInput > todayStr) return;
+    const origin = resolveEffectOrigin(
+      e.currentTarget instanceof HTMLElement ? e.currentTarget : undefined,
+    );
     const actualAmount = parseBRLInputToCents(payAmountInput) || payingDebt.installmentAmount;
     onPayInstallment(payingDebt.id, actualAmount, payAuthor, payMethod, payDateInput);
+    triggerEffect('explosion', origin);
     setPayingDebt(null);
   }
 

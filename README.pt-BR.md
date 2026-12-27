@@ -4,6 +4,8 @@
 
 Um PWA **local-first e focado em privacidade** para acompanhamento familiar de humor, medicamentos, sintomas, sono, refeições, consultas médicas, rotinas, hábitos, plantas, calendário e finanças compartilhadas — sem dependência de nuvem de terceiros e sem telemetria externa.
 
+> **Nota:** O módulo financeiro ganhou casa própria como um app stand-alone em [**Finance Tracker**](https://github.com/lennontsky/finance-tracker).
+
 ---
 
 ## 🚀 Arquitetura & Stack
@@ -102,3 +104,15 @@ pnpm prod:down     # Para os containers de produção
 ## 🤖 Agent Skills
 
 Skills customizadas em `.agents/skills/` padronizam o fluxo autônomo do projeto: `bug-to-backlog`, `idea-to-backlog`, `refine-issue`, `develop-issue`, `address-feedback`, `validate-architecture` e `deploy-prod`.
+
+---
+
+## 🎨 Créditos Open Source
+
+- **Pixel Explosion (12 Frames)** por **Joshua "JRob774" Robertson (`JROB774`)** — [OpenGameArt](https://opengameart.org/content/pixel-explosion-12-frames) (licença **CC-BY 3.0**).
+- **2d Pixel Explosion (15 & 9 Frames)** por **Justin Dalessandro (`ColdOneK`)** — [15 frames](https://opengameart.org/content/2d-pixel-explosion) / [9 frames](https://opengameart.org/content/2d-pixel-explosion-9-frames) (licença **CC-BY 4.0**).
+- **Pixel Explosion (15 Frames)** por **`CptDrunkBear`** — [OpenGameArt](https://opengameart.org/content/pixel-explosion) (licença **CC0 1.0**).
+- **Explosion Effects (`Explosion03` & `Explosion21`)** por **Soluna Software** — [OpenGameArt](https://opengameart.org/content/explosion-effects-and-more) (licença **CC0 1.0**).
+- **Confetti Effect Spritesheet** & **Fireworks Effect Spritesheet** por **jellyfizh** — [Confetti](https://opengameart.org/content/confetti-effect-spritesheet) / [Fireworks](https://opengameart.org/content/fireworks-effect-spritesheet) (licença **CC0 1.0**).
+- **Wooden Planks** por **SpriteAttack** — [OpenGameArt](https://opengameart.org/content/wooden-planks) (licença **CC0 1.0**).
+- **Wooden Planks** por **SpriteAttack** — [OpenGameArt](https://opengameart.org/content/wooden-planks) (licença **CC0 1.0**).

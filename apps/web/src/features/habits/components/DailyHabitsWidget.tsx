@@ -8,12 +8,17 @@ import {
 } from '../hooks/useHabits';
 import { Card } from '../../../components/ui/Card';
 import { Check, Flame, ChevronRight, Target, Plus, Sparkles } from 'lucide-react';
+import {
+  resolveEffectOrigin,
+  useCinematicEffects,
+} from '../../../contexts/CinematicEffectsContext';
 
 export const DailyHabitsWidget: React.FC = () => {
   const [selectedRitual, setSelectedRitual] = useState<HabitRitual | 'all'>('all');
   const { data: summary, isLoading } = useHabitsTodaySummary();
   const checkInMutation = useCheckInHabit();
   const undoCheckInMutation = useUndoCheckInHabit();
+  const { triggerEffect, triggerCelebrationSalvo } = useCinematicEffects();
 
   if (isLoading) {
     return (
@@ -44,12 +49,25 @@ export const DailyHabitsWidget: React.FC = () => {
       ? allHabits
       : allHabits.filter((h) => h.ritual === selectedRitual);
 
-  const handleToggle = (e: React.MouseEvent, habitId: string, isCompleted: boolean) => {
+  const handleToggle = (e: React.MouseEvent<HTMLElement>, habitId: string, isCompleted: boolean) => {
     e.stopPropagation();
+    const origin = resolveEffectOrigin(e);
     if (isCompleted) {
       undoCheckInMutation.mutate({ id: habitId });
     } else {
-      checkInMutation.mutate({ id: habitId });
+      const willCompleteAll = totalHabits > 0 && completedCount + 1 >= totalHabits;
+      checkInMutation.mutate(
+        { id: habitId },
+        {
+          onSuccess: () => {
+            if (willCompleteAll) {
+              triggerCelebrationSalvo();
+            } else {
+              triggerEffect('habit_check', origin);
+            }
+          },
+        },
+      );
     }
   };
 

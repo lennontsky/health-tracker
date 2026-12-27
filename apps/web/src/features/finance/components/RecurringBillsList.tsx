@@ -5,6 +5,10 @@ import { Button } from '../../../components/ui/Button';
 import { Modal } from '../../../components/ui/Modal';
 import type { FinanceRecurringBill, PaymentMethod } from '../types';
 import { formatCentsToBRL, parseBRLInputToCents } from '../utils/currency';
+import {
+  resolveEffectOrigin,
+  useCinematicEffects,
+} from '../../../contexts/CinematicEffectsContext';
 
 type RecurringBillsListProps = {
   recurringBills: FinanceRecurringBill[];
@@ -27,6 +31,7 @@ export function RecurringBillsList({
   const [actualAmountStr, setActualAmountStr] = useState('');
   const [author, setAuthor] = useState<string>(defaultAuthor);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('pix');
+  const { triggerEffect } = useCinematicEffects();
 
   function handleOpenPay(bill: FinanceRecurringBill) {
     setSelectedBill(bill);
@@ -40,7 +45,11 @@ export function RecurringBillsList({
     const amountInCents = parseBRLInputToCents(actualAmountStr);
     if (amountInCents <= 0) return;
 
+    const origin = resolveEffectOrigin(
+      e.currentTarget instanceof HTMLElement ? e.currentTarget : undefined,
+    );
     onPayBill(selectedBill.id, amountInCents, author, paymentMethod);
+    triggerEffect('explosion', origin);
     setSelectedBill(null);
   }
 

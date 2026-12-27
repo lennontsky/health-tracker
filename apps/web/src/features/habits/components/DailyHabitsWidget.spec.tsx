@@ -114,7 +114,10 @@ describe('DailyHabitsWidget', () => {
     });
     fireEvent.click(meditarBtn);
 
-    expect(mockCheckInMutate).toHaveBeenCalledWith({ id: 'habit-2' });
+    expect(mockCheckInMutate).toHaveBeenCalledWith(
+      { id: 'habit-2' },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
   });
 
   it('filters habits by ritual when clicking tabs', () => {
