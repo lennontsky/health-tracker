@@ -194,5 +194,5 @@ Custom agent workflows in `.agents/skills/` standardize issue triage, refinement
 - **Pixel Explosion (15 Frames)** by **`CptDrunkBear`** — [OpenGameArt](https://opengameart.org/content/pixel-explosion) (**CC0 1.0**).
 - **Explosion Effects (`Explosion03` & `Explosion21`)** by **Soluna Software** — [OpenGameArt](https://opengameart.org/content/explosion-effects-and-more) (**CC0 1.0**).
 - **Confetti Effect Spritesheet** & **Fireworks Effect Spritesheet** by **jellyfizh** — [Confetti](https://opengameart.org/content/confetti-effect-spritesheet) / [Fireworks](https://opengameart.org/content/fireworks-effect-spritesheet) (**CC0 1.0**).
-- **Wooden Planks** by **SpriteAttack** — [OpenGameArt](https://opengameart.org/content/wooden-planks) (**CC0 1.0**).
-- **Wooden Planks** by **SpriteAttack** — [OpenGameArt](https://opengameart.org/content/wooden-planks) (**CC0 1.0**).
+- **Hinoki Planks** by **Charlotte Baglioni** — [Poly Haven](https://polyhaven.com/a/hinoki_planks) (**CC0 1.0**).
+- **Raw Plank Wall** by **Dimitrios Savva** — [Poly Haven](https://polyhaven.com/a/raw_plank_wall) (**CC0 1.0**).

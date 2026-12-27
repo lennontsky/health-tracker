@@ -1,10 +1,16 @@
 Open Source Wooden Plank Assets — Health Tracker
 ================================================
 
-1. plank-long-metal.svg, plank-dark-long.svg, plank-light-rope.svg, plank-dark-rope.svg
-   Title:   Wooden Planks
-   Author:  SpriteAttack
-   Source:  https://opengameart.org/content/wooden-planks
+1. plank-hinoki-1.jpg, plank-hinoki-2.jpg
+   Title:   Hinoki Planks
+   Author:  Charlotte Baglioni
+   Source:  https://polyhaven.com/a/hinoki_planks
    License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
-   Notes:   Individual wooden plank SVGs extracted from tutorial_woodenplanks_art.svg
-            in woodenplanks_tutorial_artpack.zip (cropped viewBox per plank).
+   Notes:   Individual wooden plank strips cropped from hinoki_planks_diff_1k.jpg.
+
+2. plank-raw-1.jpg, plank-raw-2.jpg
+   Title:   Raw Plank Wall
+   Author:  Dimitrios Savva
+   Source:  https://polyhaven.com/a/raw_plank_wall
+   License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+   Notes:   Individual wooden plank strips cropped from raw_plank_wall_diff_1k.jpg.

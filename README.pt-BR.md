@@ -114,5 +114,5 @@ Skills customizadas em `.agents/skills/` padronizam o fluxo autônomo do projeto
 - **Pixel Explosion (15 Frames)** por **`CptDrunkBear`** — [OpenGameArt](https://opengameart.org/content/pixel-explosion) (licença **CC0 1.0**).
 - **Explosion Effects (`Explosion03` & `Explosion21`)** por **Soluna Software** — [OpenGameArt](https://opengameart.org/content/explosion-effects-and-more) (licença **CC0 1.0**).
 - **Confetti Effect Spritesheet** & **Fireworks Effect Spritesheet** por **jellyfizh** — [Confetti](https://opengameart.org/content/confetti-effect-spritesheet) / [Fireworks](https://opengameart.org/content/fireworks-effect-spritesheet) (licença **CC0 1.0**).
-- **Wooden Planks** por **SpriteAttack** — [OpenGameArt](https://opengameart.org/content/wooden-planks) (licença **CC0 1.0**).
-- **Wooden Planks** por **SpriteAttack** — [OpenGameArt](https://opengameart.org/content/wooden-planks) (licença **CC0 1.0**).
+- **Hinoki Planks** por **Charlotte Baglioni** — [Poly Haven](https://polyhaven.com/a/hinoki_planks) (licença **CC0 1.0**).
+- **Raw Plank Wall** por **Dimitrios Savva** — [Poly Haven](https://polyhaven.com/a/raw_plank_wall) (licença **CC0 1.0**).

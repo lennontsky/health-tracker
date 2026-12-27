@@ -138,17 +138,23 @@ describe('SettingsPage', () => {
     expect(screen.getByText('CptDrunkBear')).toBeTruthy();
     expect(screen.getByText('Soluna Software')).toBeTruthy();
     expect(screen.getByText('jellyfizh')).toBeTruthy();
-    expect(screen.getAllByText('CC0 1.0').length).toBeGreaterThanOrEqual(4);
-    expect(screen.getByText('Wooden Planks')).toBeTruthy();
-    expect(screen.getByText('SpriteAttack')).toBeTruthy();
+    expect(screen.getAllByText('CC0 1.0').length).toBeGreaterThanOrEqual(5);
+    expect(screen.getByText('Hinoki Planks')).toBeTruthy();
+    expect(screen.getByText('Charlotte Baglioni')).toBeTruthy();
+    expect(screen.getByText('Raw Plank Wall')).toBeTruthy();
+    expect(screen.getByText('Dimitrios Savva')).toBeTruthy();
+    const polyHavenLinks = screen.getAllByRole('link', { name: 'Poly Haven' });
     expect(
-      screen
-        .getAllByRole('link', { name: 'OpenGameArt' })
-        .some(
-          (link) =>
-            link.getAttribute('href') ===
-            'https://opengameart.org/content/wooden-planks',
-        ),
+      polyHavenLinks.some(
+        (link) =>
+          link.getAttribute('href') === 'https://polyhaven.com/a/hinoki_planks',
+      ),
+    ).toBe(true);
+    expect(
+      polyHavenLinks.some(
+        (link) =>
+          link.getAttribute('href') === 'https://polyhaven.com/a/raw_plank_wall',
+      ),
     ).toBe(true);
 
     const masterSwitch = screen.getByRole('switch', { name: /Ativar Efeitos Cinematográficos/i });

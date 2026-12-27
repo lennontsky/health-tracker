@@ -74,14 +74,26 @@ const OPEN_SOURCE_CREDITS: CreditEntry[] = [
     ],
   },
   {
-    title: 'Wooden Planks',
-    author: 'SpriteAttack',
+    title: 'Hinoki Planks',
+    author: 'Charlotte Baglioni',
     license: 'CC0 1.0',
-    note: 'Tábuas de madeira usadas no aviso de mudança da página Financeira.',
+    note: 'Textura de madeira clara usada nas tábuas da página Financeira.',
     links: [
       {
-        label: 'OpenGameArt',
-        href: 'https://opengameart.org/content/wooden-planks',
+        label: 'Poly Haven',
+        href: 'https://polyhaven.com/a/hinoki_planks',
+      },
+    ],
+  },
+  {
+    title: 'Raw Plank Wall',
+    author: 'Dimitrios Savva',
+    license: 'CC0 1.0',
+    note: 'Textura de pinus bruto usada nas tábuas da página Financeira.',
+    links: [
+      {
+        label: 'Poly Haven',
+        href: 'https://polyhaven.com/a/raw_plank_wall',
       },
     ],
   },

@@ -222,6 +222,25 @@ html:not(.dark) textarea {
   animation: ht-board-knock 340ms ease-out;
 }
 
+@keyframes ht-plank-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  18% {
+    transform: translate3d(var(--fall-jolt-x, 4px), 8px, 0) rotate(var(--fall-jolt-rot, 3deg));
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--fall-x, 32px), 780px, 0) rotate(var(--fall-rot, 24deg));
+    opacity: 0;
+  }
+}
+
+.ht-plank-fall {
+  animation: ht-plank-fall 780ms cubic-bezier(0.32, 0, 0.72, 0.25) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ht-screen-shake,
   .ht-cursor-sparkle,
@@ -230,5 +249,11 @@ html:not(.dark) textarea {
   .ht-levelup-ring,
   .ht-levelup-float {
     animation: none !important;
+  }
+
+  .ht-plank-fall {
+    animation: none !important;
+    opacity: 0;
+    transition: opacity 150ms ease-out;
   }
 }
