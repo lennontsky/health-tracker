@@ -138,7 +138,8 @@ describe('SettingsPage', () => {
     expect(screen.getByText('CptDrunkBear')).toBeTruthy();
     expect(screen.getByText('Soluna Software')).toBeTruthy();
     expect(screen.getByText('jellyfizh')).toBeTruthy();
-    expect(screen.getAllByText('CC0 1.0').length).toBeGreaterThanOrEqual(5);
+    expect(screen.getByText('Umplix')).toBeTruthy();
+    expect(screen.getAllByText('CC0 1.0').length).toBeGreaterThanOrEqual(6);
     expect(screen.getByText('Hinoki Planks')).toBeTruthy();
     expect(screen.getByText('Charlotte Baglioni')).toBeTruthy();
     expect(screen.getByText('Raw Plank Wall')).toBeTruthy();
@@ -164,6 +165,9 @@ describe('SettingsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Testar Explosão/i }));
     const layer = screen.getByTestId('cinematic-effects-layer');
     expect(layer.querySelector('[data-effect-category="explosion"]')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Testar Dia\/Noite/i }));
+    expect(layer.querySelector('[data-effect-kind="celestial"]')).toBeTruthy();
 
     // Ativar e testar modos Michael Bay Total e Festa / Ano Novo Total
     fireEvent.click(masterSwitch);

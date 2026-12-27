@@ -12,6 +12,7 @@ import {
 import {
   EFFECT_CATALOG,
   EXPLOSION_EFFECT_TYPES,
+  isCelestialEffectType,
   isExplosionEffectType,
   type CinematicEffectMode,
   type CinematicEffectType,
@@ -371,7 +372,9 @@ export function CinematicEffectsProvider({ children }: { children: ReactNode }) 
       let effectiveType: CinematicEffectType = type;
       let hueRotate = options?.hueRotate;
 
-      if (options?.force) {
+      if (isCelestialEffectType(type)) {
+        effectiveType = type;
+      } else if (options?.force) {
         effectiveType = type === 'explosion' ? pickRandomExplosionType() : type;
       } else {
         switch (current.mode) {
@@ -397,7 +400,7 @@ export function CinematicEffectsProvider({ children }: { children: ReactNode }) 
       const isFullscreenBlast =
         (spec.kind === 'strip' || spec.kind === 'grid') && Boolean(spec.fullscreen);
       const coords =
-        isFullscreenBlast && options?.scale === undefined
+        spec.kind === 'celestial' || (isFullscreenBlast && options?.scale === undefined)
           ? getViewportCenter()
           : resolveEffectOrigin(origin);
       const rotationDeg =

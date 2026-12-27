@@ -56,3 +56,17 @@ Open Source Effect Spritesheets — Health Tracker
    Source:  https://opengameart.org/content/fireworks-effect-spritesheet
    License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
    Layout:  1536x1280 px (6x5 grid, 30 frames, 256x256 px per frame)
+
+9. pixel-sun.png
+   Title:   Sun, Earth and Moon (sun_10.png)
+   Author:  Umplix
+   Source:  https://opengameart.org/content/sun-earth-and-moon
+   License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+   Layout:  256x256 px (standalone transparent pixel-art sprite)
+
+10. pixel-moon.png
+    Title:   Sun, Earth and Moon (moon_4.png)
+    Author:  Umplix
+    Source:  https://opengameart.org/content/sun-earth-and-moon
+    License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+    Layout:  256x256 px (standalone transparent pixel-art sprite)

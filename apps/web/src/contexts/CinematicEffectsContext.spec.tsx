@@ -272,4 +272,30 @@ describe('CinematicEffectsContext', () => {
     const fireworks = result.current.activeEffects.filter((fx) => fx.type === 'fireworks');
     expect(fireworks).toHaveLength(1);
   });
+
+  it('preserva transição celestial dia/noite em qualquer modo e toca chimes específicos', () => {
+    const { result } = renderHook(() => useCinematicEffects(), { wrapper });
+
+    act(() => {
+      result.current.updateSettings({ enabled: true, mode: 'michael_bay' });
+    });
+
+    act(() => {
+      result.current.triggerEffect('theme_to_dark', { x: 10, y: 10 });
+    });
+    expect(result.current.activeEffects[0].type).toBe('theme_to_dark');
+    expect(result.current.activeEffects[0].x).toBe(window.innerWidth / 2);
+    expect(retroSounds.playRetroSound).toHaveBeenCalledWith('night_chime');
+    expect(result.current.shakeNonce).toBe(0);
+
+    act(() => {
+      result.current.updateSettings({ mode: 'party_time' });
+    });
+
+    act(() => {
+      result.current.triggerEffect('theme_to_light', { x: 20, y: 20 });
+    });
+    expect(result.current.activeEffects[1].type).toBe('theme_to_light');
+    expect(retroSounds.playRetroSound).toHaveBeenCalledWith('dawn_chime');
+  });
 });

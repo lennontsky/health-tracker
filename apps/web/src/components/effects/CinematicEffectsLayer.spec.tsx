@@ -94,6 +94,18 @@ function TestControls() {
       >
         sparkle
       </button>
+      <button
+        type="button"
+        onClick={() => triggerEffect('theme_to_dark', { x: 100, y: 100 })}
+      >
+        to-dark
+      </button>
+      <button
+        type="button"
+        onClick={() => triggerEffect('theme_to_light', { x: 100, y: 100 })}
+      >
+        to-light
+      </button>
     </div>
   );
 }
@@ -274,5 +286,52 @@ describe('CinematicEffectsLayer', () => {
     fireEvent.click(screen.getByText('enable'));
     fireEvent.pointerMove(window, { clientX: 120, clientY: 140, pointerType: 'mouse' });
     expect(screen.queryAllByTestId('cursor-sparkle')).toHaveLength(0);
+  });
+
+  it('renderiza transição celestial com Sol, Lua, véu de céu e estrelas/faíscas em dia e noite', () => {
+    render(
+      <CinematicEffectsProvider>
+        <TestControls />
+        <CinematicEffectsLayer />
+      </CinematicEffectsProvider>,
+    );
+
+    fireEvent.click(screen.getByText('enable'));
+    fireEvent.click(screen.getByText('to-dark'));
+
+    const darkFx = screen.getByTestId('cinematic-effect-theme_to_dark');
+    expect(darkFx.getAttribute('data-effect-kind')).toBe('celestial');
+    expect(screen.getByTestId('celestial-sky-veil').className).toContain('ht-sky-veil-night');
+    expect(screen.getByTestId('celestial-departing-sprite').getAttribute('src')).toBe(
+      '/effects/pixel-sun.png',
+    );
+    expect(screen.getByTestId('celestial-arriving-sprite').getAttribute('src')).toBe(
+      '/effects/pixel-moon.png',
+    );
+    expect(screen.getAllByTestId('celestial-sparkle')).toHaveLength(10);
+
+    fireEvent.click(screen.getByText('to-light'));
+    const lightFx = screen.getByTestId('cinematic-effect-theme_to_light');
+    expect(lightFx.getAttribute('data-effect-kind')).toBe('celestial');
+  });
+
+  it('simplifica transição celestial sob prefers-reduced-motion', () => {
+    mockMatchMedia({ reducedMotion: true, pointerFine: true });
+    render(
+      <CinematicEffectsProvider>
+        <TestControls />
+        <CinematicEffectsLayer />
+      </CinematicEffectsProvider>,
+    );
+
+    fireEvent.click(screen.getByText('enable'));
+    fireEvent.click(screen.getByText('to-light'));
+
+    expect(screen.getByTestId('cinematic-effect-theme_to_light')).toBeTruthy();
+    expect(screen.queryByTestId('celestial-sky-veil')).toBeNull();
+    expect(screen.queryByTestId('celestial-departing-sprite')).toBeNull();
+    expect(screen.getByTestId('celestial-arriving-sprite').getAttribute('src')).toBe(
+      '/effects/pixel-sun.png',
+    );
   });
 });

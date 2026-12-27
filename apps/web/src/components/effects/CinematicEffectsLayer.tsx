@@ -7,6 +7,7 @@ import {
 import {
   EFFECT_CATALOG,
   isExplosionEffectType,
+  type CelestialEffectSpec,
   type ParticleEffectSpec,
   type SpriteGridSpec,
   type SpriteStripSpec,
@@ -412,6 +413,146 @@ function HabitLevelUpEffect({
   );
 }
 
+const CELESTIAL_SPARKLES: Array<{
+  top: string;
+  left: string;
+  size: number;
+  delayMs: number;
+  nightColor: string;
+  dayColor: string;
+}> = [
+  { top: '14%', left: '18%', size: 6, delayMs: 80, nightColor: '#e0e7ff', dayColor: '#fde047' },
+  { top: '20%', left: '78%', size: 8, delayMs: 140, nightColor: '#fde68a', dayColor: '#fbbf24' },
+  { top: '10%', left: '42%', size: 5, delayMs: 220, nightColor: '#ffffff', dayColor: '#fef08a' },
+  { top: '34%', left: '26%', size: 7, delayMs: 180, nightColor: '#a5b4fc', dayColor: '#f59e0b' },
+  { top: '30%', left: '68%', size: 6, delayMs: 60, nightColor: '#ffffff', dayColor: '#fde047' },
+  { top: '16%', left: '62%', size: 5, delayMs: 260, nightColor: '#c7d2fe', dayColor: '#fb923c' },
+  { top: '42%', left: '44%', size: 8, delayMs: 120, nightColor: '#fde68a', dayColor: '#fef08a' },
+  { top: '24%', left: '34%', size: 4, delayMs: 300, nightColor: '#e0e7ff', dayColor: '#fbbf24' },
+  { top: '38%', left: '82%', size: 5, delayMs: 200, nightColor: '#a5b4fc', dayColor: '#fde047' },
+  { top: '12%', left: '86%', size: 6, delayMs: 100, nightColor: '#ffffff', dayColor: '#f59e0b' },
+];
+
+/**
+ * Transição celestial dia/noite em pixel art usando sprites CC0 de Sol e Lua
+ * (`pixel-sun.png` e `pixel-moon.png` por Umplix), véu de céu e estrelas/faíscas solares.
+ */
+function CelestialTransitionEffect({
+  effect,
+  spec,
+  prefersReducedMotion,
+}: {
+  effect: ActiveCinematicEffect;
+  spec: CelestialEffectSpec;
+  prefersReducedMotion: boolean;
+}) {
+  const isToDark = spec.variant === 'to_dark';
+  const departingSrc = isToDark ? spec.sunSrc : spec.moonSrc;
+  const arrivingSrc = isToDark ? spec.moonSrc : spec.sunSrc;
+
+  return (
+    <div
+      data-testid={`cinematic-effect-${effect.type}`}
+      data-effect-kind="celestial"
+      className="fixed inset-0"
+    >
+      {prefersReducedMotion ? (
+        <div
+          style={{
+            position: 'absolute',
+            top: '28%',
+            left: '50%',
+            width: 96,
+            height: 96,
+            transform: 'translate(-50%, -50%)',
+          }}
+        >
+          <img
+            src={arrivingSrc}
+            alt=""
+            draggable={false}
+            data-testid="celestial-arriving-sprite"
+            className="pixelated ht-gentle-fade select-none h-24 w-24"
+          />
+        </div>
+      ) : (
+        <>
+          <div
+            data-testid="celestial-sky-veil"
+            className={`fixed inset-0 ${
+              isToDark ? 'ht-sky-veil-night' : 'ht-sky-veil-day'
+            }`}
+          />
+
+          {CELESTIAL_SPARKLES.map((item, idx) => (
+            <span
+              key={idx}
+              data-testid="celestial-sparkle"
+              className="ht-star-twinkle pixelated"
+              style={{
+                position: 'absolute',
+                top: item.top,
+                left: item.left,
+                width: item.size,
+                height: item.size,
+                backgroundColor: isToDark ? item.nightColor : item.dayColor,
+                animationDelay: `${item.delayMs}ms`,
+              }}
+            />
+          ))}
+
+          <div
+            style={{
+              position: 'absolute',
+              top: '28%',
+              left: '50%',
+              width: 0,
+              height: 0,
+            }}
+          >
+            <img
+              src={departingSrc}
+              alt=""
+              draggable={false}
+              data-testid="celestial-departing-sprite"
+              className="pixelated ht-celestial-set select-none"
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                width: 88,
+                height: 88,
+                maxWidth: 'none',
+                filter: isToDark
+                  ? 'drop-shadow(0 0 18px rgba(251, 191, 36, 0.7))'
+                  : 'drop-shadow(0 0 18px rgba(165, 180, 252, 0.75))',
+              }}
+            />
+            <img
+              src={arrivingSrc}
+              alt=""
+              draggable={false}
+              data-testid="celestial-arriving-sprite"
+              className="pixelated ht-celestial-rise select-none"
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                width: 112,
+                height: 112,
+                maxWidth: 'none',
+                filter: isToDark
+                  ? 'drop-shadow(0 0 26px rgba(129, 140, 248, 0.85))'
+                  : 'drop-shadow(0 0 28px rgba(253, 224, 71, 0.9))',
+              }}
+            />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * Camada fixa renderizada via portal em document.body que exibe explosões fullscreen
  * aleatórias, confetes, fogos de artifício, Level Up retrô em hábitos, partículas temáticas,
@@ -560,6 +701,16 @@ export function CinematicEffectsLayer() {
             <HabitLevelUpEffect
               key={effect.id}
               effect={effect}
+              prefersReducedMotion={prefersReducedMotion}
+            />
+          );
+        }
+        if (spec.kind === 'celestial') {
+          return (
+            <CelestialTransitionEffect
+              key={effect.id}
+              effect={effect}
+              spec={spec}
               prefersReducedMotion={prefersReducedMotion}
             />
           );

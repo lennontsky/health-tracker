@@ -97,6 +97,18 @@ const OPEN_SOURCE_CREDITS: CreditEntry[] = [
       },
     ],
   },
+  {
+    title: 'Sun, Earth and Moon (pixel-sun & pixel-moon)',
+    author: 'Umplix',
+    license: 'CC0 1.0',
+    note: 'Sprites pixel art de Sol e Lua usados na transição celestial Dia/Noite.',
+    links: [
+      {
+        label: 'OpenGameArt',
+        href: 'https://opengameart.org/content/sun-earth-and-moon',
+      },
+    ],
+  },
 ];
 
 export function OpenSourceCreditsCard() {

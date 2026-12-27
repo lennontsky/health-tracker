@@ -17,7 +17,13 @@ export type CinematicEffectType =
   | 'fireworks'
   | 'sparkle_burst'
   | 'led_flash'
-  | 'plant_care';
+  | 'plant_care'
+  | 'theme_to_dark'
+  | 'theme_to_light';
+
+export function isCelestialEffectType(type: CinematicEffectType): boolean {
+  return type === 'theme_to_dark' || type === 'theme_to_light';
+}
 
 export const EXPLOSION_EFFECT_TYPES: readonly ExplosionEffectType[] = [
   'explosion',
@@ -77,11 +83,22 @@ export interface HabitLevelUpSpec {
   shake: boolean;
 }
 
+export interface CelestialEffectSpec {
+  kind: 'celestial';
+  variant: 'to_dark' | 'to_light';
+  sunSrc: string;
+  moonSrc: string;
+  durationMs: number;
+  sound: RetroSoundProfile;
+  shake: boolean;
+}
+
 export type EffectSpec =
   | SpriteStripSpec
   | SpriteGridSpec
   | ParticleEffectSpec
-  | HabitLevelUpSpec;
+  | HabitLevelUpSpec
+  | CelestialEffectSpec;
 
 export const EFFECT_CATALOG: Record<CinematicEffectType, EffectSpec> = {
   explosion: {
@@ -211,6 +228,24 @@ export const EFFECT_CATALOG: Record<CinematicEffectType, EffectSpec> = {
     variant: 'plant_care',
     durationMs: 700,
     sound: 'water_drop',
+    shake: false,
+  },
+  theme_to_dark: {
+    kind: 'celestial',
+    variant: 'to_dark',
+    sunSrc: '/effects/pixel-sun.png',
+    moonSrc: '/effects/pixel-moon.png',
+    durationMs: 1200,
+    sound: 'night_chime',
+    shake: false,
+  },
+  theme_to_light: {
+    kind: 'celestial',
+    variant: 'to_light',
+    sunSrc: '/effects/pixel-sun.png',
+    moonSrc: '/effects/pixel-moon.png',
+    durationMs: 1200,
+    sound: 'dawn_chime',
     shake: false,
   },
 };

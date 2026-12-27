@@ -5,7 +5,9 @@ export type RetroSoundProfile =
   | 'powerup'
   | 'water_drop'
   | 'led_zap'
-  | 'blip';
+  | 'blip'
+  | 'night_chime'
+  | 'dawn_chime';
 
 let sharedAudioContext: AudioContext | null = null;
 
@@ -234,6 +236,34 @@ export function playRetroSound(profile: RetroSoundProfile): void {
           startTime: now,
           duration: 0.095,
           peakGain: 0.12,
+        });
+        break;
+      }
+
+      case 'night_chime': {
+        const notes = [880, 659.25, 523.25, 392];
+        notes.forEach((freq, idx) => {
+          playTone(ctx, {
+            type: idx % 2 === 0 ? 'triangle' : 'sine',
+            startFreq: freq,
+            startTime: now + idx * 0.065,
+            duration: 0.22,
+            peakGain: 0.11,
+          });
+        });
+        break;
+      }
+
+      case 'dawn_chime': {
+        const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+        notes.forEach((freq, idx) => {
+          playTone(ctx, {
+            type: 'triangle',
+            startFreq: freq,
+            startTime: now + idx * 0.055,
+            duration: 0.18,
+            peakGain: 0.11,
+          });
         });
         break;
       }

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   Clapperboard,
   Flame,
@@ -124,6 +125,7 @@ export function CinematicEffectsSettingsCard() {
     triggerEffect,
     triggerCelebrationSalvo,
   } = useCinematicEffects();
+  const nextCelestialRef = useRef<'theme_to_dark' | 'theme_to_light'>('theme_to_dark');
 
   return (
     <Card className="p-5 border-slate-200/80 dark:border-slate-800">
@@ -142,7 +144,7 @@ export function CinematicEffectsSettingsCard() {
               </Badge>
             </div>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Recompense conquistas do dia a dia com explosões gigantes aleatórias, confete, fogos de artifício, Level Up retrô nos hábitos e sons 8-bit 100% locais. Salvo apenas neste navegador.
+              Recompense conquistas do dia a dia com explosões gigantes aleatórias, confete, fogos de artifício, Level Up retrô nos hábitos, transição celestial de Sol e Lua no Dia/Noite e sons 8-bit 100% locais. Salvo apenas neste navegador.
             </p>
           </div>
         </div>
@@ -265,6 +267,18 @@ export function CinematicEffectsSettingsCard() {
           onClick={() => triggerCelebrationSalvo({ force: true })}
         >
           Testar Fogos 🎆
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            const next = nextCelestialRef.current;
+            nextCelestialRef.current =
+              next === 'theme_to_dark' ? 'theme_to_light' : 'theme_to_dark';
+            triggerEffect(next, undefined, { force: true });
+          }}
+        >
+          Testar Dia/Noite ☀️🌙
         </Button>
       </div>
     </Card>
