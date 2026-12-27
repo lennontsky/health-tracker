@@ -39,7 +39,7 @@ export async function deletePhotoFile(photoPath: string | null) {
   try {
     await unlink(filePath);
   } catch {
-    // Arquivo jÃ¡ pode nÃ£o existir; ignoramos silenciosamente.
+    // Arquivo já pode não existir; ignoramos silenciosamente.
   }
 }
 

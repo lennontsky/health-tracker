@@ -7,7 +7,7 @@ async function seed() {
   try {
     const now = new Date().toISOString();
 
-    console.info('ðŸŒ± Starting seed...');
+    console.info('🌱 Starting seed...');
 
     // 1. Create Default Family
     await db
@@ -117,9 +117,9 @@ async function seed() {
       }
     }
 
-    console.info('âœ… Seed complete.');
+    console.info('✅ Seed complete.');
   } catch (err) {
-    console.error('âŒ Seed failed:', err);
+    console.error('❌ Seed failed:', err);
   } finally {
     await closeDatabase();
   }

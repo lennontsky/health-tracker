@@ -298,7 +298,7 @@ describe('Finance Service', () => {
       const result = await payFinanceRecurringBill(userId, 'bill-1', {
         actualAmount: 85000,
         paymentMethod: 'pix',
-        authorName: 'Lennon',
+        authorName: 'Member C',
       });
 
       expect(db.insert).toHaveBeenCalled();
@@ -495,7 +495,7 @@ describe('Finance Service', () => {
           description: 'Salário Outubro',
           categoryId: 'cat-2',
           paymentMethod: 'pix',
-          authorName: 'Clara',
+          authorName: 'Member A',
           transactionDate: '2026-10-05T12:00:00.000Z',
         },
         {
@@ -505,7 +505,7 @@ describe('Finance Service', () => {
           description: 'Aluguel',
           categoryId: 'cat-1',
           paymentMethod: 'pix',
-          authorName: 'Clara',
+          authorName: 'Member A',
           transactionDate: '2026-10-10T12:00:00.000Z',
         },
       ] as any);
@@ -544,7 +544,7 @@ describe('Finance Service', () => {
           description: 'Salário Outubro',
           amount: 850000,
           paymentMethod: 'pix',
-          authorName: 'Clara',
+          authorName: 'Member A',
         },
         {
           date: '2026-10-10',
@@ -553,7 +553,7 @@ describe('Finance Service', () => {
           description: 'Aluguel',
           amount: 240000,
           paymentMethod: 'pix',
-          authorName: 'Clara',
+          authorName: 'Member A',
         },
       ]);
       expect(exported.sheets[1]).toEqual({
@@ -609,7 +609,7 @@ describe('Finance Service', () => {
                 description: 'Aluguel Atualizado',
                 amount: 260000,
                 paymentMethod: 'pix',
-                authorName: 'Clara',
+                authorName: 'Member A',
               },
               {
                 date: '2026-10-15',
@@ -618,7 +618,7 @@ describe('Finance Service', () => {
                 description: 'Hotel Feriado',
                 amount: 95000,
                 paymentMethod: 'credit_card',
-                authorName: 'Clara',
+                authorName: 'Member A',
               },
             ],
           },
@@ -798,7 +798,7 @@ describe('Finance Service', () => {
       const payResult = await payFinanceDebtInstallment(userId, 'debt-new', {
         monthYear: '2026-10',
         paymentMethod: 'pix',
-        authorName: 'Clara',
+        authorName: 'Member A',
       });
       expect(payResult?.installmentNumber).toBe(1);
       expect(payResult?.debt.paidInstallments).toBe(1);
@@ -917,7 +917,7 @@ describe('Finance Service', () => {
         monthYear: '2026-10',
         actualAmount: 50000,
         paymentMethod: 'pix',
-        authorName: 'Clara',
+        authorName: 'Member A',
       });
 
       expect(payResult).not.toBeNull();
@@ -1006,7 +1006,7 @@ describe('Finance Service', () => {
           amount: 120000,
           description: 'Financiamento Carro - Parcela 3/10 (Santander)',
           paymentMethod: 'pix',
-          authorName: 'Clara',
+          authorName: 'Member A',
           transactionDate: '2026-09-29T12:00:00.000Z',
         },
       ] as any);
@@ -1075,7 +1075,7 @@ describe('Finance Service', () => {
         amount: 80000,
         description: 'Empréstimo Pessoal - Parcela 2/12 (Itaú)',
         paymentMethod: 'pix',
-        authorName: 'Clara',
+        authorName: 'Member A',
         transactionDate: '2026-10-03T12:00:00.000Z',
       } as any);
 
@@ -1088,7 +1088,7 @@ describe('Finance Service', () => {
           amount: 80000,
           description: 'Empréstimo Pessoal - Parcela 2/12 (Itaú)',
           paymentMethod: 'pix',
-          authorName: 'Clara',
+          authorName: 'Member A',
           transactionDate: '2026-10-03T12:00:00.000Z',
         },
       ] as any);
@@ -1096,7 +1096,7 @@ describe('Finance Service', () => {
       const payResult = await payFinanceDebtInstallment(userId, 'debt-237', {
         monthYear: '2026-10',
         paymentMethod: 'pix',
-        authorName: 'Clara',
+        authorName: 'Member A',
         paidAt: '2026-10-03',
       });
 

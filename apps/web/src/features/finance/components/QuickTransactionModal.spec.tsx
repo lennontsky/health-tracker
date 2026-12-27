@@ -12,8 +12,8 @@ const mockCategories: FinanceCategory[] = [
 ];
 
 const mockFamilyMembers = [
-  { id: 'user-1', name: 'Stella' },
-  { id: 'user-2', name: 'Lennon' },
+  { id: 'user-1', name: 'Member B' },
+  { id: 'user-2', name: 'Member C' },
 ];
 
 const mockFamilyDependents: { id: string; name: string; type: 'child' | 'pet' }[] = [

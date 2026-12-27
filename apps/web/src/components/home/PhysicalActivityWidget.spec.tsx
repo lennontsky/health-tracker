@@ -72,7 +72,7 @@ describe('PhysicalActivityWidget', () => {
       id: 'event-1',
       eventId: 'event-1',
       userId: 'user-1',
-      userName: 'Stella',
+      userName: 'Member B',
       userAvatarUrl: null,
       title: 'Pilates no Estúdio',
       description: 'Treino de flexibilidade e core',
@@ -90,7 +90,7 @@ describe('PhysicalActivityWidget', () => {
           id: 'react-1',
           eventId: 'event-1',
           userId: 'user-2',
-          userName: 'Lennon',
+          userName: 'Member C',
           userAvatarUrl: null,
           emoji: '🔥',
           createdAt: '2026-10-10T10:30:00.000Z',
@@ -125,7 +125,7 @@ describe('PhysicalActivityWidget', () => {
     expect(screen.getByText('50 min')).toBeTruthy();
     expect(screen.getByText('Treino de flexibilidade e core')).toBeTruthy();
 
-    // Reação de Lennon exibida
+    // Reação de Member C exibida
     expect(screen.getByTestId('post-reactions-list')).toBeTruthy();
     expect(screen.getAllByText('🔥').length).toBeGreaterThan(0);
 
@@ -149,7 +149,7 @@ describe('PhysicalActivityWidget', () => {
       id: 'event-1',
       eventId: 'event-1',
       userId: 'user-1',
-      userName: 'Stella',
+      userName: 'Member B',
       title: 'Pilates',
       activityCategoryLabel: 'Pilates',
       startTime: '2026-10-10T10:00:00.000Z',
@@ -184,7 +184,7 @@ describe('PhysicalActivityWidget', () => {
       id: 'event-1',
       eventId: 'event-1',
       userId: 'user-1',
-      userName: 'Stella',
+      userName: 'Member B',
       title: 'Pilates',
       activityCategoryLabel: 'Pilates',
       startTime: '2026-10-10T10:00:00.000Z',
@@ -231,17 +231,17 @@ describe('PhysicalActivityWidget', () => {
   it('deve exibir postagens de diferentes membros da família mantendo nome e avatar corretos de cada autor', () => {
     const familyPosts = [
       {
-        id: 'event-clara',
-        eventId: 'event-clara',
+        id: 'event-member-a',
+        eventId: 'event-member-a',
         userId: 'user-1',
-        userName: 'Clara',
-        userAvatarUrl: '/uploads/avatars/clara.jpg',
+        userName: 'Member A',
+        userAvatarUrl: '/uploads/avatars/member-a.jpg',
         subjectId: null,
         subjectName: null,
         subjectAvatarUrl: null,
         title: 'Pilates',
         activityCategoryLabel: 'Pilates',
-        photoUrl: '/uploads/events/clara-pilates.jpg',
+        photoUrl: '/uploads/events/member-a-pilates.jpg',
         startTime: '2026-10-10T10:00:00.000Z',
         endTime: '2026-10-10T11:00:00.000Z',
         isAllDay: false,
@@ -250,17 +250,17 @@ describe('PhysicalActivityWidget', () => {
         reactions: [],
       },
       {
-        id: 'event-lennon',
-        eventId: 'event-lennon',
+        id: 'event-member-c',
+        eventId: 'event-member-c',
         userId: 'user-1',
-        userName: 'Clara',
-        userAvatarUrl: '/uploads/avatars/clara.jpg',
+        userName: 'Member A',
+        userAvatarUrl: '/uploads/avatars/member-a.jpg',
         subjectId: 'user-2',
-        subjectName: 'Lennon',
+        subjectName: 'Member C',
         subjectAvatarUrl: null,
         title: 'Musculação',
         activityCategoryLabel: 'Musculação',
-        photoUrl: '/uploads/events/lennon-gym.jpg',
+        photoUrl: '/uploads/events/member-c-gym.jpg',
         startTime: '2026-10-10T12:00:00.000Z',
         endTime: '2026-10-10T13:00:00.000Z',
         isAllDay: false,
@@ -282,13 +282,13 @@ describe('PhysicalActivityWidget', () => {
 
     renderWidget();
 
-    expect(screen.getByText('Clara')).toBeTruthy();
-    expect(screen.getByText('Lennon')).toBeTruthy();
+    expect(screen.getByText('Member A')).toBeTruthy();
+    expect(screen.getByText('Member C')).toBeTruthy();
 
-    // O avatar da Clara deve usar sua foto, mas o do Lennon (sem foto própria) não deve herdar a foto da Clara
-    const claraAvatarImg = screen.getByAltText('Clara') as HTMLImageElement;
-    expect(claraAvatarImg.getAttribute('src')).toBe('/uploads/avatars/clara.jpg');
-    expect(screen.queryByAltText('Lennon')).toBeNull();
+    // O avatar de Member A deve usar sua foto, mas o de Member C (sem foto própria) não deve herdar a foto de Member A
+    const memberAAvatarImg = screen.getByAltText('Member A') as HTMLImageElement;
+    expect(memberAAvatarImg.getAttribute('src')).toBe('/uploads/avatars/member-a.jpg');
+    expect(screen.queryByAltText('Member C')).toBeNull();
   });
 
   it('deve renderizar layout Polaroid sem foto com proporção aspect-[4/3] e permitir navegar entre semanas indicando dias esperados (scheduled)', () => {
@@ -296,7 +296,7 @@ describe('PhysicalActivityWidget', () => {
       id: 'event-no-photo',
       eventId: 'event-no-photo',
       userId: 'user-1',
-      userName: 'Clara',
+      userName: 'Member A',
       title: 'Musculação',
       activityCategoryLabel: 'Musculação',
       durationMinutes: 45,

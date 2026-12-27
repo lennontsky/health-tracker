@@ -69,7 +69,7 @@ describe('ETL Transformers & Validators', () => {
     it('deve preservar strings normais e timestamps ISO-8601 inalterados', () => {
       const iso = '2026-10-22T14:30:00.000Z';
       expect(transformValue('mood_logs', 'logged_at', iso)).toBe(iso);
-      expect(transformValue('users', 'name', 'Lennon')).toBe('Lennon');
+      expect(transformValue('users', 'name', 'Member A')).toBe('Member A');
     });
   });
 

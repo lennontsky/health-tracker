@@ -501,15 +501,15 @@ export function DesignSystemPage() {
             </h3>
             <div className="flex flex-wrap items-end gap-4">
               <div className="flex flex-col items-center gap-1">
-                <UserAvatar name="Lennon" size="sm" />
+                <UserAvatar name="Alex" size="sm" />
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">sm</span>
               </div>
               <div className="flex flex-col items-center gap-1">
-                <UserAvatar name="Lennon Miranda" size="md" />
+                <UserAvatar name="Alex Rivera" size="md" />
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">md</span>
               </div>
               <div className="flex flex-col items-center gap-1">
-                <UserAvatar name="Stella" size="lg" />
+                <UserAvatar name="Sam" size="lg" />
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">lg</span>
               </div>
               <div className="flex flex-col items-center gap-1">

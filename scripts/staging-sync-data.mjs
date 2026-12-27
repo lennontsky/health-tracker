@@ -62,8 +62,8 @@ export function resolveBackupSearchDirs({
     path.resolve('data', 'backups'),
     '/opt/health-tracker/data/backups',
     '/mnt/storage/backups/health-tracker',
-    'C:\\Users\\clara\\dev\\pessoal\\prod\\health-tracker\\data\\backups',
-    '/c/Users/clara/dev/pessoal/prod/health-tracker/data/backups',
+    'C:\\health-tracker\\prod\\data\\backups',
+    '/c/health-tracker/prod/data/backups',
   ].filter(Boolean);
 
   return Array.from(new Set(dirs));

@@ -49,8 +49,8 @@ describe('Meals Service with Items & Tags integration', () => {
         id: 'm1',
         userId: 'user-1',
         category: 'lunch',
-        description: 'AlmoÃ§o saudÃ¡vel',
-        tags: ['Alta proteÃ­na'],
+        description: 'Almoço saudável',
+        tags: ['Alta proteína'],
         eatenAt: new Date().toISOString(),
         items: [
           {
@@ -76,7 +76,7 @@ describe('Meals Service with Items & Tags integration', () => {
 
     vi.mocked(db.query.meals.findMany).mockResolvedValueOnce(mockMeals as any);
 
-    const result = await listMeals('user-1', undefined, 'alta proteÃ­na');
+    const result = await listMeals('user-1', undefined, 'alta proteína');
     expect(result).toHaveLength(1);
     expect(result[0].id).toBe('m1');
     expect(db.query.meals.findMany).toHaveBeenCalled();
@@ -87,13 +87,13 @@ describe('Meals Service with Items & Tags integration', () => {
       id: 'm1',
       userId: 'user-1',
       category: 'lunch',
-      description: 'AlmoÃ§o',
+      description: 'Almoço',
       eatenAt: new Date().toISOString(),
       items: [
         {
           id: 'item-1',
           mealId: 'm1',
-          name: 'MaÃ§Ã£',
+          name: 'Maçã',
           amount: 1,
           unit: 'unit',
         },
@@ -112,8 +112,8 @@ describe('Meals Service with Items & Tags integration', () => {
       id: 'm1',
       userId: 'user-1',
       category: 'breakfast',
-      description: 'CafÃ© da manhÃ£',
-      tags: ['Alta proteÃ­na'],
+      description: 'Café da manhã',
+      tags: ['Alta proteína'],
       photoPath: null,
       eatenAt: new Date().toISOString(),
     };
@@ -147,8 +147,8 @@ describe('Meals Service with Items & Tags integration', () => {
       'user-1',
       {
         category: 'breakfast',
-        description: 'CafÃ© da manhÃ£',
-        tags: ['Alta proteÃ­na'],
+        description: 'Café da manhã',
+        tags: ['Alta proteína'],
         items: [
           {
             recipeId: 'rec-1',

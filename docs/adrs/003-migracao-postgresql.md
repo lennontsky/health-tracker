@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-10-22  
-**Decisores:** Lennon Miranda, Clara Anna Miranda  
+**Decisores:** Core Maintainers  
 **Épica:** [#240](https://github.com/lennontsky/health-tracker/issues/240) | **Tasks:** [#242](https://github.com/lennontsky/health-tracker/issues/242), [#243](https://github.com/lennontsky/health-tracker/issues/243), [#244](https://github.com/lennontsky/health-tracker/issues/244), [#245](https://github.com/lennontsky/health-tracker/issues/245)
 
 ---

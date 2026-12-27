@@ -109,7 +109,7 @@ describe('Appointments Service', () => {
 
     const result = await createAppointment('user-123', {
       specialty: 'Dermatologia',
-      professionalName: 'Dra. Clara',
+      professionalName: 'Dra. Silva',
       appointmentAt: '2026-10-10T09:00:00.000Z',
     });
 
