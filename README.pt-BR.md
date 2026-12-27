@@ -209,8 +209,8 @@ Todos os sprites e texturas visuais são **100% open-source** e servidos localme
 ## 🌌 Universo Self-Hosted (Projetos Irmãos)
 
 - 💸 **[finance-tracker](https://github.com/lennontsky/finance-tracker)** — *O spin-off financeiro onde cada boleto pago e cada meta batida recebe o tratamento pirotécnico devido.*
-- 🤖 **[homolab_bot](https://github.com/lennontsky/homolab_bot)** — *O bot-mordomo 24/7 do servidor doméstico: monitora, alerta e executa comandos no homelab.*
-- 🔎 **[tabs-finder](https://github.com/lennontsky/tabs-finder)** — *Porque ninguém merece procurar uma coisa importante no meio do caos.*
+- 🤖 **[homelab-bot](https://github.com/lennontsky/homelab-bot)** — *O bot-mordomo 24/7 do servidor doméstico: monitora, alerta e executa comandos no homelab.*
+- 🔎 **[tab-finder](https://github.com/lennontsky/tab-finder)** — *Porque ninguém merece procurar uma coisa importante no meio do caos.*
 
 ---
 

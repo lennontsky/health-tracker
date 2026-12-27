@@ -209,8 +209,8 @@ All sprites and visual textures are **100% open-source** and served locally from
 ## 🌌 Self-Hosted Universe (Sister Projects)
 
 - 💸 **[finance-tracker](https://github.com/lennontsky/finance-tracker)** — *The finance spin-off where every paid bill and reached goal gets the pyrotechnic respect it deserves.*
-- 🤖 **[homolab_bot](https://github.com/lennontsky/homolab_bot)** — *The 24/7 home-server butler bot that monitors, alerts, and runs homelab commands.*
-- 🔎 **[tabs-finder](https://github.com/lennontsky/tabs-finder)** — *Because nobody deserves to hunt for something important in the middle of chaos.*
+- 🤖 **[homelab-bot](https://github.com/lennontsky/homelab-bot)** — *The 24/7 home-server butler bot that monitors, alerts, and runs homelab commands.*
+- 🔎 **[tab-finder](https://github.com/lennontsky/tab-finder)** — *Because nobody deserves to hunt for something important in the middle of chaos.*
 
 ---
 
