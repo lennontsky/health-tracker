@@ -105,7 +105,7 @@ describe('FinancePage (Boarded-up migration notice)', () => {
     expect(backdrop.hasAttribute('inert')).toBe(true);
   });
 
-  it('derruba as tábuas uma por uma, aplica blur total no final e permite pregar tudo de volta', () => {
+  it('derruba as tábuas uma por uma sem contadores e trava no blur total ao final', () => {
     renderPage();
 
     expect(screen.queryByRole('status')).toBeNull();
@@ -114,24 +114,24 @@ describe('FinancePage (Boarded-up migration notice)', () => {
     const backdrop = screen.getByTestId('finance-legacy-backdrop');
     const knockBtn = screen.getByRole('button', { name: /Bater na madeira/i });
 
-    // 1º clique: cai 1 tábua
-    fireEvent.click(knockBtn);
-    expect(boardsContainer.querySelectorAll('[data-board-dropped="true"]').length).toBe(1);
-    expect(boardsContainer.querySelectorAll('.ht-plank-fall').length).toBe(1);
-    const firstMessage = screen.getByRole('status').textContent;
-    expect(firstMessage).toBeTruthy();
-
-    // 2º clique: caem 2 tábuas e mensagem muda
-    fireEvent.click(knockBtn);
-    expect(boardsContainer.querySelectorAll('[data-board-dropped="true"]').length).toBe(2);
-    const secondMessage = screen.getByRole('status').textContent;
-    expect(secondMessage).toBeTruthy();
-    expect(secondMessage).not.toBe(firstMessage);
-    expect(backdrop.getAttribute('data-blurred')).toBe('false');
-
-    // Demais cliques até derrubar todas as 10 tábuas
-    for (let i = 2; i < 10; i++) {
+    let previousMessage: string | null = null;
+    for (let i = 1; i <= 10; i++) {
       fireEvent.click(knockBtn);
+      expect(boardsContainer.querySelectorAll('[data-board-dropped="true"]').length).toBe(i);
+
+      if (i === 1) {
+        expect(boardsContainer.querySelectorAll('.ht-plank-fall').length).toBe(1);
+      }
+
+      const currentMessage = screen.getByRole('status').textContent;
+      expect(currentMessage).toBeTruthy();
+      expect(currentMessage).not.toMatch(/\d/);
+      expect(currentMessage).not.toBe(previousMessage);
+      previousMessage = currentMessage;
+
+      if (i < 10) {
+        expect(backdrop.getAttribute('data-blurred')).toBe('false');
+      }
     }
 
     expect(boardsContainer.querySelectorAll('[data-board-dropped="true"]').length).toBe(10);
@@ -139,14 +139,9 @@ describe('FinancePage (Boarded-up migration notice)', () => {
     expect(backdrop.className).toContain('blur-md');
     expect(screen.getByRole('status').textContent).toMatch(/borramos tudo/i);
 
-    // Botão muda para "Pregar tudo de volta" e restaura estado inicial
-    const resetBtn = screen.getByRole('button', { name: /Pregar tudo de volta/i });
-    fireEvent.click(resetBtn);
-
-    expect(boardsContainer.querySelectorAll('[data-board-dropped="false"]').length).toBe(10);
-    expect(boardsContainer.querySelectorAll('[data-board-dropped="true"]').length).toBe(0);
-    expect(backdrop.getAttribute('data-blurred')).toBe('false');
-    expect(screen.getByRole('button', { name: /Bater na madeira/i })).toBeTruthy();
+    // Sem loop: remove tanto "Bater na madeira" quanto qualquer botão de reset
+    expect(screen.queryByRole('button', { name: /Bater na madeira/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Pregar tudo de volta/i })).toBeNull();
   });
 
   it('exibe link interno para Configurações para acesso ao backup local', () => {

@@ -1,25 +1,22 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Hammer, RotateCcw, Wallet } from 'lucide-react';
+import { ExternalLink, Hammer, Wallet } from 'lucide-react';
 import { Badge, Button, Card } from '../../../components/ui';
 
 export const FINANCE_TRACKER_URL = 'https://github.com/lennontsky/finance-tracker';
 
 const DROP_MESSAGES = [
-  '🔨 Toc-toc! Ops, soltou uma tábua... (faltam 9)',
-  '🪵 Ei, vai com calma que os pregos eram de segunda mão! (faltam 8)',
-  '📦 Ecooo... só sobrou uma planilha de 2025 e muita poeira! (faltam 7)',
-  '🧾 Cuidado com as farpas! Os boletos agora moram no Finance Tracker. (faltam 6)',
-  '🚧 Metade já foi pro chão! O síndico vai reclamar do barulho... (faltam 5)',
-  '🔨 Mais uma! Você realmente quer ver o que tem atrás, né? (faltam 4)',
-  '👀 Quase lá... mas já aviso que não vai rolar lançar boleto aqui! (faltam 3)',
-  '😬 Opa, tá quase tudo no chão... (faltam 2)',
-  '😱 Segura aí, só sobrou 1 tábua segurando a fachada inteira!',
+  '🔨 Toc-toc! Ops, soltou uma tábua...',
+  '🪵 Ei, vai com calma que os pregos eram de segunda mão!',
+  '📦 Ecooo... só sobrou uma planilha empoeirada por aqui!',
+  '🧾 Cuidado com as farpas! Os boletos agora moram no Finance Tracker.',
+  '🚧 A fachada tá cedendo! O síndico vai reclamar do barulho...',
+  '🔨 Mais uma no chão! Você realmente quer ver o que tem atrás, né?',
+  '👀 Quase lá... mas já aviso que não vai rolar lançar boleto aqui!',
+  '😬 Opa, tá quase tudo desabando...',
+  '😱 Segura aí, só sobrou a última tábua segurando tudo!',
   '🫣 Achou que ia liberar o Financeiro antigo? Nada disso — borramos tudo! Vai lá pro Finance Tracker! 😂',
 ] as const;
-
-const RESET_MESSAGE =
-  '🔨 Pronto! Pregamos todas as 10 tábuas de volta (agora com prego reforçado).';
 
 interface PlankConfig {
   src: string;
@@ -277,11 +274,6 @@ export function BoardedUpFinanceOverlay({ children }: BoardedUpFinanceOverlayPro
     triggerKnockShake();
   }
 
-  function handleResetBoards() {
-    setDroppedCount(0);
-    setStatusMessage(RESET_MESSAGE);
-  }
-
   return (
     <section
       data-testid="finance-boarded-up"
@@ -395,17 +387,7 @@ export function BoardedUpFinanceOverlay({ children }: BoardedUpFinanceOverlayPro
                 <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-90" />
               </a>
 
-              {allBoardsDropped ? (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={handleResetBoards}
-                  className="py-2.5"
-                >
-                  <RotateCcw className="h-4 w-4 shrink-0" />
-                  <span>Pregar tudo de volta 🔨</span>
-                </Button>
-              ) : (
+              {!allBoardsDropped && (
                 <Button
                   type="button"
                   variant="secondary"
