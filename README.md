@@ -1,134 +1,184 @@
 # Health Tracker
 
-Um PWA para acompanhamento local e privado de humor, medicamentos, sintomas, sono, refeições, consultas médicas e calendário de compromissos com suporte a múltiplos membros e dependentes.
+**English** | [Português (BR)](README.pt-BR.md)
 
-## 🚀 Arquitetura & Stack
+A **local-first, privacy-focused Progressive Web App (PWA)** for tracking family health, mood, medications, symptoms, sleep, meals, medical appointments, routines, habits, plants, calendar events, and shared finances — built with zero cloud lock-in and zero external telemetry.
 
-Este projeto é um monorepo usando `pnpm workspaces` contendo:
-- **`apps/api`**: Back-end com [Fastify](https://fastify.dev/), [Better SQLite3](https://github.com/WiseLibs/better-sqlite3) e [Drizzle ORM](https://orm.drizzle.team/).
-- **`apps/web`**: Front-end com [React](https://react.dev/), [Vite](https://vitejs.dev/) + [VitePWA](https://vite-pwa-org.netlify.app/), [Tailwind CSS](https://tailwindcss.com/) com suporte nativo a Modo Claro/Escuro (Night Mode) e [Recharts](https://recharts.org/) para visualizações.
-- **`packages/shared`**: Tipagens e esquemas [Zod](https://zod.dev/) compartilhados entre o front-end e o back-end para manter integridade ponta a ponta.
+---
 
-## 📦 Como Rodar Localmente
+## Architecture Overview
 
-### Pré-requisitos
+```mermaid
+flowchart TB
+    subgraph Monorepo["pnpm Monorepo"]
+        Shared["packages/shared (Zod Schemas & Types)"]
+        Web["apps/web (React 18 + Vite PWA + Tailwind + Recharts)"]
+        API["apps/api (Fastify + Drizzle ORM + OpenAPI/Swagger)"]
+        Web --> Shared
+        API --> Shared
+    end
+
+    subgraph DataLayer["Data & Migration Pipeline (ADR-003)"]
+        PG[("PostgreSQL 17 (postgres:17-alpine)")]
+        Uploads["Persistent Media Volumes (uploads/)"]
+        ETL["ETL Pipeline (SQLite -> PostgreSQL + SHA-256 Checksum)"]
+        API --> PG
+        API --> Uploads
+        ETL -.->|"Cutover Migration"| PG
+    end
+
+    subgraph Environments["Multi-Environment Docker Stack"]
+        Dev["docker-compose.dev.yml (Hot-reload :5173 / :3333)"]
+        Staging["docker-compose.staging.yml (Caddy :8080 + isolated DB)"]
+        Prod["docker-compose.yml (Caddy :4242 + non-root USER node + HEALTHCHECK)"]
+    end
+
+    subgraph CICD["Zero-RCE GitHub Actions CI/CD (4 Workflows)"]
+        WF_CI["ci.yml (ubuntu-latest: arch check, build, Vitest)"]
+        WF_Clean["cleanup-branch.yml (ubuntu-latest: auto-delete merged)"]
+        WF_Rel["release-changelog.yml (ubuntu-latest: SemVer + CHANGELOG)"]
+        WF_Deploy["deploy-prod.yml (ubuntu-latest, env: production)"]
+        OpsRepo["Private Ops Repo (repository_dispatch -> Self-Hosted Runner)"]
+        WF_CI -->|"push main + success"| WF_Deploy
+        WF_Deploy -->|"OPS_DISPATCH_TOKEN"| OpsRepo
+    end
+
+    subgraph Tooling["Engineering Tooling & Governance"]
+        ADRs["docs/adrs/ (ADR-001 to ADR-003)"]
+        Arch["scripts/check-architecture.mjs"]
+        Backup["scripts/prod-backup-restore.mjs (3-2-1 Backup)"]
+        Deploy["scripts/deploy-prod.mjs (Healthcheck + Auto-Rollback)"]
+        Changelog["scripts/generate-changelog.mjs"]
+    end
+
+    WF_CI -.-> Arch
+    OpsRepo -.-> Deploy
+    Deploy --> Backup
+    Deploy --> Prod
+```
+
+---
+
+## Key Engineering Highlights
+
+- **Strict Monorepo Boundaries:** Enforced automatically in CI via `scripts/check-architecture.mjs` (`pnpm check:architecture`), verifying package isolation (`packages/shared`, `apps/api`, `apps/web`), zero remote telemetry SDKs, multi-tenant `user_id` isolation, and descriptive Drizzle migrations.
+- **PostgreSQL 17 + Drizzle ORM (ADR-003):** Migrated from SQLite to PostgreSQL 17 for concurrent multi-member writes, native UUID/JSONB typing, and atomic `pg_dump` / `pg_restore` backups, including an idempotent **SQLite → PostgreSQL ETL pipeline** (`pnpm db:etl`) with cross-validation and SHA-256 verification.
+- **Zero-RCE CI/CD Architecture:** All public workflows run exclusively on ephemeral GitHub-hosted `ubuntu-latest` runners with minimal `permissions:`. Production deployment (`deploy-prod.yml`) dispatches a `repository_dispatch` event guarded by `environment: production` and strict `event == 'push'` / `head_repository` checks to a **private ops repository** where the home-server self-hosted runner resides.
+- **Container Hardening:** Multi-stage `Dockerfile` executes as non-root `USER node` with a native Node 22 `HEALTHCHECK`. Production `docker-compose.yml` enforces fail-fast credentials (`${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}`) with no weak defaults.
+- **Multi-Environment Docker:** Isolated stacks for **Development** (`docker-compose.dev.yml`), **Staging** (`docker-compose.staging.yml` with `pnpm staging:sync-data`), and **Production** (`docker-compose.yml` behind Caddy reverse proxy).
+- **Automated Releases & Rollbacks:** Conventional Commit SemVer calculation (`scripts/generate-changelog.mjs`) plus automated pre-deploy backups and rollback on build or `/api/health` failure (`scripts/deploy-prod.mjs`).
+- **Private Remote Access:** Designed to run over a zero-port-forwarding **Tailscale + MagicDNS** mesh network.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend** | React 18, TypeScript, Vite, VitePWA, Tailwind CSS (Light/Dark), TanStack Query, Recharts |
+| **Backend** | Fastify, TypeScript, Drizzle ORM, Swagger/OpenAPI (`/docs`), CORS restricted by `WEB_ORIGIN` |
+| **Database** | PostgreSQL 17 (`postgres:17-alpine`) |
+| **Validation** | Zod schemas & shared types in `packages/shared` |
+| **Testing** | Vitest + Testing Library + Coverage |
+| **Infrastructure** | Docker, Docker Compose, Caddy reverse proxy, Tailscale (MagicDNS) |
+| **CI/CD** | GitHub Actions (`ubuntu-latest`), decoupled private ops dispatch |
+
+---
+
+## Getting Started (Local Development)
+
+### Prerequisites
 - Node.js >= 22
-- pnpm instalado (`npm i -g pnpm`)
+- pnpm (`npm i -g pnpm` or `corepack enable`)
+- Docker & Docker Compose
 
-### Instalação
-1. Clone o repositório.
-2. Instale as dependências:
+### Setup
+1. Clone the repository and install dependencies:
    ```bash
+   git clone https://github.com/lennontsky/health-tracker.git
+   cd health-tracker
    pnpm install
    ```
-3. Configure os perfis iniciais da sua família no arquivo `apps/api/src/db/seed.config.ts` (ex: adicionando parceiro(a), filhos, pets). Em seguida, crie e popule o banco de dados inicial (SQLite):
+2. Copy the example environment file (dev defaults are included):
    ```bash
-   pnpm db:generate
+   cp .env.example .env
+   ```
+3. Start the local PostgreSQL 17 container:
+   ```bash
+   pnpm db:up
+   ```
+4. Apply migrations and optionally seed sample family profiles (editable in `apps/api/src/db/seed.config.ts`):
+   ```bash
    pnpm db:migrate
    pnpm db:seed
    ```
-   > **Dica**: Estes comandos são atalhos configurados no `package.json` da raiz que redirecionam para o projeto da API (`apps/api`). Você não precisa entrar na pasta da API para rodar as migrações!
+5. Start API and Web dev servers in parallel:
+   ```bash
+   pnpm dev
+   ```
+   - **Web PWA:** `http://localhost:5173`
+   - **API & Swagger Docs:** `http://localhost:3333/docs`
 
-### Iniciando o Modo de Desenvolvimento
+---
+
+## Environments: Staging & Production
+
+### Local Staging (`docker-compose.staging.yml`)
+Test any feature branch in production-like containers on port **8080** with an isolated PostgreSQL 17 database (`health_tracker_staging` / `pgdata_staging`):
 ```bash
-pnpm dev
+pnpm staging:up          # Build and start staging
+pnpm staging:sync-data   # Optional: copy latest prod backup into staging
+pnpm staging:logs        # Tail container logs
+pnpm staging:down        # Stop staging stack
 ```
-Isso iniciará:
-- A API na porta `3333` (com Swagger disponível em `http://localhost:3333/docs`)
-- O Vite na porta `5173`
-- Ao final, o terminal exibirá as URLs para acessar o PWA no celular usando a mesma rede Wi-Fi ou pelo endereço mDNS dinâmico.
 
-## 🌍 Ambientes de Execução: Desenvolvimento vs. Produção Local
+### Local Production (`docker-compose.yml`)
+Runs behind Caddy on port **4242** (configurable via `PROD_PORT`) as non-root `USER node` with container `HEALTHCHECK`.
 
-### Ambiente de Desenvolvimento (Hot-reload)
-Ideal para programar e testar alterações rapidamente.
-- O Front-end roda na porta **5173** (com fallback caso ocupada).
-- A API roda na porta **3333**.
-- **Como iniciar:**
-  ```bash
-  pnpm dev
-  ```
-  Isso levantará os servidores e exibirá no terminal as URLs para acesso via celular ou computador.
+> **Important:** Production enforces fail-fast secrets. Set a strong `POSTGRES_PASSWORD` in your `.env` file before starting.
 
-### Ambiente de Produção Local (Docker)
-Ideal para rodar a aplicação em casa de forma definitiva (ex: Raspberry Pi, NAS ou servidor doméstico), servindo a versão já compilada (mais rápida e leve).
-- A aplicação toda roda na porta padrão **80** (gerenciada via Caddy reverse proxy no Docker Compose).
-- O banco de dados utilizado é o **SQLite**. O SQLite é um banco de dados poderoso mas muito simples: ele é baseado em arquivo, não exigindo que você rode uma instância de banco de dados separada (como PostgreSQL ou MySQL) nem que configure usuários/senhas. 
-- **Persistência Segura:** Em produção, os dados da aplicação e o banco SQLite ficam salvos num "Volume" mapeado na sua máquina (na pasta `./data/sqlite`). Isso garante que os dados não sejam perdidos caso o container do Docker reinicie ou seja atualizado!
-- **Como iniciar:**
-  ```bash
-  pnpm prod:up
-  ```
-  O aplicativo estará disponível em `http://localhost` (ou IP da máquina na rede local: `http://<ip-do-servidor>`).
+```bash
+pnpm prod:up             # Build & start production stack
+pnpm prod:deploy         # Pull main, backup DB + uploads, rebuild, healthcheck, auto-rollback
+pnpm prod:backup         # Create PostgreSQL .dump + uploads.tar.gz (+ optional 3-2-1 mirror)
+pnpm prod:restore        # Restore latest backup + uploads archive
+pnpm prod:down           # Stop production containers
+```
 
-- **Como parar:**
-  ```bash
-  pnpm prod:down
-  ```
+---
 
-- **Como atualizar a produção com a `main` em 1 comando (`prod:deploy`):**
-  ```bash
-  pnpm prod:deploy
-  ```
-  *(ou `bash scripts/deploy-prod.sh` no Git Bash)*
-  Mesmo rodando de dentro da pasta de desenvolvimento (`~/dev/pessoal/health-tracker`), o script:
-  1. Verifica se o **Docker Desktop** está rodando (e o inicia automaticamente se estiver fechado).
-  2. Acessa o diretório de produção (`C:\Users\clara\dev\pessoal\prod\health-tracker`, configurável via `HT_PROD_DIR`) e atualiza a branch `main` (`git pull --ff-only origin main`).
-  3. Faz backup preventivo automático do banco SQLite em `data/backups/` (mantendo os últimos 5 backups).
-  4. Executa `docker compose down` + `docker compose up -d --build` e exibe o banner com os IPs de acesso na rede local.
+## Automation Scripts & Verification
 
-### Ambiente de Homologação Local (Staging Pré-Merge)
-Ideal para testar qualquer branch local antes de abrir PR ou mergear na `main`, rodando em contêineres Docker idênticos a produção sem interferir na produção ativa:
-- Roda na porta **8080** (via Caddy reverse proxy) e com banco PostgreSQL 17 isolado (`health_tracker_staging` / `pgdata_staging`).
-- **Como iniciar:**
-  ```bash
-  pnpm staging:up
-  ```
-  Disponível em `http://localhost:8080` (ou `http://<ip-da-maquina>:8080` no celular pelo mesmo Wi-Fi).
-- **Como sincronizar dados reais de produção para teste (opcional):**
-  ```bash
-  pnpm staging:sync-data
-  ```
-- **Como ver logs e parar:**
-  ```bash
-  pnpm staging:logs
-  pnpm staging:down
-  ```
+| Command | Purpose |
+| :--- | :--- |
+| `pnpm check:architecture` | Audits monorepo boundaries, local-first compliance, `user_id` isolation & migration naming |
+| `pnpm build` | Builds `packages/shared`, `apps/api`, and `apps/web` |
+| `pnpm test` | Runs Vitest unit tests with coverage across the monorepo |
+| `pnpm db:etl` | Runs the `SQLite -> PostgreSQL 17` ETL migration tool |
+| `pnpm release:changelog` | Calculates SemVer bump and prepends release notes to `CHANGELOG.md` |
 
-## 🔒 Acesso Remoto Seguro (Tailscale & MagicDNS)
+---
 
-Para acessar o **Health Tracker** fora de casa (no 4G/5G ou Wi-Fi externo) com segurança total e sem expor portas na internet:
+## Documentation
 
-1. **Instale o Tailscale** no computador/servidor hospedeiro e no seu smartphone.
-2. **Autentique ambos os dispositivos** na mesma conta (Tailnet).
-3. **Ative o MagicDNS** no painel de administração do Tailscale.
-4. Acesse pelo celular ou navegador usando o hostname (ex: `http://sistema-zinho`).
+- [Infrastructure, Tailscale & Backup Guide](docs/infra.md)
+- [Zero-RCE Private Ops Runner Guide](docs/guides/deploy-prod-runner.md)
+- [24/7 Home Server Migration Guide](docs/guides/home-server-migration.md)
+- [Architecture Decision Records (`docs/adrs/`)](docs/adrs/)
+  - [ADR-001: Global Subject Filter](docs/adrs/001-filtro-global-subject.md)
+  - [ADR-002: Calendar & Tag System](docs/adrs/002-calendario-e-sistema-de-tags.md)
+  - [ADR-003: Migration from SQLite to PostgreSQL 17](docs/adrs/003-migracao-postgresql.md)
 
-> 📖 Para ver o guia completo de instalação do Tailscale e como trocar o hostname no futuro, acesse o guia de infraestrutura em [`docs/infra.md`](docs/infra.md).
+---
 
-## 💾 Backup e Migração do Banco de Dados (SQLite)
+## Contribution Rules
 
-Os dados da sua família ficam salvos com segurança em um arquivo local no caminho `./data/sqlite/health-tracker.db`.
+- Follow **Conventional Commits** (`feat(scope): ...`, `fix(scope): ...`).
+- Branch naming: `<type>/issue-<number>/<short-name>` (e.g., `feat/issue-42/appointments-attachments`).
+- Every Pull Request targeting `main` must reference its associated issue (`Closes #<number>`).
 
-- **Backup Automático no Deploy:** Sempre que você roda `pnpm prod:deploy`, um backup com timestamp é criado automaticamente em `./data/backups/` (mantendo as 5 versões mais recentes).
-- **Backup Manual:** Basta copiar a pasta `./data/sqlite` para um pendrive, HD externo ou serviço de nuvem privada.
-- **Restauração / Migração para novo servidor:** Instale o Docker no novo servidor, copie a pasta `./data/sqlite` para a raiz do repositório no novo servidor e execute `pnpm prod:up`.
+---
 
-> 📖 Para scripts de backup automático e instruções detalhadas de migração para servidores 24/7, consulte [`docs/infra.md`](docs/infra.md).
+## AI Agent Skills
 
-## 🛡️ Regras de Contribuição (Git & PRs)
-
-- Use Conventional Commits (`feat(modulo): ...`, `fix(modulo): ...`).
-- Crie branches semânticas seguindo o padrão obrigatório: `<tipo>/issue-<numero_da_issue>/<nome-da-branch>` (ex: `feat/issue-42/consultas-anexos`, `fix/issue-15/score-humor`).
-- **IMPORTANTE:** Nenhum Pull Request (PR) pode ser mergeado na branch `main` se não tiver uma issue associada. Inclua `Closes #<numero_da_issue>` no corpo do seu PR.
-
-## 🤖 Agent Skills
-
-Este repositório possui Skills customizadas (em `.agents/skills`) para padronizar o comportamento dos Agentes Autônomos de IA que atuam no repositório:
-
-- **`bug-to-backlog`**: Atua como QA/Triagem. Recebe relatos de erros, investiga o impacto no código interativamente e estrutura uma Issue oficial de *Bug* com passos de reprodução, expectativa, logs, causa raiz provável e sugestão de prioridade (`Refine` ou `Ready`).
-- **`idea-to-backlog`**: Atua como Product Manager. Realiza o "discovery" de ideias vagas com o usuário, refinando requisitos de banco de dados, UX e MVP antes de criar uma Issue oficial de nova *Feature*.
-- **`refine-issue` / `develop-issue` / `resolve-issue`**: Guiam o refinamento e desenvolvimento de código seguindo o fluxo do GitHub Projects (`Dump` -> `Refine` -> `Ready` -> `In Progress` -> `Waiting for Review`).
-- **`address-feedback`**: Usa feedbacks apontados pelo usuário no PR em revisão e garante o conserto local da branch e o push atualizado.
-- **`validate-architecture`**: Audita a branch atual contra os 4 pilares arquiteturais do monorepo antes de abrir PRs.
-- **`deploy-prod`**: Atualiza o ambiente de produção local (`C:\Users\clara\dev\pessoal\prod\health-tracker`) sincronizando a `main`, iniciando o Docker Desktop automaticamente se estiver fechado, fazendo backup do SQLite e recriando os containers (`prod:down` + `prod:up`).
+Custom agent workflows in `.agents/skills/` standardize issue triage, refinement, implementation, architecture validation, and deployment (`bug-to-backlog`, `idea-to-backlog`, `refine-issue`, `develop-issue`, `address-feedback`, `validate-architecture`, `deploy-prod`).

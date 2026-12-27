@@ -115,7 +115,7 @@ export async function createEvent(userId: string, data: EventInput) {
   const now = new Date().toISOString();
   const familyId = await getUserFamilyId(userId);
 
-  // Verifica se a tag associada Ã© a tag do sistema "SaÃºde"
+  // Verifica se a tag associada é a tag do sistema "Saúde"
   let isHealthTag = false;
   let selectedTag = null;
   if (data.tagId) {
@@ -125,8 +125,8 @@ export async function createEvent(userId: string, data: EventInput) {
     }
   }
 
-  // Regra de integraÃ§Ã£o: Se a tag for "SaÃºde", cria diretamente uma Consulta MÃ©dica (appointment) agendada
-  // sem duplicar em events, para que exista unicamente na aba Consultas e no CalendÃ¡rio!
+  // Regra de integração: Se a tag for "Saúde", cria diretamente uma Consulta Médica (appointment) agendada
+  // sem duplicar em events, para que exista unicamente na aba Consultas e no Calendário!
   if (isHealthTag) {
     const [apt] = await db
       .insert(appointments)
@@ -307,7 +307,7 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
       return { id: cleanId };
     }
 
-    // Caso contrÃ¡rio, trunca o evento recorrente atÃ© o dia anterior Ã  ocorrÃªncia excluÃ­da
+    // Caso contrário, trunca o evento recorrente até o dia anterior à ocorrência excluída
     if (existing.recurrenceRule) {
       try {
         const rule = JSON.parse(existing.recurrenceRule);
@@ -353,7 +353,7 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
 
         return { id: cleanId };
       } catch (err) {
-        console.error('Falha ao registrar exceÃ§Ã£o de recorrÃªncia ao excluir escopo this:', err);
+        console.error('Falha ao registrar exceção de recorrência ao excluir escopo this:', err);
       }
     }
   }
@@ -367,7 +367,7 @@ export async function deleteEvent(userId: string, id: string, scope?: string, fr
 }
 
 // ---------------------------------------------------------------------------
-// ReaÃ§Ãµes a Eventos e Atividades FÃ­sicas (Issue #161)
+// Reações a Eventos e Atividades Físicas (Issue #161)
 // ---------------------------------------------------------------------------
 
 export async function addEventReaction(
@@ -381,7 +381,7 @@ export async function addEventReaction(
   });
   if (!event) return null;
 
-  // Verifica se o usuÃ¡rio jÃ¡ reagiu com este emoji para este evento
+  // Verifica se o usuário já reagiu com este emoji para este evento
   const existing = await db.query.eventReactions.findFirst({
     where: and(
       eq(eventReactions.eventId, eventId),

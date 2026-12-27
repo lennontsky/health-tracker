@@ -11,8 +11,8 @@ Uma dúvida muito comum ao instalar o aplicativo no celular (PWA) é: *"Onde fic
 ```mermaid
 flowchart LR
     subgraph Casa["🏠 Sua Casa / Rede Tailscale Privada"]
-        subgraph Server["🖥️ Servidor Doméstico 24/7 (sistema-zinho)"]
-            Caddy["🌐 Caddy Reverse Proxy (:80)"]
+        subgraph Server["🖥️ Servidor Doméstico 24/7 (home-server)"]
+            Caddy["🌐 Caddy Reverse Proxy (:4242)"]
             API["⚙️ Fastify API + Frontend Web"]
             PG[("🐘 PostgreSQL 17\n(Volume Docker: pgdata)")]
             Uploads["🖼️ Pasta Física de Mídia\n(data/sqlite/uploads/)"]
@@ -21,8 +21,8 @@ flowchart LR
         USB["🔌 Pendrive / Outro PC na Rede\n(Espelho HT_BACKUP_MIRROR_DIR)"]
     end
 
-    Phone1["📱 Celular Clara (PWA)"] <-->|"Tailscale (http://sistema-zinho)"| Caddy
-    Phone2["📱 Celular Stella (PWA)"] <-->|"Tailscale (http://sistema-zinho)"| Caddy
+    Phone1["📱 Celular Membro A (PWA)"] <-->|"Tailscale (http://home-server:4242)"| Caddy
+    Phone2["📱 Celular Membro B (PWA)"] <-->|"Tailscale (http://home-server:4242)"| Caddy
     Caddy --> API
     API --> PG
     API --> Uploads
@@ -36,7 +36,7 @@ flowchart LR
    - O celular funciona apenas como uma **janela visual leve**.
    - Ele guarda somente o cache das telas (HTML/CSS/JS, cerca de **2 MB a 5 MB**) e o seu token de login.
    - **Nenhuma foto e nenhum banco de dados ocupam espaço no celular.** Quando você tira foto de um prato ou polaroid, o navegador comprime a imagem para formato `.webp` e envia direto para o servidor doméstico.
-2. **No Servidor Doméstico (`sistema-zinho`):**
+2. **No Servidor Doméstico (`home-server`):**
    - Tudo que é precioso mora em **dois lugares** dentro do servidor:
      1. **Banco de Dados Relacional (`PostgreSQL 17`)**: Guarda usuários, hábitos, ciclos, refeições, finanças, sintomas, consultas e os *caminhos* das fotos.
      2. **Pasta Física de Uploads (`data/sqlite/uploads/`)**: Guarda os arquivos reais de imagem (`avatars/`, `meals/`, `appointments/`, `events/`).
@@ -95,15 +95,15 @@ Para que o servidor ligue sozinho quando a energia elétrica voltar após um apa
 
 ## 📦 3. Passo a Passo da Migração Sem Perda de Dados
 
-Realizaremos a migração em **paralelo**: o servidor novo será configurado e testado enquanto o seu PC antigo (`TRANSFORMER`) continua funcionando normalmente. Você só desligará o antigo quando o novo estiver 100% validado!
+Realizaremos a migração em **paralelo**: o servidor novo será configurado e testado enquanto o seu PC antigo (`OLD-PC`) continua funcionando normalmente. Você só desligará o antigo quando o novo estiver 100% validado!
 
-### Fase A — No Computador Antigo (`TRANSFORMER`)
+### Fase A — No Computador Antigo (`OLD-PC`)
 
 1. Abra o terminal na pasta do repositório e gere um pacote completo de backup atualizado:
    ```powershell
    pnpm prod:backup
    ```
-2. O script salvará dois arquivos na pasta `data\backups\` do diretório de produção (`C:\Users\clara\dev\pessoal\prod\health-tracker\data\backups\`):
+2. O script salvará dois arquivos na pasta `data\backups\` do diretório de produção (`C:\health-tracker\prod\data\backups\`):
    - 📄 `health-tracker-YYYYMMDD-HHMMSS.dump` *(Banco PostgreSQL completo)*
    - 🗂️ `health-tracker-YYYYMMDD-HHMMSS.uploads.tar.gz` *(Todas as fotos de perfil, refeições, consultas e polaroids)*
 3. Copie esses **2 arquivos** (e anote os valores do seu arquivo `.env` de produção) para um pendrive ou pasta compartilhada na rede.
@@ -138,12 +138,12 @@ Realizaremos a migração em **paralelo**: o servidor novo será configurado e t
    Copy-Item .env.example .env
    notepad .env
    ```
-   Ajuste no `.env` as mesmas credenciais de produção e defina o `HT_PROD_DIR`:
+   Ajuste no `.env` as credenciais fortes de produção e defina o `HT_PROD_DIR`:
    ```env
    POSTGRES_USER=health
-   POSTGRES_PASSWORD=health123
+   POSTGRES_PASSWORD=<STRONG_PASSWORD>
    POSTGRES_DB=health_tracker
-   DATABASE_URL=postgres://health:health123@postgres:5432/health_tracker
+   DATABASE_URL=postgres://health:<STRONG_PASSWORD>@postgres:5432/health_tracker
    HT_PROD_DIR=C:\health-tracker\prod
    ```
 
@@ -168,29 +168,29 @@ Realizaremos a migração em **paralelo**: o servidor novo será configurado e t
 
 ### Fase C — Validação Paralela (Antes de Virar a Chave)
 
-1. No próprio servidor doméstico, abra o navegador em **`http://localhost`** e verifique:
-   - Se o login da Clara e da Stella funciona normalmente.
+1. No próprio servidor doméstico, abra o navegador em **`http://localhost:4242`** e verifique:
+   - Se o login dos membros da família funciona normalmente.
    - Se os hábitos, refeições e histórico aparecem completos.
    - Se as fotos de avatar, refeições e polaroids carregam perfeitamente.
-2. Descubra o IP do servidor na rede local (`ipconfig` ou o IP do Tailscale `100.x.y.z`) e abra `http://<IP-DO-SERVIDOR>` pelo celular para confirmar que responde rápido.
+2. Descubra o IP do servidor na rede local (`ipconfig` ou o IP do Tailscale `100.x.y.z`) e abra `http://<IP-DO-SERVIDOR>:4242` pelo celular para confirmar que responde rápido.
 
 ---
 
 ## 🔄 4. Virada de Chave (Cutover): Tailscale & GitHub Runner
 
-Agora que o servidor novo está validado e com todos os dados, vamos apontar o endereço `http://sistema-zinho` e o deploy automático para ele!
+Agora que o servidor novo está validado e com todos os dados, vamos apontar o endereço `http://home-server:4242` e o deploy automático para ele!
 
-### 4.1. Transferir o Nome `sistema-zinho` no Tailscale
+### 4.1. Transferir o Nome `home-server` no Tailscale
 Para que ninguém precise trocar o ícone do aplicativo na tela inicial do celular:
-1. No computador antigo (`TRANSFORMER`), pare os containers de produção:
+1. No computador antigo (`OLD-PC`), pare os containers de produção:
    ```powershell
-   cd C:\Users\clara\dev\pessoal\prod\health-tracker
+   cd C:\health-tracker\prod
    pnpm prod:down
    ```
 2. Abra o painel do Tailscale ([login.tailscale.com/admin/machines](https://login.tailscale.com/admin/machines)).
-3. Localize a máquina antiga (`sistema-zinho`), clique nos `...` > **Edit machine name** e mude para `pc-clara-dev`.
-4. Localize a máquina do **Novo Servidor Doméstico**, clique nos `...` > **Edit machine name** e defina como **`sistema-zinho`**.
-5. Nos celulares, desligue e ligue a chavinha do app Tailscale (isso limpa o cache de DNS imediatamente). Abra `http://sistema-zinho` e pronto: você já está navegando no novo servidor!
+3. Localize a máquina antiga (`home-server`), clique nos `...` > **Edit machine name** e mude para `dev-workstation`.
+4. Localize a máquina do **Novo Servidor Doméstico**, clique nos `...` > **Edit machine name** e defina como **`home-server`**.
+5. Nos celulares, desligue e ligue a chavinha do app Tailscale (isso limpa o cache de DNS imediatamente). Abra `http://home-server:4242` e pronto: você já está navegando no novo servidor!
 
 ### 4.2. Migrar o GitHub Actions Self-Hosted Runner
 Para que os deploys automáticos aconteçam no novo servidor:
@@ -214,14 +214,14 @@ Para que os deploys automáticos aconteçam no novo servidor:
    [System.Environment]::SetEnvironmentVariable('HT_PROD_DIR', 'C:\health-tracker\prod', 'Machine')
    ```
 
-3. **Desative o Runner no PC Antigo (`TRANSFORMER`):**
-   - Abra os Serviços do Windows (`services.msc`) no PC antigo, procure `GitHub Actions Runner (lennontsky-health-tracker.TRANSFORMER)`, clique em **Parar** e mude o tipo de inicialização para **Desativado**.
+3. **Desative o Runner no PC Antigo (`OLD-PC`):**
+   - Abra os Serviços do Windows (`services.msc`) no PC antigo, procure `GitHub Actions Runner (lennontsky-health-tracker-ops.OLD-PC)`, clique em **Parar** e mude o tipo de inicialização para **Desativado**.
 
-4. **Instale e Registre o Runner no Novo Servidor:**
-   - No GitHub, vá em **Settings > Actions > Runners > New self-hosted runner** (Windows x64) e copie o token.
+4. **Instale e Registre o Runner no Repositório Privado de Ops (`health-tracker-ops`):**
+   - No GitHub, dentro do repositório **privado** `lennontsky/health-tracker-ops`, vá em **Settings > Actions > Runners > New self-hosted runner** e copie o token. *(Nunca registre um self-hosted runner diretamente em repositório público!)*
    - No novo servidor (`C:\actions-runner`), registre com a label `health-tracker-prod`:
      ```powershell
-     .\config.cmd --url https://github.com/lennontsky/health-tracker --token <SEU_TOKEN> --labels self-hosted,health-tracker-prod --name "ht-home-server" --replace --runasservice
+     .\config.cmd --url https://github.com/lennontsky/health-tracker-ops --token <SEU_TOKEN> --labels self-hosted,health-tracker-prod --name "ht-home-server" --replace --runasservice
      ```
 
 ---
@@ -235,7 +235,7 @@ Para que os deploys automáticos aconteçam no novo servidor:
 Para proteger a memória da família **sem depender de Google Drive, AWS ou iCloud**, usamos o recurso de **Espelhamento Externo (`HT_BACKUP_MIRROR_DIR`)** já embutido nos nossos scripts!
 
 ### 5.1. Configurar um Pendrive Dedicado ou Pasta de Rede
-1. Espete um Pendrive simples (ex: 16 GB ou 32 GB) numa porta USB traseira do servidor doméstico (suponha que ele receba a letra `E:\`), **ou** crie uma pasta compartilhada no seu PC de uso diário (`\\PC-CLARA\BackupsHealthTracker`).
+1. Espete um Pendrive simples (ex: 16 GB ou 32 GB) numa porta USB traseira do servidor doméstico (suponha que ele receba a letra `E:\`), **ou** crie uma pasta compartilhada no seu PC de uso diário (`\\DEV-PC\BackupsHealthTracker`).
 2. No arquivo `.env` de produção do servidor (`C:\health-tracker\prod\.env`), adicione:
    ```env
    HT_BACKUP_MIRROR_DIR=E:\Backups\HealthTracker
@@ -291,7 +291,7 @@ Graças à arquitetura em containers Docker e aos scripts `pnpm prod:backup` / `
    curl -fsSL https://get.docker.com | sh
    sudo usermod -aG docker $USER
    curl -fsSL https://tailscale.com/install.sh | sh
-   sudo tailscale up --hostname=sistema-zinho
+   sudo tailscale up --hostname=home-server
    ```
 4. **Clone o projeto e restaure o backup do pendrive:**
    ```bash

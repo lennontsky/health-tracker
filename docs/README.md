@@ -106,17 +106,17 @@ O **Health Tracker** é uma aplicação autônoma e local voltada ao acompanhame
     * Página dedicada `/listas` para CRUD completo de listas e itens.
 
 * **RF11 - Módulo Financeiro Familiar**:
-    * Gestão orçamentária e financeira 100% compartilhada entre os membros da família (Clara & Lennon), local e privada.
+    * Gestão orçamentária e financeira 100% compartilhada entre os membros da família, local e privada.
     * **Lançamento Rápido**: Registro ágil de despesas e receitas com indicação automática do autor (`created_by_user_id`), forma de pagamento (*Pix, Cartão de Crédito, Cartão de Débito, VR/VA, Dinheiro*) e vínculo opcional a dependentes/pets (ADR-001).
     * **Planejamento Orçamentário e Metas por Categoria**: Tela dedicada para definição da renda mensal familiar esperada e distribuição dos tetos por categoria (*Alimentação, Moradia, Pets, Mudança, Família, Saúde, etc.*).
     * **Visualizações Gráficas**: Gráfico de rosquinha (Donut Chart) com a fatia percentual de cada categoria no orçamento total e gráfico de barras comparando Orçado vs. Realizado.
     * **Contas Fixas & Recorrência**: Associação de contas fixas diretamente dentro de cada categoria, com cálculo de margem para gastos variáveis e ação de quitação com ajuste do valor real pago.
-    * **Extrato Consolidado**: Histórico com filtros instantâneos por autor (*Todos, Clara, Lennon*) e tipo (*Todos, Gastos, Entradas*).
+    * **Extrato Consolidado**: Histórico com filtros instantâneos por autor (*Todos, Membro A, Membro B*) e tipo (*Todos, Gastos, Entradas*).
 
 * **RF12 - Backup e Restauração de Dados em Formato JSON**:
     * Operação 100% local no navegador e na API local, sem envio de dados para terceiros.
     * **Exportação Completa**: Download de arquivo JSON padronizado (`health-tracker-backup-YYYY-MM-DD.json`) contendo todas as 23 tabelas do sistema, timestamp UTC e versão do schema.
-    * **Restauração com Dois Modos em Transação Atômica SQLite**:
+    * **Restauração com Dois Modos em Transação Atômica no Banco de Dados**:
         * **Substituir tudo (`replace`)**: Limpeza do banco respeitando ordem reversa de chaves estrangeiras e reinserção dos dados do backup.
         * **Mesclar dados (`merge`)**: Preservação dos dados locais e inclusão apenas de novos registros via `onConflictDoNothing` por ID.
     * Tela dedicada `/configuracoes` com avisos de segurança, seleção intuitiva de arquivos e invalidação global imediata de cache no TanStack Query.

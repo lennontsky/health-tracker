@@ -106,7 +106,7 @@ describe('scripts/prod-backup-restore & deploy-prod resilience', () => {
     const uploadsDir = path.join(prodSource, 'data', 'sqlite', 'uploads');
     fs.mkdirSync(path.join(uploadsDir, 'avatars'), { recursive: true });
     fs.mkdirSync(path.join(uploadsDir, 'meals'), { recursive: true });
-    fs.writeFileSync(path.join(uploadsDir, 'avatars', 'clara.webp'), 'avatar-bytes', 'utf8');
+    fs.writeFileSync(path.join(uploadsDir, 'avatars', 'member-a.webp'), 'avatar-bytes', 'utf8');
     fs.writeFileSync(path.join(uploadsDir, 'meals', 'almoco.webp'), 'meal-bytes', 'utf8');
 
     const archivePath = backupUploadsArchive(prodSource, '20261025-033000', { isDryRun: false });
@@ -120,7 +120,7 @@ describe('scripts/prod-backup-restore & deploy-prod resilience', () => {
     const restored = restoreUploadsArchive(prodTarget, archivePath!, { isDryRun: false });
     expect(restored).toBe(true);
 
-    const restoredAvatar = path.join(prodTarget, 'data', 'sqlite', 'uploads', 'avatars', 'clara.webp');
+    const restoredAvatar = path.join(prodTarget, 'data', 'sqlite', 'uploads', 'avatars', 'member-a.webp');
     const restoredMeal = path.join(prodTarget, 'data', 'sqlite', 'uploads', 'meals', 'almoco.webp');
     expect(fs.existsSync(restoredAvatar)).toBe(true);
     expect(fs.readFileSync(restoredAvatar, 'utf8')).toBe('avatar-bytes');

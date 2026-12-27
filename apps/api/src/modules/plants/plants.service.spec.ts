@@ -45,7 +45,7 @@ describe('Plants Service', () => {
       familyId: 'fam-1',
     } as any);
     vi.mocked(db.query.users.findMany).mockResolvedValue([
-      { id: 'user-1', name: 'Lennon', avatarUrl: null },
+      { id: 'user-1', name: 'Member A', avatarUrl: null },
     ] as any);
   });
 
@@ -290,7 +290,7 @@ describe('Plants Service', () => {
     });
 
     expect(created?.plantPhase).toBe('flowering');
-    expect(created?.createdByUser?.name).toBe('Lennon');
+    expect(created?.createdByUser?.name).toBe('Member A');
     expect(plantUpdateSetSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         coverPhotoUrl: '/uploads/plants/flower.jpg',
@@ -390,7 +390,7 @@ describe('Plants Service', () => {
     expect(res.updatedCount).toBe(2);
     expect(res.action).toBe('led_on');
     expect(res.logs).toHaveLength(2);
-    expect(res.logs[0].createdByUser?.name).toBe('Lennon');
+    expect(res.logs[0].createdByUser?.name).toBe('Member A');
   });
 
   it('getPlantById returns null when plant is not found in family scope', async () => {

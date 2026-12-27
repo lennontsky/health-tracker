@@ -18,8 +18,8 @@ O **Health Tracker** foi desenhado para manter os dados de saúde da sua famíli
 2. Baixe e instale o cliente Tailscale na máquina hospedeira do Docker (Windows, Linux ou macOS).
 3. Faça login e conecte o computador à sua rede privada (Tailnet).
 
-#### Passo 2: Definir o Hostname da Máquina (ex: `sistema-zinho`)
-1. No computador hospedeiro ou no painel do Tailscale, defina o nome do dispositivo como **`sistema-zinho`** (ou o nome de sua preferência).
+#### Passo 2: Definir o Hostname da Máquina (ex: `home-server`)
+1. No computador hospedeiro ou no painel do Tailscale, defina o nome do dispositivo como **`home-server`** (ou o nome de sua preferência).
 2. **Como alterar o Hostname no futuro:**
    - **No Painel Web (Tailscale Admin Console):** Vá na aba *Machines*, clique nos três pontos `...` ao lado da sua máquina, selecione *Edit machine name* e altere para o novo nome desejado.
    - **No Windows:** O Tailscale utiliza o nome do computador por padrão. Você pode renomear a máquina nas configurações do Windows (*Configurações > Sistema > Sobre > Renomear este computador*) ou ajustar a preferência no aplicativo do Tailscale.
@@ -34,19 +34,19 @@ O **Health Tracker** foi desenhado para manter os dados de saúde da sua famíli
 2. Faça login com a **mesma conta** utilizada no servidor.
 3. Ligue a chave do Tailscale no celular.
 4. Desconecte o celular do Wi-Fi (conecte ao 4G/5G) e abra o navegador no endereço:
-   - 🔗 **`http://sistema-zinho`** (ou `http://sistema-zinho.tailscale.net` se configurado o sufixo DNS completo).
-   - Como o Caddy está configurado na porta `80`, não é necessário digitar porta alguma no final da URL!
+   - 🔗 **`http://home-server:4242`** (ou `http://home-server.tailscale.net:4242` se configurado o sufixo DNS completo).
+   - Como o Caddy está configurado na porta `4242` (configurável via `PROD_PORT`), você também pode usar `PROD_PORT=80` caso deseje omitir a porta da URL!
 
 ---
 
 ## 🔄 2. Atualização Automatizada de Produção (`prod:deploy`), Cutover e Backup Completo
 
-O Health Tracker conta com deploy contínuo pós-merge através de GitHub Actions (`.github/workflows/deploy-prod.yml`) rodando via **Self-Hosted Runner** local. Para configurar o runner ou migrar para uma nova máquina, consulte o [Guia de Configuração do Runner](guides/deploy-prod-runner.md).
+O Health Tracker conta com deploy contínuo pós-merge usando o padrão **Zero-RCE Desacoplado**: o workflow público (`.github/workflows/deploy-prod.yml`) roda em `ubuntu-latest` e envia um `repository_dispatch` para um **repositório privado de operações** (`health-tracker-ops`), onde o **Self-Hosted Runner** local permanece isolado com segurança. Para configurar o runner ou migrar para uma nova máquina, consulte o [Guia de Configuração do Runner](guides/deploy-prod-runner.md).
 
 A partir da versão com suporte a múltiplos usuários concorrentes (ADR-003), o Health Tracker utiliza **PostgreSQL 17** em contêiner Docker dedicado (`postgres:17-alpine`), com dados persistidos no volume Docker `pgdata` e mídias físicas salvas em `data/sqlite/uploads/`. O banco legado SQLite (`data/sqlite/health-tracker.db`) é automaticamente migrado para o PostgreSQL na primeira execução e preservado intacto como arquivo histórico junto ao marcador `data/sqlite/.migrated-to-postgres`.
 
 ### ⚡ Deploy e Backup em 1 Comando (`pnpm prod:deploy`)
-Caso deseje atualizar o ambiente manualmente sem aguardar o workflow ou rodar um teste local de deploy na pasta de produção (`C:\Users\clara\dev\pessoal\prod\health-tracker` ou definida em `HT_PROD_DIR`):
+Caso deseje atualizar o ambiente manualmente sem aguardar o workflow ou rodar um teste local de deploy na pasta de produção (`C:\health-tracker\prod` no Windows, `/opt/health-tracker` no Linux, ou definida em `HT_PROD_DIR`):
 
 ```bash
 pnpm prod:deploy
@@ -80,12 +80,12 @@ pnpm prod:restore
 
 ## 🚀 3. Guia de Migração para um Novo Servidor 24/7
 
-Para o passo a passo completo (incluindo blindagem de energia/Auto-Logon no Windows 10/11, transferência do MagicDNS `sistema-zinho`, configuração do Runner e plano futuro para Linux Server), consulte o [**Guia Mestre: Migração e Operação do Servidor Doméstico 24/7**](guides/home-server-migration.md).
+Para o passo a passo completo (incluindo blindagem de energia/Auto-Logon no Windows 10/11, transferência do MagicDNS `home-server`, configuração do Runner e plano futuro para Linux Server), consulte o [**Guia Mestre: Migração e Operação do Servidor Doméstico 24/7**](guides/home-server-migration.md).
 
 Resumo rápido em 3 passos:
 1. **No PC antigo:** Rode `pnpm prod:backup` e copie os arquivos `.dump` e `.uploads.tar.gz` gerados em `data/backups/`.
 2. **No Novo Servidor:** Clone o repositório, configure o `.env`, cole os arquivos em `data/backups/` e execute `pnpm prod:restore` seguido de `pnpm prod:up`.
-3. **No Tailscale:** Transfira o nome `sistema-zinho` para a nova máquina para que os celulares continuem acessando a mesma URL sem reconfigurar nada!
+3. **No Tailscale:** Transfira o nome `home-server` para a nova máquina para que os celulares continuem acessando a mesma URL sem reconfigurar nada!
 
 ---
 

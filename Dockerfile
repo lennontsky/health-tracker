@@ -29,14 +29,21 @@ COPY apps/web/package.json ./apps/web/
 RUN pnpm install --prod --frozen-lockfile
 
 # Copy built assets and release metadata
-COPY --from=builder /app/CHANGELOG.md ./CHANGELOG.md
-COPY --from=builder /app/packages/shared/src ./packages/shared/src
-COPY --from=builder /app/apps/api/dist ./apps/api/dist
-COPY --from=builder /app/apps/api/drizzle ./apps/api/drizzle
-COPY --from=builder /app/apps/web/dist ./apps/web/dist
+COPY --from=builder --chown=node:node /app/CHANGELOG.md ./CHANGELOG.md
+COPY --from=builder --chown=node:node /app/packages/shared/src ./packages/shared/src
+COPY --from=builder --chown=node:node /app/apps/api/dist ./apps/api/dist
+COPY --from=builder --chown=node:node /app/apps/api/drizzle ./apps/api/drizzle
+COPY --from=builder --chown=node:node /app/apps/web/dist ./apps/web/dist
+
+# Prepare runtime directories and drop root privileges
+RUN mkdir -p /app/apps/api/data/uploads && chown -R node:node /app
+USER node
 
 # Expose port
 EXPOSE 4242
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:4242/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 # Start the API which will also serve the static frontend in production
 CMD ["pnpm", "--filter", "@health-tracker/api", "start"]

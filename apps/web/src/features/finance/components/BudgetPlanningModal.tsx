@@ -92,7 +92,7 @@ export function BudgetPlanningModal({
             className="w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-lg font-bold text-slate-900 focus:border-indigo-500 focus:outline-none dark:border-indigo-800 dark:bg-slate-950 dark:text-slate-100"
           />
           <span className="mt-1 block text-[11px] text-indigo-700 dark:text-indigo-300">
-            Soma dos salários, vales e rendas fixas de Clara & Lennon
+            Soma dos salários, vales e rendas fixas dos membros da família
           </span>
         </div>
 

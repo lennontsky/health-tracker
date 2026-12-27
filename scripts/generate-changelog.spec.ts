@@ -103,7 +103,7 @@ describe('scripts/generate-changelog & staging-sync-data', () => {
     // Cria foto na producao simulada
     const prodAvatarDir = path.join(prodDir, 'data', 'sqlite', 'uploads', 'avatars');
     fs.mkdirSync(prodAvatarDir, { recursive: true });
-    fs.writeFileSync(path.join(prodAvatarDir, 'stella.webp'), 'avatar-stella', 'utf8');
+    fs.writeFileSync(path.join(prodAvatarDir, 'member-b.webp'), 'avatar-member-b', 'utf8');
 
     const result = syncStagingUploads({
       prodDir,
@@ -112,7 +112,7 @@ describe('scripts/generate-changelog & staging-sync-data', () => {
     });
 
     expect(result.source).toBe('directory');
-    expect(fs.existsSync(path.join(stagingUploadsDir, 'avatars', 'stella.webp'))).toBe(true);
-    expect(fs.readFileSync(path.join(stagingUploadsDir, 'avatars', 'stella.webp'), 'utf8')).toBe('avatar-stella');
+    expect(fs.existsSync(path.join(stagingUploadsDir, 'avatars', 'member-b.webp'))).toBe(true);
+    expect(fs.readFileSync(path.join(stagingUploadsDir, 'avatars', 'member-b.webp'), 'utf8')).toBe('avatar-member-b');
   });
 });

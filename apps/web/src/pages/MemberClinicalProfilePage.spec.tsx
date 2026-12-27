@@ -38,7 +38,7 @@ describe('MemberClinicalProfilePage', () => {
 
     vi.mocked(familyHooks.useFamily).mockReturnValue({
       data: {
-        members: [{ id: memberId, name: 'Clara', role: 'admin', familyId: 'fam-1', createdAt: '2026-10-01T00:00:00.000Z' }],
+        members: [{ id: memberId, name: 'Member A', role: 'admin', familyId: 'fam-1', createdAt: '2026-10-01T00:00:00.000Z' }],
         dependents: [],
       },
       isLoading: false,
@@ -115,7 +115,7 @@ describe('MemberClinicalProfilePage', () => {
   it('deve exibir cabeçalho do membro, histórico biométrico e resumo médico filtrado por subjectId', () => {
     renderPage();
 
-    expect(screen.getByText('Ficha Clínica — Clara')).toBeTruthy();
+    expect(screen.getByText('Ficha Clínica — Member A')).toBeTruthy();
     expect(biometricsHooks.useBiometrics).toHaveBeenCalledWith(memberId);
     expect(medicationsHooks.useMedications).toHaveBeenCalledWith(memberId);
     expect(appointmentsHooks.useAppointments).toHaveBeenCalledWith(undefined, memberId);

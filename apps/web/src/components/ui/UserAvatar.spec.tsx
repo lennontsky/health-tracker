@@ -12,7 +12,7 @@ describe('UserAvatar', () => {
     expect(getInitials('')).toBe('');
     expect(getInitials('Ana')).toBe('AN');
     expect(getInitials('João Silva')).toBe('JS');
-    expect(getInitials('Maria Clara Santos')).toBe('MS');
+    expect(getInitials('Maria Silva Santos')).toBe('MS');
   });
 
   it('renderiza imagem quando avatarUrl é fornecido', () => {

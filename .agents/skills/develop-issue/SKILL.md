@@ -10,7 +10,7 @@ Siga este passo a passo para implementar uma solução já refinada:
 - Confirme que a issue possui um plano de implementação aprovado nos comentários ou descrição.
 - Identifique o desenvolvedor responsável pela execução:
   - Verifique a conta do GitHub autenticada no CLI (`gh api user --jq .login`) e/ou configurações locais do git (`git config user.name` / `git config user.email`).
-  - Caso haja dúvida ou múltiplos perfis configurados (ex: entre Stella e Lennon), pergunte explicitamente quem está assumindo a demanda.
+  - Caso haja dúvida ou múltiplos perfis configurados (ex: múltiplos colaboradores), pergunte explicitamente quem está assumindo a demanda.
 - Atribua o desenvolvedor à issue:
   `gh issue edit <numero-da-issue> --add-assignee <username>`
 - Mova o card da issue para a coluna **In Progress** no GitHub Projects.

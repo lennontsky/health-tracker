@@ -19,7 +19,7 @@ services:
       - PORT=4242
       - NODE_ENV=production
       - APP_ENV=production
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-health}:${POSTGRES_PASSWORD:-health123}@postgres:5432/${POSTGRES_DB:-health_tracker}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-health}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-health_tracker}
       - UPLOADS_PATH=/app/apps/api/data/uploads
     depends_on:
       postgres:
@@ -33,7 +33,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-health}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-health123}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: ${POSTGRES_DB:-health_tracker}
       POSTGRES_INITDB_ARGS: "--locale=C.UTF-8 --encoding=UTF8"
     volumes:

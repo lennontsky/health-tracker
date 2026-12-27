@@ -24,7 +24,7 @@ vi.mock('../../features/appointments/hooks/useAppointments', () => ({
 vi.mock('../../features/family/hooks/useFamily', () => ({
   useFamily: () => ({
     data: {
-      members: [{ id: 'm-1', name: 'Stella' }],
+      members: [{ id: 'm-1', name: 'Member B' }],
       dependents: [],
     },
     isLoading: false,
@@ -289,7 +289,7 @@ describe('EventDetailPopover', () => {
     // Seletor de pagador deve ser um dropdown (<select>) com os membros da família
     const authorSelect = screen.getByTestId('bill-pay-author-select') as HTMLSelectElement;
     expect(authorSelect.tagName).toBe('SELECT');
-    expect(authorSelect.value).toBe('Stella');
+    expect(authorSelect.value).toBe('Member B');
 
     // Confirmar quitação
     const payBtn = screen.getByRole('button', { name: /confirmar quitação/i });
@@ -298,7 +298,7 @@ describe('EventDetailPopover', () => {
     await waitFor(() => {
       expect(financeApi.payFinanceRecurringBill).toHaveBeenCalledWith('b1', {
         actualAmount: 12000,
-        authorName: 'Stella',
+        authorName: 'Member B',
         paymentMethod: 'pix',
       });
       expect(screen.getByText('Conta quitada com sucesso!')).toBeTruthy();

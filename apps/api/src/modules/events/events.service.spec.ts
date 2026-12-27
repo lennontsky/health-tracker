@@ -19,7 +19,7 @@ vi.mock('../../db/client.js', () => {
       query: {
         users: {
           findFirst: vi.fn().mockResolvedValue({ id: 'user-1', familyId: 'fam-1' }),
-          findMany: vi.fn().mockResolvedValue([{ id: 'user-1', familyId: 'fam-1', name: 'Stella' }]),
+          findMany: vi.fn().mockResolvedValue([{ id: 'user-1', familyId: 'fam-1', name: 'Member B' }]),
         },
         dependents: {
           findMany: vi.fn().mockResolvedValue([]),
@@ -87,7 +87,7 @@ describe('Events Service', () => {
     expect(db.insert).toHaveBeenCalled();
   });
 
-  it('deve criar diretamente uma Consulta MÃ©dica agendada quando a tag for SaÃºde', async () => {
+  it('deve criar diretamente uma Consulta Médica agendada quando a tag for Saúde', async () => {
     vi.mocked(tagsService.getTagById).mockResolvedValueOnce({
       id: 'tag-health',
       userId: 'user-1',
@@ -121,11 +121,11 @@ describe('Events Service', () => {
     expect(db.insert).toHaveBeenCalled();
   });
 
-  it('deve criar um evento com campos de exercÃ­cio (categoria, duraÃ§Ã£o e foto)', async () => {
+  it('deve criar um evento com campos de exercício (categoria, duração e foto)', async () => {
     vi.mocked(tagsService.getTagById).mockResolvedValueOnce({
       id: 'tag-ex',
       userId: 'user-1',
-      name: 'ExercÃ­cio',
+      name: 'Exercício',
       color: '#f97316',
       isSystem: true,
       createdAt: '2026-10-01T00:00:00Z',
@@ -157,35 +157,35 @@ describe('Events Service', () => {
     expect(db.insert).toHaveBeenCalled();
   });
 
-  it('deve adicionar reaÃ§Ã£o com emoji a um evento existente', async () => {
+  it('deve adicionar reação com emoji a um evento existente', async () => {
     vi.mocked(db.returning).mockReturnValueOnce([{
       id: 'react-1',
       eventId: 'ev-1',
       userId: 'user-1',
-      emoji: 'ðŸ”¥',
+      emoji: '🔥',
       createdAt: '2026-10-10T12:00:00Z',
     }] as any);
 
-    const result = await addEventReaction('user-1', 'ev-1', 'ðŸ”¥');
+    const result = await addEventReaction('user-1', 'ev-1', '🔥');
     expect(result).toBeDefined();
-    expect(result?.emoji).toBe('ðŸ”¥');
+    expect(result?.emoji).toBe('🔥');
     expect(db.insert).toHaveBeenCalled();
   });
 
-  it('deve remover reaÃ§Ã£o com emoji de um evento', async () => {
+  it('deve remover reação com emoji de um evento', async () => {
     vi.mocked(db.returning).mockReturnValueOnce([{
       id: 'react-1',
       eventId: 'ev-1',
       userId: 'user-1',
-      emoji: 'ðŸ”¥',
+      emoji: '🔥',
     }] as any);
 
-    const result = await removeEventReaction('user-1', 'ev-1', 'ðŸ”¥');
+    const result = await removeEventReaction('user-1', 'ev-1', '🔥');
     expect(result).toBeDefined();
     expect(db.delete).toHaveBeenCalled();
   });
 
-  it('deve retornar feed de atividades fÃ­sicas formatado como polaroid', async () => {
+  it('deve retornar feed de atividades físicas formatado como polaroid', async () => {
     vi.mocked(db.query.events.findMany).mockResolvedValueOnce([
       {
         id: 'ev-ex-1',
@@ -200,15 +200,15 @@ describe('Events Service', () => {
         isAllDay: false,
         isRecurring: true,
         createdAt: '2026-10-10T07:00:00Z',
-        tag: { id: 'tag-ex', name: 'ExercÃ­cio' },
+        tag: { id: 'tag-ex', name: 'Exercício' },
         reactions: [
           {
             id: 'r-1',
             eventId: 'ev-ex-1',
             userId: 'user-1',
-            emoji: 'ðŸ’ª',
+            emoji: '💪',
             createdAt: '2026-10-10T08:30:00Z',
-            user: { name: 'Stella' },
+            user: { name: 'Member B' },
           },
         ],
       },
@@ -219,7 +219,7 @@ describe('Events Service', () => {
     expect(feed[0].title).toBe('Pilates Matutino');
     expect(feed[0].activityCategoryLabel).toBe('Pilates');
     expect(feed[0].reactions).toHaveLength(1);
-    expect(feed[0].reactions[0].emoji).toBe('ðŸ’ª');
+    expect(feed[0].reactions[0].emoji).toBe('💪');
   });
   it('deve criar um evento com emoji associado', async () => {
     vi.mocked(tagsService.getTagById).mockResolvedValueOnce({
@@ -255,28 +255,28 @@ describe('Events Service', () => {
     vi.mocked(db.query.users.findFirst).mockResolvedValueOnce({
       id: 'user-1',
       familyId: 'fam-1',
-      name: 'Clara',
-      avatarUrl: '/uploads/avatars/clara.jpg',
+      name: 'Member A',
+      avatarUrl: '/uploads/avatars/member-a.jpg',
     } as any);
 
     vi.mocked(db.query.users.findMany).mockResolvedValueOnce([
       {
         id: 'user-1',
         familyId: 'fam-1',
-        name: 'Clara',
-        avatarUrl: '/uploads/avatars/clara.jpg',
+        name: 'Member A',
+        avatarUrl: '/uploads/avatars/member-a.jpg',
       },
       {
         id: 'user-2',
         familyId: 'fam-1',
-        name: 'Lennon',
-        avatarUrl: '/uploads/avatars/lennon.jpg',
+        name: 'Member C',
+        avatarUrl: '/uploads/avatars/member-c.jpg',
       },
     ] as any);
 
     vi.mocked(db.query.events.findMany).mockResolvedValueOnce([
       {
-        id: 'ev-clara',
+        id: 'ev-member-a',
         userId: 'user-1',
         familyId: 'fam-1',
         subjectId: null,
@@ -284,7 +284,7 @@ describe('Events Service', () => {
         startTime: '2026-10-20T09:00:00.000Z',
         endTime: '2026-10-20T10:00:00.000Z',
         activityCategoryId: 'pilates',
-        photoUrl: '/uploads/events/clara-pilates.jpg',
+        photoUrl: '/uploads/events/member-a-pilates.jpg',
         isAllDay: false,
         isRecurring: false,
         createdAt: '2026-10-20T09:00:00.000Z',
@@ -292,7 +292,7 @@ describe('Events Service', () => {
         reactions: [],
       },
       {
-        id: 'ev-lennon',
+        id: 'ev-member-c',
         userId: 'user-1',
         familyId: 'fam-1',
         subjectId: 'user-2',
@@ -300,7 +300,7 @@ describe('Events Service', () => {
         startTime: '2026-10-20T11:00:00.000Z',
         endTime: '2026-10-20T12:00:00.000Z',
         activityCategoryId: 'gym',
-        photoUrl: '/uploads/events/lennon-gym.jpg',
+        photoUrl: '/uploads/events/member-c-gym.jpg',
         isAllDay: false,
         isRecurring: false,
         createdAt: '2026-10-20T11:00:00.000Z',
@@ -329,16 +329,16 @@ describe('Events Service', () => {
     const feed = await getPhysicalActivitiesFeed('user-1', 'user-2');
 
     expect(feed).toHaveLength(2);
-    expect(feed[0].id).toBe('ev-lennon');
-    expect(feed[0].subjectName).toBe('Lennon');
-    expect(feed[0].subjectAvatarUrl).toBe('/uploads/avatars/lennon.jpg');
-    expect(feed[0].photoUrl).toBe('/uploads/events/lennon-gym.jpg');
+    expect(feed[0].id).toBe('ev-member-c');
+    expect(feed[0].subjectName).toBe('Member C');
+    expect(feed[0].subjectAvatarUrl).toBe('/uploads/avatars/member-c.jpg');
+    expect(feed[0].photoUrl).toBe('/uploads/events/member-c-gym.jpg');
 
-    expect(feed[1].id).toBe('ev-clara');
-    expect(feed[1].userName).toBe('Clara');
-    expect(feed[1].userAvatarUrl).toBe('/uploads/avatars/clara.jpg');
+    expect(feed[1].id).toBe('ev-member-a');
+    expect(feed[1].userName).toBe('Member A');
+    expect(feed[1].userAvatarUrl).toBe('/uploads/avatars/member-a.jpg');
     expect(feed[1].subjectName).toBeNull();
-    expect(feed[1].photoUrl).toBe('/uploads/events/clara-pilates.jpg');
+    expect(feed[1].photoUrl).toBe('/uploads/events/member-a-pilates.jpg');
   });
 
   it('deve remover foto antiga do disco ao atualizar ou excluir evento com photoUrl', async () => {

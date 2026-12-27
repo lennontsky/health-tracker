@@ -15,7 +15,7 @@ jobs:
   cleanup:
     name: Delete Head Branch
     if: github.event.pull_request.merged == true
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     steps:
       - name: Check and delete merged head branch
