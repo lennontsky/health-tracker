@@ -85,6 +85,16 @@ pnpm dev            # web em :5173, API/Swagger em :3333/docs
 
 Atalhos úteis: `pnpm test`, `pnpm check:architecture`, `pnpm staging:up`, `pnpm prod:up`, `pnpm prod:backup`, `pnpm prod:deploy`.
 
+## Roadmap
+
+O que está no radar para as próximas entregas (acompanhe também em [`docs/roadmap.md`](docs/roadmap.md) e nas [Issues](https://github.com/lennontsky/health-tracker/issues)):
+
+- **Notificações locais (PC e celular):** motor próprio de lembretes para remédios (com múltiplos horários), rotina e hábitos, app leve de bandeja no Windows e Web Push no Android via HTTPS local ([#311](https://github.com/lennontsky/health-tracker/issues/311)).
+- **Hub da Consulta (`/consultas/:id`):** roteiro pré-consulta em abas, espaço para feedback do médico e documentos da consulta no mesmo lugar ([#304](https://github.com/lennontsky/health-tracker/issues/304)).
+- **Galeria das plantas:** ficha individual com timeline de cuidados e comparativo polaroid "Dia 1 vs atual" ([#290](https://github.com/lennontsky/health-tracker/issues/290)).
+- **Atalhos rápidos no PWA:** App Shortcuts e deep links (`/?quick=...`) para abrir registros direto do ícone do celular ([#292](https://github.com/lennontsky/health-tracker/issues/292)).
+- **Mais controle na rotina:** aba dedicada de atividade física ([#160](https://github.com/lennontsky/health-tracker/issues/160)), eventos públicos/privados na agenda da família ([#214](https://github.com/lennontsky/health-tracker/issues/214)) e reordenação manual nas listas ([#149](https://github.com/lennontsky/health-tracker/issues/149)).
+
 ## Documentação e projetos irmãos
 
 - [Infraestrutura, Tailscale e Backup](docs/infra.md)
