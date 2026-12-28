@@ -87,13 +87,7 @@ Useful shortcuts: `pnpm test`, `pnpm check:architecture`, `pnpm staging:up`, `pn
 
 ## Roadmap
 
-What's coming up next (also tracked in [`docs/roadmap.md`](docs/roadmap.md) and [Issues](https://github.com/lennontsky/health-tracker/issues)):
-
-- **Local notifications (desktop & mobile):** built-in reminder engine for medications (multiple daily times), routines, and habits, a lightweight Windows tray app, and Android Web Push over local HTTPS ([#311](https://github.com/lennontsky/health-tracker/issues/311)).
-- **Appointment Hub (`/consultas/:id`):** pre-appointment notes in tabs, doctor feedback, and attachments all in one screen ([#304](https://github.com/lennontsky/health-tracker/issues/304)).
-- **Plant gallery:** individual plant profiles with a care timeline and "Day 1 vs now" Polaroid comparisons ([#290](https://github.com/lennontsky/health-tracker/issues/290)).
-- **PWA quick actions:** App Shortcuts and deep links (`/?quick=...`) to log entries straight from the phone icon ([#292](https://github.com/lennontsky/health-tracker/issues/292)).
-- **More routine controls:** dedicated physical activity tab ([#160](https://github.com/lennontsky/health-tracker/issues/160)), public/private visibility for family calendar events ([#214](https://github.com/lennontsky/health-tracker/issues/214)), and manual drag/reorder in lists ([#149](https://github.com/lennontsky/health-tracker/issues/149)).
+Upcoming features and the full backlog are documented in [`docs/roadmap.md`](docs/roadmap.md) and tracked in [Issues](https://github.com/lennontsky/health-tracker/issues).
 
 ## Documentation & sister projects
 
