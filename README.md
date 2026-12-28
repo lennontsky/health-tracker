@@ -1,102 +1,102 @@
 # Health Tracker
 
-**🇺🇸 English** | [🇧🇷 Português (BR)](README.pt-BR.md)
+**🇧🇷 Português (BR)** | [🇺🇸 English](README.en.md)
 
-> *A self-hosted, local-first family app that tracks medications, habits, appointments, and plants without selling your data — with the dramatic intensity that drinking water deserves.* 💥
+> *O app familiar self-hosted que cuida de remédios, hábitos, consultas e plantas sem vender seus dados — com a intensidade dramática que tomar água merece.* 💥
 
 https://github.com/user-attachments/assets/8a0374a2-a98c-437d-8036-88f71585875f
 
-*The dramatic intensity that taking your Vitamin C deserves. 💥*
+*A intensidade dramática que tomar sua Vitamina C merece. 💥*
 
 ---
 
-## 🎯 Why Does This Exist?
+## 🎯 Por que isso existe?
 
-We got tired of scattering medications in one app, sleep logs in another, medical appointments in lost PDFs, and plant watering schedules in our heads — all while handing family health data to ad-packed clouds.
+A gente cansou de espalhar remédios em um app, sono em outro, consultas em um PDF perdido no WhatsApp, rotina das plantas na memória e ainda pagar o preço com a privacidade da família em nuvens cheias de rastreador.
 
-**Health Tracker** was built to run **24/7 on a home server**, 100% **local-first**, reachable from our phones via **Tailscale** with zero open router ports — and, as a bonus, rewarding everyday wins with totally optional Michael Bay–style pixel explosions.
+O **Health Tracker** nasceu para rodar **24/7 em um servidor doméstico**, 100% **local-first**, acessível no celular pelo **Tailscale** sem abrir uma única porta no roteador — e, de quebra, premiar vitórias banais do dia a dia com efeitos especiais dignos de filme do Michael Bay (opcionais, porque somos responsáveis).
 
 ---
 
-## 🎬 Visual Tour — Everyday Action Scenes
+## 🎬 Tour Visual — Cenas de Ação do Cotidiano
 
-### 🌙 Dark Mode & Celestial Day/Night Arc
-*The pixel-art Sun sets and the Moon rises with an 8-bit chime. Because flipping a switch deserves cinematography too.*
+### 🌙 Modo Noturno & Arco Celestial Dia/Noite
+*O Sol se põe e a Lua sobe em pixel art com chime 8-bit. Porque apertar um switch também merece cinematografia.*
 
 https://github.com/user-attachments/assets/5090415b-f7bc-4392-a2a4-924aad284c6e
 
-### 📱 Mobile PWA Mode (over Tailscale)
-*Installable on the phone home screen and ready over 4G/5G without exposing a single port to the internet.*
+### 📱 Modo PWA Mobile (via Tailscale)
+*Instalável na tela inicial do celular e pronto pro 4G/5G sem expor porta nenhuma na internet.*
 
 https://github.com/user-attachments/assets/0f4ffcca-632e-419d-9956-7f16f7c67437
 
-### 💸 Finance Module (Spun off → [`finance-tracker`](https://github.com/lennontsky/finance-tracker))
-*Bill paid. No survivors. 💥 The finance module grew so big it earned its own sister repository!*
+### 💸 Módulo Financeiro (Spin-off → [`finance-tracker`](https://github.com/lennontsky/finance-tracker))
+*Boleto pago. Sem sobreviventes. 💥 O módulo financeiro cresceu tanto que ganhou seu próprio repositório irmão!*
 
 https://github.com/user-attachments/assets/4c23b6d4-6fb7-4ef3-852c-fb6898f218db
 
 ---
 
-## 🥚 Easter Egg: 🎬 Cinematic Effects
+## 🥚 Easter Egg: 🎬 Efeitos Cinematográficos
 
-Want to turn checking off a habit or taking a pill into an action movie scene? Head to **`/configuracoes`** and toggle on **"🎬 Efeitos Cinematográficos"** (it ships **disabled by default**, like a proper Easter Egg!):
+Quer transformar marcar um hábito ou tomar um comprimido em uma cena de ação? Abra **`/configuracoes`** e ative o card **"🎬 Efeitos Cinematográficos"** (ele vem **desativado por padrão**, como um bom Easter Egg!):
 
-- **3 visual styles:**
-  - **Themed:** confetti on meds and appointments, retro RPG *Level Up* on habits, fireworks at 100%, water/leaf bursts on plants, and massive explosions on bills/lists.
-  - **Michael Bay Total 💥:** 6 randomized fullscreen pixel explosions with screen flash and rotation on every win.
-  - **Party / New Year Total 🎆:** alternates colorful confetti and fireworks for everything.
-- **Celestial Day ↔ Night Arc ☀️🌙:** pixel-art Sun and Moon sprites, sky veil, and twinkling stars/sun motes when switching themes.
-- **Optional extras:** pixel-art cursor sparkles ✨ (desktop `pointer: fine`), brief screen shake, and 8-bit sound effects synthesized locally via the **Web Audio API**.
-- **Accessibility first:** automatically honors `prefers-reduced-motion: reduce`.
-- **100% local:** stored strictly in device `localStorage`, with all sprites served locally from `apps/web/public/effects/` (zero external CDNs).
+- **3 estilos visuais:**
+  - **Temático:** confete em remédios e consultas, *Level Up* retrô nos hábitos, fogos ao bater 100%, gotas/folhas nas plantas e explosões gigantes nas contas/listas.
+  - **Michael Bay Total 💥:** 6 estilos aleatórios de explosão em tela cheia com flash e rotação em toda conquista.
+  - **Festa / Ano Novo Total 🎆:** alterna confete e fogos de artifício coloridos em tudo.
+- **Arco Celestial Dia ↔ Noite ☀️🌙:** sprites pixel art de Sol e Lua, véu de céu e estrelas/faíscas solares ao alternar o tema.
+- **Extras opcionais:** brilho pixel art no cursor ✨ (desktop `pointer: fine`), *screen shake* curto e efeitos sonoros 8-bit sintetizados localmente via **Web Audio API**.
+- **Acessibilidade em primeiro lugar:** respeita `prefers-reduced-motion: reduce` automaticamente.
+- **100% local:** preferência salva apenas no `localStorage` do dispositivo, com todos os sprites servidos localmente em `apps/web/public/effects/` (zero CDN externa).
 
 ---
 
-## 🧠 Under the Hood (Serious Engineering)
+## 🧠 Por baixo do capô (Engenharia de Verdade)
 
-The presentation is playful, while the architecture is built like production software:
+A apresentação é divertida, mas a arquitetura é levada bem a sério:
 
 ```mermaid
 flowchart TB
     subgraph Monorepo["pnpm Monorepo"]
-        Shared["packages/shared (Zod Schemas & Types)"]
+        Shared["packages/shared (Zod Schemas & Tipos)"]
         Web["apps/web (React 18 + Vite PWA + Tailwind + Recharts)"]
         API["apps/api (Fastify + Drizzle ORM + OpenAPI/Swagger)"]
         Web --> Shared
         API --> Shared
     end
 
-    subgraph DataLayer["Data & Migration Pipeline (ADR-003)"]
+    subgraph DataLayer["Dados & Migração (ADR-003)"]
         PG[("PostgreSQL 17 (postgres:17-alpine)")]
-        Uploads["Persistent Media Volumes (uploads/)"]
-        ETL["ETL Pipeline (SQLite -> PostgreSQL + SHA-256 Checksum)"]
+        Uploads["Volumes Persistentes de Mídia (uploads/)"]
+        ETL["Pipeline ETL (SQLite -> PostgreSQL + SHA-256)"]
         API --> PG
         API --> Uploads
-        ETL -.->|"Cutover Migration"| PG
+        ETL -.->|"Cutover"| PG
     end
 
-    subgraph Environments["Multi-Environment Docker Stack"]
+    subgraph Environments["Docker Multi-Ambiente"]
         Dev["docker-compose.dev.yml (Hot-reload :5173 / :3333)"]
-        Staging["docker-compose.staging.yml (Caddy :8080 + isolated DB)"]
-        Prod["docker-compose.yml (Caddy :4242 + non-root USER node + HEALTHCHECK)"]
+        Staging["docker-compose.staging.yml (Caddy :8080 + DB isolado)"]
+        Prod["docker-compose.yml (Caddy :4242 + USER node + HEALTHCHECK)"]
     end
 
-    subgraph CICD["Zero-RCE CI/CD & Local Auto-Deploy"]
+    subgraph CICD["CI/CD Zero-RCE & Auto-Deploy"]
         WF_CI["ci.yml (ubuntu-latest: arch check, build, Vitest)"]
-        WF_Clean["cleanup-branch.yml (ubuntu-latest: auto-delete merged)"]
+        WF_Clean["cleanup-branch.yml (ubuntu-latest)"]
         WF_Rel["release-changelog.yml (ubuntu-latest: SemVer + CHANGELOG)"]
         WF_Deploy["deploy-prod.yml (ubuntu-latest, env: production)"]
-        OpsRepo["Private Ops Repo (repository_dispatch -> Self-Hosted Runner)"]
-        Systemd["Local systemd timer (pull-based, zero cost)"]
+        OpsRepo["Private Ops Repo (repository_dispatch -> Runner isolado)"]
+        Systemd["systemd timer local (pull-based, custo zero)"]
         WF_CI -->|"push main + success"| WF_Deploy
         WF_Deploy -->|"OPS_DISPATCH_TOKEN"| OpsRepo
         Systemd -.->|"git fetch + deploy"| Prod
     end
 
-    subgraph Tooling["Engineering Tooling & Governance"]
-        ADRs["docs/adrs/ (ADR-001 to ADR-003)"]
+    subgraph Tooling["Governança & Automação"]
+        ADRs["docs/adrs/ (ADR-001 a ADR-003)"]
         Arch["scripts/check-architecture.mjs"]
-        Backup["scripts/prod-backup-restore.mjs (3-2-1 Backup)"]
+        Backup["scripts/prod-backup-restore.mjs (Regra 3-2-1)"]
         Deploy["scripts/deploy-prod.mjs (Healthcheck + Auto-Rollback)"]
     end
 
@@ -106,92 +106,92 @@ flowchart TB
     Deploy --> Prod
 ```
 
-### Key Engineering Highlights
-- **Monorepo Boundaries Enforced in CI:** `pnpm check:architecture` enforces package isolation (`packages/shared`, `apps/api`, `apps/web`), zero remote telemetry/cloud SDKs, multi-tenant `user_id` isolation, and descriptive Drizzle migrations.
-- **PostgreSQL 17 + Drizzle ORM ([ADR-003](docs/adrs/003-migracao-postgresql.md)):** migrated from SQLite via an idempotent **SQLite → PostgreSQL ETL pipeline** (`pnpm db:etl`) with cross-validation and SHA-256 verification.
-- **Zero-RCE CI/CD Architecture:** zero self-hosted runners attached to the public repository! Public workflows run exclusively on ephemeral `ubuntu-latest` runners with minimal `permissions:`, `environment: production` locked to `main`, and decoupled deploys via `repository_dispatch` to a private ops repo (plus a pull-based `systemd timer` option for zero-cost local auto-deploy).
-- **Container Hardening:** multi-stage `Dockerfile` running as non-root `USER node` with native Node 22 `HEALTHCHECK`, and fail-fast credentials in `docker-compose.yml` (`${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}`).
-- **Automated Test Suite:** **120 test files / 743 passing tests** using Vitest + Testing Library.
-- **3-2-1 Backups & Auto-Rollback:** atomic `pg_dump -Fc` dumps + `uploads.tar.gz` archives with rotation and automatic rollback if builds or `/api/health` fail.
+### Destaques Técnicos
+- **Fronteiras do monorepo auditadas em CI:** `pnpm check:architecture` verifica isolamento entre `packages/shared`, `apps/api` e `apps/web`, ausência de SDKs de nuvem/telemetria, isolamento multi-inquilino (`user_id`) e nomenclatura descritiva das migrações Drizzle.
+- **PostgreSQL 17 + Drizzle ORM ([ADR-003](docs/adrs/003-migracao-postgresql.md)):** migrado de SQLite com pipeline ETL idempotente (`pnpm db:etl`) e validação por checksum SHA-256.
+- **CI/CD Zero-RCE:** nenhum self-hosted runner acoplado ao repositório público! Todos os workflows públicos rodam em `ubuntu-latest` com `permissions:` mínimas, `environment: production` restrito à `main`, e deploy desacoplado via `repository_dispatch` para um repositório privado de ops (ou pull-based local via `systemd timer`).
+- **Container Hardening:** `Dockerfile` multi-stage executando como usuário **non-root (`USER node`)** com `HEALTHCHECK` nativo e `docker-compose.yml` com credenciais **fail-fast** (`${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}`).
+- **Suíte de Testes:** **120 arquivos / 743 testes** automatizados passando em Vitest + Testing Library.
+- **Backup 3-2-1 & Rollback Automático:** dumps binários do PostgreSQL (`pg_dump -Fc`) + pacote `uploads.tar.gz` com rotação e rollback automático caso o build ou `/api/health` falhem.
 
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Stack Principal
 
-| Layer | Technology |
+| Camada | Tecnologia |
 | :--- | :--- |
-| **Frontend** | React 18, TypeScript, Vite, VitePWA, Tailwind CSS (Light/Dark), TanStack Query, Recharts |
-| **Backend** | Fastify, TypeScript, Drizzle ORM, Swagger/OpenAPI (`/docs`), CORS restricted by `WEB_ORIGIN` |
-| **Database** | PostgreSQL 17 (`postgres:17-alpine`) |
-| **Validation** | Zod schemas & shared types in `packages/shared` |
-| **Testing** | Vitest + Testing Library + Coverage |
-| **Infrastructure** | Docker, Docker Compose, Caddy reverse proxy, Tailscale (MagicDNS) |
-| **CI/CD** | GitHub Actions (`ubuntu-latest`), decoupled private ops dispatch & local `systemd timer` |
+| **Front-end** | React 18, TypeScript, Vite, VitePWA, Tailwind CSS (Claro/Escuro), TanStack Query, Recharts |
+| **Back-end** | Fastify, TypeScript, Drizzle ORM, Swagger/OpenAPI (`/docs`), CORS restrito via `WEB_ORIGIN` |
+| **Banco de Dados** | PostgreSQL 17 (`postgres:17-alpine`) |
+| **Validação** | Schemas Zod & tipos compartilhados em `packages/shared` |
+| **Testes** | Vitest + Testing Library + Coverage |
+| **Infra & Rede** | Docker, Docker Compose, Caddy reverse proxy, Tailscale (MagicDNS) |
+| **CI/CD** | GitHub Actions (`ubuntu-latest`), deploy desacoplado Zero-RCE & `systemd timer` local |
 
 ---
 
-## 🚀 Getting Started (3 Minutes)
+## 🚀 Como rodar em 3 minutos
 
-### Prerequisites
+### Pré-requisitos
 - Node.js >= 22
-- `pnpm` (`corepack enable` or `npm i -g pnpm`)
-- Docker & Docker Compose
+- `pnpm` (`corepack enable` ou `npm i -g pnpm`)
+- Docker e Docker Compose
 
-### Local Development
+### Desenvolvimento Local
 ```bash
 git clone https://github.com/lennontsky/health-tracker.git
 cd health-tracker
 pnpm install
 cp .env.example .env
-pnpm db:up          # Start local PostgreSQL 17
-pnpm db:migrate     # Apply Drizzle migrations
-pnpm db:seed        # Optional: seed fictional family profiles (apps/api/src/db/seed.config.ts)
-pnpm dev            # Web on :5173 and API/Swagger on :3333/docs
+pnpm db:up          # Sobe o PostgreSQL 17 de dev
+pnpm db:migrate     # Aplica as migrações Drizzle
+pnpm db:seed        # Opcional: popula perfis fictícios (editáveis em apps/api/src/db/seed.config.ts)
+pnpm dev            # Web em :5173 e API/Swagger em :3333/docs
 ```
 
-### Local Staging (`docker-compose.staging.yml` — port `8080`)
+### Homologação Local (Staging — porta `8080`)
 ```bash
-pnpm staging:up          # Build and start staging with an isolated DB
-pnpm staging:sync-data   # Optional: copy latest prod backup into staging
-pnpm staging:logs        # Tail container logs
-pnpm staging:down        # Stop staging stack
+pnpm staging:up          # Compila e sobe staging com banco isolado
+pnpm staging:sync-data   # Opcional: espelha o último backup de produção
+pnpm staging:logs        # Acompanha os logs
+pnpm staging:down        # Derruba os containers de staging
 ```
 
-### Local Production (`docker-compose.yml` — port `4242`)
-> **Important:** production enforces fail-fast secrets. Set a strong `POSTGRES_PASSWORD` in `.env` before starting.
+### Produção Local (Caddy — porta `4242`)
+> **Importante:** em produção o `docker-compose.yml` exige um `POSTGRES_PASSWORD` forte definido explicitamente no `.env` (fail-fast).
 
 ```bash
-pnpm prod:up       # Build & start production (USER node + HEALTHCHECK)
-pnpm prod:deploy   # Pull main, backup DB + uploads, rebuild, healthcheck, auto-rollback
-pnpm prod:backup   # Create PostgreSQL .dump + uploads.tar.gz (+ optional 3-2-1 mirror)
-pnpm prod:restore  # Restore latest backup + uploads archive
-pnpm prod:down     # Stop production containers
+pnpm prod:up       # Compila e sobe produção (USER node + HEALTHCHECK)
+pnpm prod:deploy   # Atualiza main, faz backup, rebuild, healthcheck e rollback automático
+pnpm prod:backup   # Gera dump PostgreSQL (.dump) + uploads.tar.gz (+ espelho 3-2-1 opcional)
+pnpm prod:restore  # Restaura o backup mais recente + uploads
+pnpm prod:down     # Para os containers de produção
 ```
 
 ---
 
-## 📜 Scripts & Documentation
+## 📜 Scripts & Documentação
 
-| Command | Purpose |
+| Comando | O que faz |
 | :--- | :--- |
-| `pnpm check:architecture` | Audits monorepo boundaries, local-first compliance, `user_id` isolation & migration naming |
-| `pnpm build` | Builds `packages/shared`, `apps/api`, and `apps/web` |
-| `pnpm test` | Runs Vitest unit tests with coverage |
-| `pnpm db:etl` | Runs the `SQLite -> PostgreSQL 17` ETL migration tool |
-| `pnpm release:changelog` | Calculates SemVer bump and updates `CHANGELOG.md` |
+| `pnpm check:architecture` | Audita fronteiras do monorepo, premissa local-first, `user_id` e migrações |
+| `pnpm build` | Compila `packages/shared`, `apps/api` e `apps/web` |
+| `pnpm test` | Executa a suíte Vitest com coverage |
+| `pnpm db:etl` | Executa o pipeline ETL `SQLite -> PostgreSQL 17` |
+| `pnpm release:changelog` | Calcula bump SemVer e atualiza o `CHANGELOG.md` |
 
-- [Infrastructure, Tailscale & Backup Guide](docs/infra.md)
-- [Zero-RCE Private Ops Runner Guide](docs/guides/deploy-prod-runner.md)
-- [24/7 Home Server Migration Guide](docs/guides/home-server-migration.md)
+- [Guia de Infraestrutura, Tailscale & Backup](docs/infra.md)
+- [Guia de Deploy Zero-RCE (Private Ops Repo)](docs/guides/deploy-prod-runner.md)
+- [Guia de Migração para Servidor Doméstico 24/7](docs/guides/home-server-migration.md)
 - [ADRs (`docs/adrs/`)](docs/adrs/): [ADR-001](docs/adrs/001-filtro-global-subject.md) • [ADR-002](docs/adrs/002-calendario-e-sistema-de-tags.md) • [ADR-003](docs/adrs/003-migracao-postgresql.md)
 
 ---
 
-## 🎨 Credits & Open Source Assets
+## 🎨 Créditos & Assets Open Source
 
-All sprites and visual textures are **100% open-source** and served locally from `apps/web/public/effects/` and `apps/web/public/boards/` (full details in [`effects/LICENSE.txt`](apps/web/public/effects/LICENSE.txt) and [`boards/LICENSE.txt`](apps/web/public/boards/LICENSE.txt)):
+Todos os sprites e texturas visuais são **100% open-source** e servidos localmente em `apps/web/public/effects/` e `apps/web/public/boards/` (detalhes completos em [`effects/LICENSE.txt`](apps/web/public/effects/LICENSE.txt) e [`boards/LICENSE.txt`](apps/web/public/boards/LICENSE.txt)):
 
-| Asset | Author | Source | License |
+| Asset | Autor | Fonte | Licença |
 | :--- | :--- | :--- | :--- |
 | **Pixel Explosion (12 Frames)** | Joshua "JRob774" Robertson (`JROB774`) | [OpenGameArt](https://opengameart.org/content/pixel-explosion-12-frames) | CC-BY 3.0 |
 | **2d Pixel Explosion (9 & 15 frames)** | Justin Dalessandro (`ColdOneK`) | [9 frames](https://opengameart.org/content/2d-pixel-explosion-9-frames) / [15 frames](https://opengameart.org/content/2d-pixel-explosion) | CC-BY 4.0 |
@@ -202,20 +202,20 @@ All sprites and visual textures are **100% open-source** and served locally from
 | **Hinoki Planks** | `Charlotte Baglioni` | [Poly Haven](https://polyhaven.com/a/hinoki_planks) | CC0 1.0 |
 | **Raw Plank Wall** | `Dimitrios Savva` | [Poly Haven](https://polyhaven.com/a/raw_plank_wall) | CC0 1.0 |
 
-*(Retro sound effects are synthesized locally in real time via the Web Audio API — zero proprietary audio files.)*
+*(Sons retrô sintetizados localmente em tempo real via Web Audio API — sem arquivos de áudio proprietários.)*
 
 ---
 
-## 🌌 Self-Hosted Universe (Sister Projects)
+## 🌌 Universo Self-Hosted (Projetos Irmãos)
 
-- 💸 **[finance-tracker](https://github.com/lennontsky/finance-tracker)** — *The finance spin-off where every paid bill and reached goal gets the pyrotechnic respect it deserves.*
-- 🤖 **[homelab-bot](https://github.com/lennontsky/homelab-bot)** — *The 24/7 home-server butler bot that monitors, alerts, and runs homelab commands.*
-- 🔎 **[tab-finder](https://github.com/lennontsky/tab-finder)** — *Because nobody deserves to hunt for something important in the middle of chaos.*
+- 💸 **[finance-tracker](https://github.com/lennontsky/finance-tracker)** — *O spin-off financeiro onde cada boleto pago e cada meta batida recebe o tratamento pirotécnico devido.*
+- 🤖 **[homelab-bot](https://github.com/lennontsky/homelab-bot)** — *O bot-mordomo 24/7 do servidor doméstico: monitora, alerta e executa comandos no homelab.*
+- 🔎 **[tab-finder](https://github.com/lennontsky/tab-finder)** — *Porque ninguém merece procurar uma coisa importante no meio do caos.*
 
 ---
 
-## 🛡️ Contribution Rules
+## 🛡️ Regras de Contribuição
 
-- Follow **Conventional Commits** (`feat(scope): ...`, `fix(scope): ...`).
-- Branch naming: `<type>/issue-<number>/<short-name>`.
-- Every Pull Request targeting `main` must reference its associated issue (`Closes #<number>`).
+- Siga **Conventional Commits** (`feat(modulo): ...`, `fix(modulo): ...`).
+- Branches semânticas: `<tipo>/issue-<numero>/<nome-da-branch>`.
+- Todo Pull Request para `main` deve referenciar sua issue (`Closes #<numero>`).
